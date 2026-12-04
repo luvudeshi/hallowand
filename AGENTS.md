@@ -21,7 +21,7 @@ The steering docs are the source of truth. If your work needs them to change, se
 
 ## 2. The board
 
-Project board: **Planchette — Kiroween 2026** (linked from the repo's Projects tab).
+Project board: **Planchette — Kiroween 2026** — https://github.com/users/luvudeshi/projects/1 (also under the repo's Projects tab). Issues: https://github.com/luvudeshi/planchette/issues
 
 | Column | Meaning |
 |---|---|
@@ -91,13 +91,33 @@ Kiroween judges score how deeply Kiro was used. Keep it real and visible:
 - If a hook, steering doc or spec changed how something turned out, note it in the PR description. These notes become the write-up.
 - Never put `.kiro/` in `.gitignore`.
 
-## 8. Commit and PR style
+## 8. Kiroween rules we must meet (from the Official Rules)
+
+Breaking any of these can disqualify the entry. Check them before you merge anything that touches them.
+
+| Rule | How this repo meets it |
+|---|---|
+| Built with Kiro (IDE, CLI, Web and/or Crew); "insufficient use of Kiro" can disqualify | Specs, steering, hooks and agents in `/.kiro`; all feature work goes through Kiro (§7) |
+| Newly created after Oct 30, 2026; disclose any pre-existing code | Repo started Dec 4, 2026. Only standard libraries from npm. Anything else you bring in: list it in `docs/kiro.md` under "Pre-existing work" |
+| **One** public GitHub repo (not GitLab/Bitbucket), with all source, assets and instructions | `github.com/luvudeshi/planchette` — private while building, made public by the owner before submitting |
+| Open source licence detectable in the repo's About section | MIT `LICENSE` at the root. Do not rename or move it |
+| `/.kiro` at the repo root, **not** in `.gitignore` | Never add `.kiro` or its subfolders to any ignore file |
+| **Skeleton Crew: the repo contains 2 separate folders for the 2 separate applications** | `apps/last-ride/` and `apps/clicker/`. Each has its own `index.html`, `src/`, `README.md` with what it is and how to run it. They share only the kit (the skeleton) and never import each other |
+| Working app URL for judges, free, no restrictions until judging ends (Jan 29, 2027) | Vercel deployment (issue "Deploy"); virtual phone so it works with no phone |
+| Must run consistently and work as shown in the video | Nothing in the video that is not merged and deployed |
+| Demo video under 3 minutes, public on YouTube, shows the project running, no unlicensed music or trademarks | Script in `docs/video.md`; synthesised sound only; no logos we do not own |
+| Third-party SDKs/APIs used within their terms | PeerJS (MIT) and its free public broker, pdf.js (Apache-2.0), qrcode (MIT), pdf-lib (MIT), Fontsource fonts (SIL OFL) |
+| English | All UI and docs in English |
+| No secrets in the public repo | Secret-scan hook; `.env*` ignored; no keys needed at all |
+| Submission locks at 2:00 PM PT Dec 4 — do not change repo, video or linked material afterwards | Keep building in a fork after the deadline, never on `main` |
+
+## 9. Commit and PR style
 
 - Commit messages: imperative, under 72 characters, reference the issue: `Add tilt recogniser (#7)`.
 - No generated-by or co-author trailers.
 - PR description: what changed, how it was checked, any Kiro notes.
 
-## 9. Local development
+## 10. Local development
 
 ```bash
 npm install
