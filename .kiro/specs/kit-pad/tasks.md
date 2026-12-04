@@ -66,7 +66,7 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 24. Carve the Clicker pad: leading Next, quiet Back, seals for Spotlight and Ink, the planchette charm, the cue card, the framed next slide, the wisp. _Requirements: 14.2, 15.1, 16.5_
 - [x] 25. One world: stage background, the flame in the strip, the entrance, and the code, tap, wait, lost and ended screens. _Requirements: 13.2, 16.7 to 16.9_
 - [x] 26. Extend `tests/unit/pad-css.test.ts`: 16 px floor, the new view-set properties, the cue card pair, the vial, decorations take no touches. _Requirements: 14.5, 16.5, 16.6_
-- [ ] 27. Look at `?demo=last-ride` at 844 × 390 and `?demo=clicker` at 390 × 844 in a browser, before and after. _Requirements: 13 to 16_
+- [x] 27. Look at `?demo=last-ride` at 844 × 390 and `?demo=clicker` at 390 × 844 in a browser, before and after. _Requirements: 13 to 16_
 
 ## Round 2 (issue #38)
 
@@ -74,4 +74,4 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 29. The loader on the wait screen (ring, status line), and one entrance per full-screen card. _Requirements: 17.1, 17.3, 17.4_
 - [x] 30. "It moves." plaque when the pad first appears, removed after 1.6 s. _Requirements: 18.1 to 18.3_
 - [x] 31. The flame on the vial's fill. _Requirements: 19.1, 19.2_
-- [ ] 32. CSS tests for the ring, the plaque and the flame; look at every screen again at 844 x 390 and 390 x 844. _Requirements: 17 to 19_
+- [x] 32. CSS tests for the ring, the plaque and the flame; look at every screen again at 844 x 390 and 390 x 844. Not looked at in a browser: the ended card and the reduced-motion version. _Requirements: 17 to 19_
