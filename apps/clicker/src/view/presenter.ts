@@ -492,6 +492,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
       metaKey: event.metaKey,
       repeat: event.repeat,
       inTextField: isTextField(event.target),
+      // The kit's virtual phone takes its keys first, in the capture phase.
+      handled: event.defaultPrevented,
     });
     if (action === null) return;
     event.preventDefault();

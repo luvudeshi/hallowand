@@ -837,20 +837,20 @@ body {
 }
 
 /* ---------- room for the kit's virtual phone ----------
-   The kit draws its virtual phone (.pl-ghost) inside .ck-pairing, in the bottom
-   right corner: 208 px wide, 20 px from the edge. While it is there, the bar, the
-   hint and the notes panel keep out of a 230 px strip on the right, so the phone
-   never covers "Full screen", "Close" or the notes. The kit's class is only read
-   here, never styled. */
+   The kit draws its virtual phone (.pl-ghost) inside .ck-pairing, 208 px wide and 20 px
+   from the right edge. It reads --pl-ghost-bottom from the mount, so the phone is lifted
+   above the bar: the bar is 64 px tall, plus 20 px. The bar keeps its full width.
+   While the phone is there, the hint sits to its left, and the notes panel opens on the
+   left edge, because on the right the phone would cover it. The kit's class is only
+   read here, never styled. */
 
-.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost) .ck-chrome {
-  padding-right: 246px;
+.ck-pairing {
+  --pl-ghost-bottom: 84px;
 }
 
 .ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost) .ck-hint {
   right: 246px;
-  /* The bar may wrap to two rows in the narrower space. */
-  bottom: 144px;
+  width: min(400px, calc(100% - 262px));
 }
 
 .ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost) .ck-notes {

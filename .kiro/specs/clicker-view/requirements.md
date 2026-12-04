@@ -94,6 +94,7 @@ Glossary
 6.9 WHILE no pad is connected, THE chrome SHALL offer a "Summon a phone" control that calls `connect()` again.
 6.10 WHEN `Esc` is pressed while the pairing layer is showing, THE app SHALL hide the pairing layer so the slide can be presented with the keyboard and mouse.
 6.11 THE app SHALL import the kit only from `planchette`.
+6.12 WHEN the pad reports `closed`, THE app SHALL keep the pad and its handlers, because the kit's "Scan again" brings the same pad back, and SHALL send the read-outs again when it does. WHEN "Summon a phone" is used after the pad reported `closed`, THE app SHALL call `close()` on that pad before it calls `connect()` again.
 
 ## Requirement 7: Re-centre and the first-time hint
 
@@ -109,7 +110,7 @@ Glossary
 **User story:** As a judge at a desk with no phone, I want every feature from the keyboard and mouse, so that I can try Clicker anyway.
 
 8.1 THE keys SHALL be: `ArrowRight`, `ArrowDown`, `PageDown`, `Space`, `Enter` next; `ArrowLeft`, `ArrowUp`, `PageUp`, `Backspace` previous; `Home` first; `End` last; `F` fullscreen; `R` re-centre; `S` spotlight; `C` clear ink; `N` notes panel; `T` start or pause the timer; `[` and `]` spotlight size; `Esc` close the notes panel or the pairing layer.
-8.2 THE key mapping SHALL be a pure function. Keys pressed with `Ctrl`, `Alt` or `Meta`, and keys typed into a text field, SHALL map to nothing (except `Esc`).
+8.2 THE key mapping SHALL be a pure function. Keys pressed with `Ctrl`, `Alt` or `Meta`, and keys typed into a text field, SHALL map to nothing (except `Esc`). A key that another handler has already taken (`event.defaultPrevented`, such as a number key the kit's virtual phone uses) SHALL map to nothing.
 8.3 THE mouse SHALL move the laser and, while its primary button is held on the stage, draw ink.
 8.4 Every control in the chrome and on the start screen SHALL be reachable with `Tab`, SHALL have a text label or `aria-label`, and SHALL show a focus ring in `--spectral`.
 8.5 WHEN `F` is pressed or the Full screen control is used, THE stage SHALL enter or leave fullscreen. WHERE the browser has no fullscreen for elements, THE control SHALL be hidden and `F` SHALL do nothing.
@@ -138,7 +139,7 @@ Glossary
 10.3 THE chrome SHALL show the slide number as `n / count`, the timer, the phone status, and the controls of Requirements 4, 5, 7, 8 and 9.
 10.4 Text a presenter must read SHALL be at least 18 CSS pixels at 1280 × 720.
 10.5 WHERE the user prefers reduced motion, THE chrome, the hint and the panels SHALL appear and disappear with no transition.
-10.6 WHILE the kit's virtual phone is on the stage (bottom right corner), THE chrome's controls, the hint and the notes panel SHALL stay clear of a 230 CSS pixel strip at the right edge, so the virtual phone covers none of them.
+10.6 THE app SHALL set `--pl-ghost-bottom` on the mount it gives to `connect()` to the height of the chrome plus 20 CSS pixels, so the kit's virtual phone sits above the chrome and covers none of its controls. THE chrome SHALL keep its full width and stay on one row at 1280 CSS pixels wide. WHILE the virtual phone is on the stage, THE hint SHALL sit to the left of it and THE notes panel SHALL open on the left edge, so the virtual phone covers neither.
 
 ## Requirement 11: Look and voice
 

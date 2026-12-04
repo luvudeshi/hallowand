@@ -308,7 +308,7 @@ export interface PhoneHandlers {
 }
 export interface Phone {
   readonly status: PhoneStatus;
-  summon(): void;                                // call connect() if no pad and not already pairing
+  summon(): void;                                // call connect() if no pad (or the pad gave up) and not already pairing
   dismissPairing(): boolean;                     // hide the pairing layer; true if it was showing
   display(patch: DisplayPatch): void;            // no-op without a pad; identical values are not re-sent
   recenter(): void;
@@ -406,7 +406,9 @@ Issue #4 (`connect()`), still assumed: its branch held only the spec when this w
 6. Hiding that element (`hidden`) is enough to get the overlay out of the way when the presenter presses `Esc`; the pending promise is kept, so a phone that scans later still connects.
 7. An `image` display accepts an empty string to mean "no picture".
 8. The virtual phone uses the number keys `1` to `5` for the zones and the mouse for `point`; the view therefore uses no number keys, and treats mouse and `point` as the same laser.
-9. The virtual phone is an element with class `pl-ghost` inside the mount, 208 px wide, 20 px from the right and bottom edges (read on `origin/task/4-kit-screen`, `kit/styles/kit.css`). `clicker.css` only reads that class, in `:has()` selectors (and only while the mount is not hidden): while it is there the chrome gets 246 px of right padding, the hint moves left of the strip and up, and the notes panel opens on the left edge (10.6). If issue #4 later offers custom properties to move the virtual phone, lifting it above the bar is the better fix and these rules can go.
+9. The virtual phone is an element with class `pl-ghost` inside the mount, 208 px wide and 368 px tall, 20 px from the right edge, and the kit reads `--pl-ghost-right`, `--pl-ghost-bottom`, `--pl-ghost-left` and `--pl-ghost-top` from the mount (read on `origin/task/4-kit-screen`, `kit/styles/kit.css`). `clicker.css` sets `--pl-ghost-bottom: 84px` on `.ck-pairing`: the 64 px bar plus 20 px. A custom property does nothing until the kit reads it. The bar has no extra padding. The kit's class is only read, in `:has()` selectors and only while the mount is not hidden: while the phone is there the hint sits at `right: 246px`, and the notes panel opens on the left edge, because a 400 px panel on the right would sit under the phone (10.6).
+10. When the pad reports `closed`, `phone.ts` keeps the pad and its three handlers and only forgets which read-outs it has sent. If the kit's "Scan again" brings the same pad back, its `connected` status flows through as before. `summon()` with a pad that reports `closed` unsubscribes, calls `close()` on it and calls `connect()` again (6.12).
+11. `keyAction` takes `handled` (`event.defaultPrevented`) and maps a handled key to nothing. The virtual phone listens in the capture phase and prevents the default for the number keys it uses, so the view never acts on a key the phone took (8.2).
 
 ## Testing strategy
 

@@ -26,6 +26,9 @@ import { SPOTLIGHT_MIN_PX, spotlightRadius, stepSpotlightScale } from '../../app
 import { keyAction, zoneAction } from '../../apps/clicker/src/view/actions';
 import { NO_HOLDS, applyHold, isInking, isSpotlight } from '../../apps/clicker/src/view/holds';
 import { CLICKER_APP_NAME, CLICKER_LAYOUT, slideLabel, slidePatch } from '../../apps/clicker/src/view/pad-layout';
+import { createPhone, type PhoneStatus } from '../../apps/clicker/src/view/phone';
+import type { Action } from '../../apps/clicker/src/view/actions';
+import type { DisplayPatch, Pad, PadStatus } from 'planchette';
 import { CHROME_AWAKE_MS, chromeVisible } from '../../apps/clicker/src/view/presence';
 import { HINT_KEY, markHintDone, shouldShowHint } from '../../apps/clicker/src/view/hint';
 import { parseHex, toRgba } from '../../apps/clicker/src/view/color';
@@ -224,6 +227,18 @@ describe('keys', () => {
     expect(keyAction({ key: 'ArrowRight', repeat: true })).toEqual({ type: 'next' });
     expect(keyAction({ key: 's', repeat: true })).toBeNull();
     expect(keyAction({ key: 'f', repeat: true })).toBeNull();
+  });
+
+  it('leaves a key alone when something else already took it (8.2)', () => {
+    expect(keyAction({ key: 'ArrowRight', handled: true })).toBeNull();
+    expect(keyAction({ key: 's', handled: true })).toBeNull();
+    expect(keyAction({ key: 'Escape', handled: true })).toBeNull();
+    expect(keyAction({ key: 'ArrowRight', handled: false })).toEqual({ type: 'next' });
+  });
+
+  it('tells keyAction when the event was already handled', () => {
+    const presenter = readFileSync(join(VIEW_DIR, 'presenter.ts'), 'utf8');
+    expect(presenter).toMatch(/handled:\s*event\.defaultPrevented/);
   });
 });
 
@@ -603,5 +618,146 @@ describe('start screen and decoration source rules', () => {
   it('keeps the decoration out of the presenter stage', () => {
     const presenter = readFileSync(join(VIEW_DIR, 'presenter.ts'), 'utf8');
     expect(presenter).not.toMatch(/decor/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The phone when a pad gives up (clicker-view 6.12)
+// ---------------------------------------------------------------------------
+
+/** A stand-in for the kit's Pad. No network and no page. */
+function fakePad() {
+  const listeners = new Map<string, Set<(payload: unknown) => void>>();
+  const shown: DisplayPatch[] = [];
+  let status: PadStatus = 'connected';
+  let closes = 0;
+  const emit = (event: string, payload: unknown): void => {
+    for (const handler of [...(listeners.get(event) ?? [])]) handler(payload);
+  };
+  const pad: Pad = {
+    kind: 'phone',
+    get status() {
+      return status;
+    },
+    on(event, handler) {
+      const set = listeners.get(event) ?? new Set<(payload: unknown) => void>();
+      listeners.set(event, set);
+      const entry = handler as (payload: unknown) => void;
+      set.add(entry);
+      return () => {
+        set.delete(entry);
+      };
+    },
+    layout() {},
+    display(patch) {
+      shown.push(patch);
+    },
+    vibrate() {},
+    recenter() {},
+    close() {
+      closes++;
+    },
+  };
+  return {
+    pad,
+    shown,
+    emit,
+    setStatus(next: PadStatus): void {
+      status = next;
+      emit('status', next);
+    },
+    closes: () => closes,
+    listening: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
+  };
+}
+
+function phoneWith(pads: ReadonlyArray<ReturnType<typeof fakePad>>) {
+  const statuses: PhoneStatus[] = [];
+  const actions: Action[] = [];
+  let asked = 0;
+  const mount = { hidden: false, replaceChildren() {} } as unknown as HTMLElement;
+  const phone = createPhone(
+    mount,
+    { onAction: (action) => actions.push(action), onPoint: () => {}, onStatus: (status) => statuses.push(status) },
+    () => {
+      const next = pads[asked++];
+      return next ? Promise.resolve(next.pad) : Promise.reject(new Error('no more pads'));
+    },
+  );
+  return { phone, statuses, actions, asked: () => asked };
+}
+
+const settled = (): Promise<void> => new Promise((done) => setTimeout(done, 0));
+
+describe('createPhone when a pad gives up', () => {
+  it('keeps the pad and its handlers, so the same pad can come back', async () => {
+    const first = fakePad();
+    const { phone, statuses, actions } = phoneWith([first]);
+    phone.summon();
+    await settled();
+    expect(phone.status).toBe('connected');
+    phone.display({ slide: '1 / 3' });
+
+    first.setStatus('closed');
+    expect(phone.status).toBe('closed');
+    expect(first.closes()).toBe(0);
+    expect(first.listening()).toBe(3);
+
+    // The kit's "Scan again" revives the same pad.
+    first.setStatus('connected');
+    expect(phone.status).toBe('connected');
+    first.emit('zone', { id: 'next', phase: 'tap', t: 0 });
+    expect(actions).toEqual([{ type: 'next' }]);
+    // The read-outs go out again, because the phone may be a fresh page.
+    phone.display({ slide: '1 / 3' });
+    expect(first.shown).toEqual([{ slide: '1 / 3' }, { slide: '1 / 3' }]);
+    expect(statuses).toEqual(['pairing', 'connected', 'closed', 'connected']);
+  });
+
+  it('closes a pad that gave up before it asks for a new one', async () => {
+    const first = fakePad();
+    const second = fakePad();
+    const { phone, actions, asked } = phoneWith([first, second]);
+    phone.summon();
+    await settled();
+    first.setStatus('closed');
+
+    phone.summon();
+    expect(first.closes()).toBe(1);
+    expect(first.listening()).toBe(0);
+    expect(asked()).toBe(2);
+    expect(phone.status).toBe('pairing');
+    await settled();
+    expect(phone.status).toBe('connected');
+
+    first.emit('zone', { id: 'next', phase: 'tap', t: 0 });
+    expect(actions).toEqual([]);
+    second.emit('zone', { id: 'prev', phase: 'tap', t: 0 });
+    expect(actions).toEqual([{ type: 'prev' }]);
+  });
+
+  it('does not ask again while a pad is connected or calling back', async () => {
+    const first = fakePad();
+    const { phone, asked } = phoneWith([first, fakePad()]);
+    phone.summon();
+    await settled();
+    phone.summon();
+    first.setStatus('reconnecting');
+    phone.summon();
+    expect(asked()).toBe(1);
+    expect(first.closes()).toBe(0);
+  });
+});
+
+describe('room for the virtual phone (clicker-view 10.6)', () => {
+  const css = readFileSync(join(VIEW_DIR, 'clicker.css'), 'utf8');
+
+  it('lifts the virtual phone above the bar and leaves the bar its full width', () => {
+    const bar = /\.ck-chrome \{[^}]*min-height:\s*(\d+)px/.exec(css);
+    const lift = /\.ck-pairing \{\s*--pl-ghost-bottom:\s*(\d+)px/.exec(css);
+    expect(bar).not.toBeNull();
+    expect(lift).not.toBeNull();
+    expect(Number(lift?.[1])).toBe(Number(bar?.[1]) + 20);
+    expect(css).not.toMatch(/\.pl-ghost\)\s*\.ck-chrome/);
   });
 });
