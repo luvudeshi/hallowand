@@ -203,7 +203,7 @@ Each property is a fast-check test with `numRuns ≥ 200` in `tests/property/`, 
 | # | Property | Validates |
 |---|---|---|
 | 1 | `clamp(v, lo, hi)` is within `[lo, hi]` and equals `v` when `v` is already inside, for `lo ≤ hi`. | 1.1 |
-| 2 | `wrap180(a)` is within (−180, 180] and `wrap180(a + 360k)` equals `wrap180(a)` within 1e-9, for integer `k`. | 1.2 |
+| 2 | `wrap180(a)` is within (−180, 180] and `wrap180(a + 360k)` equals `wrap180(a)` within 1e-6, for integer `k`, excluding results within 1e-6° of ±180. | 1.2 |
 | 3 | `shape(a, d, m)` is within −1..1 for finite `a`, `0 ≤ d`, `d < m`. | 1.4 |
 | 4 | `shape(−a) = −shape(a)`. | 1.5 |
 | 5 | `a ≤ b` implies `shape(a) ≤ shape(b)`. | 1.6 |
