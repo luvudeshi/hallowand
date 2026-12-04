@@ -115,10 +115,12 @@ export interface OrientationSample {
 export interface AssemblerState {
   readonly seq: number;                    // next seq to use
   readonly accel: Vec3;                    // latest gravity-free acceleration, or magnitude form
+  readonly accelT: number | null;          // time of that sample; older than ACCEL_STALE_MS → reported as zeros
   readonly highPass: HighPassState | null;
   readonly throttle: ThrottleState;
 }
 export const FRAME_INTERVAL_MS: number;    // 1000 / 60
+export const ACCEL_STALE_MS: number;       // 250
 export function initialAssembler(): AssemblerState;
 export function applyMotion(state: AssemblerState, s: MotionSample): AssemblerState;
 export function applyOrientation(state: AssemblerState, s: OrientationSample): [AssemblerState, MotionFrame | null];
@@ -240,6 +242,7 @@ Examples (not properties): the sensors.md "Checks" for `upVector`; the three pos
 | Non-finite frame field | Recogniser returns unchanged state, `null` event. |
 | Zone touch for unknown pointer or zone | Ignored, state unchanged. |
 | Permission API throws or rejects | `requestPermission()` resolves `'denied'`. |
+| `devicemotion` stalls | Acceleration older than 250 ms is reported as zeros (R8.9). |
 | No orientation data | `onUnavailable` called once after the timeout. The pad issue shows the "This phone keeps its secrets" message. |
 | Timestamps repeat or go backwards | One-euro uses 1 ms; shake treats cooldown as elapsed; throttle resyncs. |
 

@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { upVector, type Vec3 } from '../../kit/src/sensors/up-vector';
 import { highPassStep } from '../../kit/src/sensors/high-pass';
+import {
+  ACCEL_STALE_MS,
+  applyMotion,
+  applyOrientation,
+  initialAssembler,
+  type MotionSample,
+  type OrientationSample,
+} from '../../kit/src/sensors/assemble';
+import type { MotionFrame } from '../../kit/src/types';
 import { INITIAL_THROTTLE, throttleStep, type ThrottleState } from '../../kit/src/sensors/throttle';
 
 function expectVec(actual: Vec3, expected: Vec3): void {
@@ -82,5 +91,97 @@ describe('throttleStep', () => {
   });
   it('restarts when the clock goes backwards', () => {
     expect(run([10_000, 10_020, 5, 30])).toEqual([10_000, 10_020, 5, 30]);
+  });
+});
+
+describe('frame assembler', () => {
+  const orient = (t: number, beta: number | null = 10, gamma: number | null = 20, alpha: number | null = 30): OrientationSample => ({
+    t,
+    alpha,
+    beta,
+    gamma,
+  });
+
+  it('builds a frame from orientation with up from beta and gamma, and seq starting at 0', () => {
+    const [state, frame] = applyOrientation(initialAssembler(), orient(1000));
+    expect(frame).not.toBeNull();
+    expect(frame?.seq).toBe(0);
+    expect(frame?.alpha).toBe(30);
+    expect(frame?.up).toEqual(upVector(10, 20));
+    expect(frame?.ax).toBe(0);
+    expect(state.seq).toBe(1);
+  });
+
+  it('numbers frames 0, 1, 2 and skips throttled ones without using a number', () => {
+    let s = initialAssembler();
+    const seqs: number[] = [];
+    for (const t of [0, 5, 17, 20, 34]) {
+      let f: MotionFrame | null;
+      [s, f] = applyOrientation(s, orient(t));
+      if (f) seqs.push(f.seq);
+    }
+    expect(seqs).toEqual([0, 1, 2]);
+  });
+
+  it('uses gravity-free acceleration when the phone provides it', () => {
+    let s = applyMotion(initialAssembler(), {
+      t: 990,
+      acceleration: { x: 1, y: -2, z: 3 },
+      accelerationIncludingGravity: { x: 0, y: 0, z: 9.8 },
+    });
+    let f: MotionFrame | null;
+    [s, f] = applyOrientation(s, orient(1000));
+    expect([f?.ax, f?.ay, f?.az]).toEqual([1, -2, 3]);
+  });
+
+  it('falls back to high-passed acceleration with gravity and reports its magnitude in ax', () => {
+    const withG = (x: number, y: number, z: number): MotionSample => ({
+      t: 0,
+      acceleration: { x: null, y: null, z: null },
+      accelerationIncludingGravity: { x, y, z },
+    });
+    let s = initialAssembler();
+    s = applyMotion(s, { ...withG(0, 0, 9.8), t: 0 });
+    s = applyMotion(s, { ...withG(15, 0, 9.8), t: 16 });
+    const [, f] = applyOrientation(s, orient(20));
+    expect(f?.ax).toBeGreaterThan(12);
+    expect(f?.ay).toBe(0);
+    expect(f?.az).toBe(0);
+  });
+
+  it('fallback magnitude is the same whichever way the platform signs gravity', () => {
+    const run = (sign: number) => {
+      let s = initialAssembler();
+      s = applyMotion(s, { t: 0, acceleration: null, accelerationIncludingGravity: { x: 0, y: 0, z: 9.8 * sign } });
+      s = applyMotion(s, { t: 16, acceleration: null, accelerationIncludingGravity: { x: 15 * sign, y: 0, z: 9.8 * sign } });
+      return applyOrientation(s, orient(20))[1]?.ax;
+    };
+    expect(run(1)).toBeCloseTo(run(-1) as number, 9);
+  });
+
+  it('treats a partly null acceleration as missing', () => {
+    let s = applyMotion(initialAssembler(), {
+      t: 0,
+      acceleration: { x: 4, y: null, z: 1 },
+      accelerationIncludingGravity: null,
+    });
+    const [, f] = applyOrientation(s, orient(10));
+    expect([f?.ax, f?.ay, f?.az]).toEqual([0, 0, 0]);
+  });
+
+  it('reports zeros once the motion stream is stale', () => {
+    let s = applyMotion(initialAssembler(), { t: 0, acceleration: { x: 30, y: 0, z: 0 }, accelerationIncludingGravity: null });
+    expect(applyOrientation(s, orient(100))[1]?.ax).toBe(30);
+    expect(applyOrientation(s, orient(ACCEL_STALE_MS + 1))[1]?.ax).toBe(0);
+  });
+
+  it('reads a null alpha as 0 and skips frames with null or non-finite beta or gamma', () => {
+    const [, f] = applyOrientation(initialAssembler(), orient(0, 10, 20, null));
+    expect(f?.alpha).toBe(0);
+    for (const bad of [orient(0, null, 20), orient(0, 10, null), orient(0, NaN, 20), orient(0, 10, Infinity)]) {
+      const [s, none] = applyOrientation(initialAssembler(), bad);
+      expect(none).toBeNull();
+      expect(s.seq).toBe(0);
+    }
   });
 });

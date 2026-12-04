@@ -123,7 +123,7 @@ Owned folders: `kit/src/sensors/`, `kit/src/filters/`, `kit/src/gestures/`.
 6. The emitted `up` SHALL be `upVector(beta, gamma)` and SHALL NOT be derived from acceleration.
 7. WHEN `event.acceleration` has three finite components, `readMotion` SHALL use them as `ax`, `ay`, `az`.
 8. WHEN `event.acceleration` is null or has a null component, `readMotion` SHALL pass `accelerationIncludingGravity` through a high-pass filter and report only its magnitude as `ax`, with `ay = 0` and `az = 0`.
-9. WHILE no acceleration data has arrived, `readMotion` SHALL report `ax = ay = az = 0`.
+9. WHILE no acceleration data has arrived, or the latest acceleration sample is more than 250 ms older than the orientation sample being emitted, `readMotion` SHALL report `ax = ay = az = 0`, so that a stalled `devicemotion` stream cannot repeat an old spike as endless shakes.
 10. `readMotion` SHALL emit at most 60 frames per second (at most `floor(D / (1000/60)) + 1` frames in any span of D ms), while tolerating timing jitter without halving the rate.
 11. IF an orientation event has a null or non-finite `beta` or `gamma`, THEN `readMotion` SHALL skip it. A null `alpha` SHALL be read as 0.
 12. IF no usable orientation event has arrived within the unavailable timeout (default 2000 ms), THEN `readMotion` SHALL call `onUnavailable` once.
