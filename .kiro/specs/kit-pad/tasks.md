@@ -57,7 +57,7 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 ## Look and feel pass (issue #38)
 
 - [ ] 20. Reducer: `needsTap` on `start`; with `false`, no tap screen, motion granted, wake lock, `hello` on open. `main.ts` passes `needsPermission()`. Example tests for both paths. _Requirements: 13.1 to 13.5_
-  - [ ] 20.1 Property test for **Property 19** (no tap, same hello). _Requirements: 13.1, 13.4_
+  - [x] 20.1 Property test for **Property 19** (no tap, same hello). _Requirements: 13.1, 13.4_
 - [x] 21. Add `dress.ts`: `zoneDress`, `readoutRoles`, `splitHero`, `pipsOf`, `GLYPH_PATHS`, with example tests. _Requirements: 15.1, 15.5, 16.1, 16.2, 16.4_
   - [x] 21.1 Property tests for **Property 17** and **Property 18**. _Requirements: 15.1, 16.1, 16.2_
 - [x] 22. Add `feel.ts`: `feelStep`, `feelFromPointer`, with example tests (level phone rests, a right lean steers right, a shake counts once). _Requirements: 14.1 to 14.4, 14.6_
