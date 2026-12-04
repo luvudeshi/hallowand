@@ -1,0 +1,149 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { ROOT, findHook, loadHookFiles } from '../helpers/kiro-files';
+
+const hookFiles = loadHookFiles();
+const allHooks = hookFiles.flatMap(({ file, content }) => content.hooks.map((hook) => ({ file, hook })));
+
+// Trigger names from Kiro's v1 hook schema (https://kiro.dev/docs/hooks/types/).
+const KNOWN_TRIGGERS = new Set([
+  'SessionStart',
+  'SessionEnd',
+  'Stop',
+  'SubagentStop',
+  'UserPromptSubmit',
+  'PreTaskExec',
+  'PostTaskExec',
+  'PreToolUse',
+  'PostToolUse',
+  'PermissionRequest',
+  'PreCompact',
+  'PostCompact',
+  'PostFileCreate',
+  'PostFileSave',
+  'PostFileDelete',
+]);
+const FILE_TRIGGERS = new Set(['PostFileCreate', 'PostFileSave', 'PostFileDelete']);
+
+/** Repository paths a command names, e.g. `.kiro/hooks/secret-scan.mjs` in `node .kiro/hooks/secret-scan.mjs --hook`. */
+function kiroPathsIn(command: string): string[] {
+  return command.match(/\.kiro\/[A-Za-z0-9_./-]+/g) ?? [];
+}
+
+describe('hook files (kit-setup 9.1)', () => {
+  it('finds the four hook areas the issue asks for', () => {
+    expect(hookFiles.map((f) => f.file)).toEqual(['contract-guard.json', 'new-gesture.json', 'run-related-tests.json', 'secret-scan.json']);
+  });
+
+  for (const { file, content } of hookFiles) {
+    describe(file, () => {
+      it('uses the v1 schema', () => {
+        expect(content.version).toBe('v1');
+        expect(Array.isArray(content.hooks)).toBe(true);
+        expect(content.hooks.length).toBeGreaterThan(0);
+      });
+
+      for (const hook of content.hooks) {
+        it(`${hook.name}: trigger, action and matcher are well formed`, () => {
+          expect(hook.name).toMatch(/^[a-z][a-z0-9-]*$/);
+          expect(KNOWN_TRIGGERS.has(hook.trigger), `unknown trigger ${hook.trigger}`).toBe(true);
+          expect(['command', 'agent']).toContain(hook.action.type);
+          if (hook.action.type === 'command') {
+            expect(hook.action.command?.trim().length ?? 0).toBeGreaterThan(0);
+            expect(hook.action.prompt).toBeUndefined();
+          } else {
+            expect(hook.action.prompt?.trim().length ?? 0).toBeGreaterThan(0);
+            expect(hook.action.command).toBeUndefined();
+            expect(hook.timeout, 'timeout is ignored for agent actions').toBeUndefined();
+          }
+          if (hook.timeout !== undefined) {
+            expect(Number.isFinite(hook.timeout) && hook.timeout > 0).toBe(true);
+          }
+          if (FILE_TRIGGERS.has(hook.trigger)) {
+            expect(hook.matcher, 'a file hook without a matcher fires on every file').toBeDefined();
+            expect(() => new RegExp(hook.matcher as string)).not.toThrow();
+          }
+          expect(hook.description?.length ?? 0).toBeGreaterThan(10);
+        });
+
+        it(`${hook.name}: every .kiro path its command names exists`, () => {
+          for (const path of kiroPathsIn(hook.action.command ?? '')) {
+            expect(existsSync(join(ROOT, path)), path).toBe(true);
+          }
+        });
+      }
+    });
+  }
+
+  it('gives every hook a unique name across all files', () => {
+    const names = allHooks.map(({ hook }) => hook.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+});
+
+describe('run-related-tests (kit-setup 1.1, 1.3, 1.4)', () => {
+  const hook = findHook('run-related-tests');
+  it('runs the changed tests after a file save', () => {
+    expect(hook.trigger).toBe('PostFileSave');
+    expect(hook.action).toEqual({ type: 'command', command: 'npx vitest run --changed' });
+  });
+  it('has a timeout', () => {
+    expect(hook.timeout).toBeGreaterThan(0);
+  });
+});
+
+describe('new-gesture (kit-setup 2.1, 2.2, 2.3, 2.5)', () => {
+  const hook = findHook('new-gesture');
+  const prompt = hook.action.prompt ?? '';
+  it('fires when a file is created and asks the agent', () => {
+    expect(hook.trigger).toBe('PostFileCreate');
+    expect(hook.action.type).toBe('agent');
+  });
+  it('names both files to create and the 200-run rule', () => {
+    expect(prompt).toContain('tests/property/<name>.property.test.ts');
+    expect(prompt).toContain('kit/README.md');
+    expect(prompt).toContain('numRuns: 200');
+  });
+  it('defers to file ownership and skips index.ts', () => {
+    expect(prompt).toContain('AGENTS.md');
+    expect(prompt).toMatch(/does not own/);
+    expect(prompt).toContain('index.ts');
+  });
+});
+
+describe('contract-guard (kit-setup 3.1 to 3.4)', () => {
+  const hook = findHook('contract-guard');
+  const prompt = hook.action.prompt ?? '';
+  it('fires when types.ts is saved and asks the agent', () => {
+    expect(hook.trigger).toBe('PostFileSave');
+    expect(hook.action.type).toBe('agent');
+  });
+  it('compares with tech.md, classifies, and forbids edits', () => {
+    expect(prompt).toContain('.kiro/steering/tech.md');
+    expect(prompt).toContain('additive');
+    expect(prompt).toContain('breaking');
+    expect(prompt).toContain('Do not edit kit/src/types.ts or .kiro/steering/tech.md');
+    expect(prompt).toContain("'contract' issue");
+  });
+});
+
+describe('secret-scan hooks (kit-setup 4.2 to 4.4)', () => {
+  it('blocks writes and shell commands before they run', () => {
+    for (const [name, matcher] of [
+      ['secret-scan-write', 'write'],
+      ['secret-scan-shell', 'shell'],
+    ] as const) {
+      const hook = findHook(name);
+      expect(hook.trigger).toBe('PreToolUse');
+      expect(hook.matcher).toBe(matcher);
+      expect(hook.action.command).toBe('node .kiro/hooks/secret-scan.mjs --hook');
+    }
+  });
+  it('reports at the end of a turn', () => {
+    const hook = findHook('secret-scan-stop');
+    expect(hook.trigger).toBe('Stop');
+    expect(hook.matcher).toBeUndefined();
+    expect(hook.action.command).toBe('node .kiro/hooks/secret-scan.mjs --changed');
+  });
+});
