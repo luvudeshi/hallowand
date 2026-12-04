@@ -12,17 +12,17 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 ## Pure core
 
 - [x] 3. Add `pipeline.ts` (`freshPipeline`, `calibratePipeline`, `pipelineStep`) with example tests in `tests/unit/screen-pipeline.test.ts`. _Requirements: 5.3 to 5.7_
-- [ ] 4. Add `session.ts` (`createSession`, `sessionStep`, `padStatus`) with one example test per row of the design's rule table in `tests/unit/screen-session.test.ts`. _Requirements: 4.1, 4.5 to 4.7, 4.9 to 4.11, 5.1, 5.2, 6.1 to 6.4, 7.3 to 7.9, 8.4, 8.5_
-- [ ] 5. Property tests for the session in `tests/property/screen-session.property.test.ts`. _Requirements: 4.x, 5.x, 6.x, 7.x_
-  - [ ] 5.1 Property 1: the session never throws
-  - [ ] 5.2 Property 2: ranges
-  - [ ] 5.3 Property 3: only named gestures
-  - [ ] 5.4 Property 4: frames are never replayed
-  - [ ] 5.5 Property 5: zones alternate and are released
-  - [ ] 5.6 Property 6: silence after close (session half)
-  - [ ] 5.7 Property 7: status changes are real
-  - [ ] 5.8 Property 8: vibrate respects the cap
-  - [ ] 5.9 Property 9: display is remembered and minimal
+- [x] 4. Add `session.ts` (`createSession`, `sessionStep`, `padStatus`) with one example test per row of the design's rule table in `tests/unit/screen-session.test.ts`. _Requirements: 4.1, 4.5 to 4.7, 4.9 to 4.11, 5.1, 5.2, 6.1 to 6.4, 7.3 to 7.9, 8.4, 8.5_
+- [x] 5. Property tests for the session in `tests/property/screen-session.property.test.ts`. _Requirements: 4.x, 5.x, 6.x, 7.x_
+  - [x] 5.1 Property 1: the session never throws
+  - [x] 5.2 Property 2: ranges
+  - [x] 5.3 Property 3: only named gestures
+  - [x] 5.4 Property 4: frames are never replayed
+  - [x] 5.5 Property 5: zones alternate and are released
+  - [x] 5.6 Property 6: silence after close (session half)
+  - [x] 5.7 Property 7: status changes are real
+  - [x] 5.8 Property 8: vibrate respects the cap
+  - [x] 5.9 Property 9: display is remembered and minimal
 
 ## Ghost phone (pure part)
 
