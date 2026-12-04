@@ -10,6 +10,17 @@ import { slugFor, toLayout, type Design } from './model';
 /** Where the hosted kit lives on a site, from the site root. */
 export const HOSTED_PATH = '/kit/hallowand.js';
 
+/** Where the source entry lives. In development there is no built /kit/hallowand.js. */
+export const SOURCE_PATH = '/kit/src/standalone.ts';
+
+/**
+ * The kit's address on the site this page came from. The one place it is worked out:
+ * the starter page and the "Any page" code both import from it.
+ */
+export function kitModuleUrl(origin: string, dev: boolean): string {
+  return origin.replace(/\/+$/, '') + (dev ? SOURCE_PATH : HOSTED_PATH);
+}
+
 /** The file name for a design's starter page, like "last-ride-starter.html". */
 export function starterName(design: Design): string {
   return `${slugFor(design.app, [], 'my-app')}-starter.html`;

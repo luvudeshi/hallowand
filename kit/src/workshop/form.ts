@@ -42,7 +42,7 @@ function button(className: string, text: string, onClick: () => void): HTMLButto
 }
 
 /** A row of buttons where one is chosen. */
-function segmented<T extends string>(
+export function segmented<T extends string>(
   name: string,
   options: readonly T[],
   words: Record<T, string>,

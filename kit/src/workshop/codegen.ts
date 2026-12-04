@@ -3,6 +3,7 @@
 // Spec: .kiro/specs/kit-workshop/ (requirement 6; properties 2 and 3).
 
 import type { DisplayPatch, DisplaySpec, PadLayout, ZoneSpec } from '../types';
+import { COPY } from './copy';
 import { toLayout, type Design } from './model';
 
 /** The name apps import the kit by. One place to change when the alias is renamed. */
@@ -161,4 +162,25 @@ export function writeCode(design: Design, options: CodeOptions = {}): string {
     out.push('});');
   }
   return `${out.join('\n')}\n`;
+}
+
+/** Who the code is for: any HTML page, or a page inside this repo. */
+export type CodeForm = 'any' | 'repo';
+
+export interface ShownCode {
+  code: string;
+  /** The label above the code. */
+  file: string;
+  /** Where the code goes, one step a line. */
+  where: readonly string[];
+}
+
+/**
+ * The code tab's content for a form. "Any page" imports the hosted kit from `kitUrl`;
+ * the code is already plain JavaScript, so it runs inside <script type="module">.
+ * "This repo" keeps the repo's alias, label and steps.
+ */
+export function codeForm(form: CodeForm, design: Design, kitUrl: string): ShownCode {
+  if (form === 'any') return { code: writeCode(design, { kitImport: kitUrl }), file: 'your-page.html', where: COPY.whereAny };
+  return { code: writeCode(design), file: 'main.ts', where: COPY.where };
 }

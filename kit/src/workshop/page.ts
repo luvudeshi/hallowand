@@ -14,10 +14,10 @@ import '../../styles/workshop.css';
 import { connect, type DisplayPatch, type Pad, type PadLayout, type PadStatus, type Transport } from '../index';
 import { loopbackPair } from '../transport/loopback';
 import { offerPageApi, type FrameApi } from './bridge';
-import { sampleDisplay, writeCode } from './codegen';
+import { codeForm, sampleDisplay, type CodeForm } from './codegen';
 import { COPY } from './copy';
-import { HOSTED_PATH, starterName, writeStarter } from './starter';
-import { createDesignForm } from './form';
+import { kitModuleUrl, starterName, writeStarter } from './starter';
+import { createDesignForm, segmented } from './form';
 import { createHand } from './hand';
 import { createMeters } from './meters';
 import { presetDesign, reduceDesign, startPreset, toLayout, type Design, type DesignAction } from './model';
@@ -91,7 +91,10 @@ export function startPage(root: HTMLElement): void {
   const start = startPreset(window.location.search);
   let design: Design = presetDesign(start);
   let layout: PadLayout = toLayout(design);
-  let code = writeCode(design);
+  // The kit's address on this site: the starter page and the Any page code both use it.
+  const kitUrl = kitModuleUrl(window.location.origin, import.meta.env.DEV);
+  let codeFor: CodeForm = 'any';
+  let code = codeForm(codeFor, design, kitUrl).code;
 
   // --- frame bridge ----------------------------------------------------------
 
@@ -223,10 +226,17 @@ export function startPage(root: HTMLElement): void {
   livePanel.append(meters.element);
 
   const codeBar = el('div', 'ws-code__bar');
-  const codeName = el('span', 'ws-code__name', 'main.ts');
+  const codeName = el('span', 'ws-code__name');
+  const codeChoice = segmented(COPY.codeFormName, ['any', 'repo'] as const, COPY.codeForms, (value) => {
+    codeFor = value;
+    showCode();
+  });
+  codeChoice.element.classList.add('ws-seg--code');
   const copyButton = el('button', 'ws-btn ws-btn--copy', COPY.copy);
   copyButton.type = 'button';
-  codeBar.append(codeName, copyButton);
+  const codeLeft = el('div', 'ws-code__left');
+  codeLeft.append(codeChoice.element, codeName);
+  codeBar.append(codeLeft, copyButton);
   const pre = el('pre', 'ws-code');
   pre.tabIndex = 0;
   pre.setAttribute('aria-label', COPY.codeTitle);
@@ -234,7 +244,6 @@ export function startPage(root: HTMLElement): void {
   pre.append(codeText);
   const where = el('section', 'ws-where');
   const whereList = el('ol', 'ws-where__list');
-  for (const line of COPY.where) whereList.append(el('li', 'ws-where__line', line));
   where.append(el('h3', 'ws-where__title', COPY.whereTitle), whereList);
   const starter = el('section', 'ws-where ws-starter');
   const downloadButton = el('button', 'ws-btn ws-btn--download', COPY.download);
@@ -417,6 +426,16 @@ export function startPage(root: HTMLElement): void {
     hand.setLayout(layout);
     page.dataset.theme = design.theme;
     sizePhone();
+    showCode();
+  }
+
+  /** Paint the code, label and steps for the chosen form. Copy copies `code`. */
+  function showCode(): void {
+    const shown = codeForm(codeFor, design, kitUrl);
+    code = shown.code;
+    codeChoice.set(codeFor);
+    codeName.textContent = shown.file;
+    whereList.replaceChildren(...shown.where.map((line) => el('li', 'ws-where__line', line)));
     paint(code, codeText);
   }
 
@@ -426,7 +445,6 @@ export function startPage(root: HTMLElement): void {
     const before = layout;
     design = next;
     layout = toLayout(design);
-    code = writeCode(design);
     draw();
     if (JSON.stringify(before) !== JSON.stringify(layout)) {
       for (const pad of [previewPad, realPad]) {
@@ -469,9 +487,6 @@ export function startPage(root: HTMLElement): void {
 
   // --- starter page -----------------------------------------------------------
 
-  // The starter imports the kit from the site this page came from. In development there is
-  // no built /kit/hallowand.js, so it points at the source entry instead.
-  const kitUrl = window.location.origin + (import.meta.env.DEV ? '/kit/src/standalone.ts' : HOSTED_PATH);
   downloadButton.addEventListener('click', () => {
     const blob = new Blob([writeStarter(design, kitUrl)], { type: 'text/html' });
     const link = document.createElement('a');

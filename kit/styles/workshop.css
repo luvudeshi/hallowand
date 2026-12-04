@@ -931,8 +931,19 @@ body::before {
 
 .ws-code__bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 8px 12px;
+}
+
+/* The Any page or This repo choice, then the file label. Wraps on a narrow screen. */
+.ws-code__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-width: 0;
 }
 
 .ws-code__name {
