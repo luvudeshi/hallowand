@@ -12,7 +12,7 @@ It is a Kiroween 2026 entry in the **Skeleton Crew** category: one lean skeleton
 
 | App | Folder | What it is | Gestures it shows |
 |---|---|---|---|
-| **Last Ride** | `apps/last-ride` | A Halloween driving game. You drive a hearse down an endless moonlit road, holding the phone sideways like a steering wheel. | `tilt` (steer), hold zones (gas, brake), haptics, phone-as-dashboard |
+| **Last Ride** | `apps/last-ride` | A Halloween kart race. You are a ghost in a coffin kart racing seven spooky rivals through graveyards and past a haunted mansion, holding the phone sideways like a steering wheel. Laps, a countdown, drift sparks, and a soul boost you fire by shaking the phone. | `tilt` (steer), `shake` (boost), hold zones (gas, brake), haptics, phone-as-dashboard (place, lap, speed, boost) |
 | **Clicker** | `apps/clicker` | A presentation remote. Drop in a PDF; the phone is a laser pointer, slide clicker and speaker-notes screen. | `point`, tap zones, hold zones (spotlight, ink), phone-as-notes |
 
 One is play, one is work. That contrast is the point: the same few lines of kit code power both.
