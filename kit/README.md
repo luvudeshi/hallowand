@@ -185,3 +185,59 @@ y = 0.5 − dPitch / (2 · pointPitchDeg)
 `onScreen` is decided before `x` and `y` are clamped to 0..1 and smoothed with a one-euro filter (`smoothing`). After `recenter()` the dot is at (0.5, 0.5). Pointing is reliable while `|beta|` is under 70°.
 
 **Shake.** `strength = clamp( (|a| − shakeThreshold) / shakeThreshold, 0, 1 )`, where `|a|` is the size of the gravity-free acceleration. A shake fires at most once every 400 ms.
+
+## Testing your app
+
+You do not need a phone, and you do not need the network. There are three ways to drive an app.
+
+**1. The virtual phone.** The pairing overlay shows "No phone? Borrow a ghost one." Press it and a small phone appears in the corner of the page. It speaks the same protocol as a real phone and feeds the same recognisers, so what you see is what a phone would do. It is the keyboard-and-mouse path for both example apps:
+
+| Input | What it does |
+|---|---|
+| Left and Right arrows, or A and D | Tilt (when the layout has `tilt`). |
+| Mouse over the page | Aims the pointer (when the layout has `point`). |
+| Space | One shake (when the layout has `shake`). |
+| Keys 1 to 9 | Press the zones in layout order. Hold zones stay down while the key is held. |
+
+The ghost phone prints its own keys next to the zones, so you do not need to remember this table.
+
+**2. Two tabs, with `?dev=tabs`.** Add `?dev=tabs` to your page's address, for example `http://localhost:5173/apps/last-ride/?dev=tabs`. `connect()` then uses `broadcastTransport()`, which links two tabs of one browser through a `BroadcastChannel`, and the overlay shows a link that opens the pad page for this room in a second tab. That tab is a real pad page, with real touch zones, reading no sensors. Use it to work on layouts and zones.
+
+**3. A scripted phone in a unit test.** `connect()` accepts `options.transport`. Give it a `loopbackTransport()`, which pairs a host and a joiner in memory, and a test can play the phone by sending the protocol's JSON messages (see "Protocol" in `tech.md`). This example runs in Node with no network and no DOM beyond what your app needs:
+
+```ts
+import { connect, type PadLayout, type Transport } from 'planchette';
+import { loopbackTransport } from '../../kit/src/transport';
+
+const layout: PadLayout = { orientation: 'portrait', gestures: [], zones: [{ id: 'fire', label: 'Fire', area: 'full', mode: 'tap' }] };
+const loop = loopbackTransport();
+let hosted: (room: string) => void = () => {};
+const room = new Promise<string>((resolve) => (hosted = resolve));
+const transport: Transport = { host: (r) => (hosted(r), loop.host(r)), join: (r) => loop.join(r) };
+
+const ready = connect({ app: 'Test', layout, transport });
+const phone = await loop.join(await room); // the scripted phone joins the room the screen opened
+phone.send(JSON.stringify({ k: 'hello', v: 1, caps: { vibrate: false, motion: true } }));
+const pad = await ready; // resolves on the first hello
+const taps: string[] = [];
+pad.on('zone', ({ id }) => taps.push(id));
+phone.send(JSON.stringify({ k: 'zone', id: 'fire', phase: 'tap', t: 1 })); // a tick later, taps is ['fire']
+```
+
+`loopbackTransport` and `broadcastTransport` are not exported from `planchette`. The public API is `connect` and the types. Code under `tests/` imports the transports from `kit/src/transport`, as above, and apps do not import them at all. Messages the phone may send are `hello`, `motion`, `zone` and `pong`. `motion` frames are `MotionFrame`s, and the receiver drops any frame whose `seq` is not greater than the last one.
+
+## Limits
+
+- **One phone per screen.** Version 1 pairs one phone at a time. For two players, open the app on two screens, or use one real phone and the ghost phone.
+- **iOS has no vibration.** Safari does not provide `navigator.vibrate`, so `pad.vibrate()` silently does nothing on an iPhone, and the phone reports this when it connects. Do not make vibration the only feedback: show the same news with `pad.display()` or on the screen.
+- **Motion needs HTTPS.** Browsers only give sensor data to secure pages. The deployed site is HTTPS. On your own network, run `npm run dev:lan`, open the QR on the phone and accept the certificate warning once. Plain `http://192.168.x.x` will pair but send no motion.
+- **Strict Wi-Fi can block WebRTC.** Guest, hotel and office networks that isolate devices from each other, or block UDP, can stop the data channel from opening even though the QR scan works. The kit runs no relay of its own. Switch the phone to the laptop's hotspot, or the laptop to the phone's, or use the ghost phone.
+
+## Worked examples
+
+Two apps are built on this kit and import it only through `planchette`. They never import each other.
+
+- [`apps/last-ride`](../apps/last-ride/) is a Halloween kart race. It shows `tilt` for steering, `shake` for the boost, hold zones for gas and brake, haptics, and the phone as a dashboard (place, lap, speed, boost).
+- [`apps/clicker`](../apps/clicker/) is a presentation remote for PDFs. It shows `point` for the laser, tap zones for next and previous, hold zones for spotlight and ink, and the phone as a speaker-notes screen.
+
+One is play and one is work, and the same few lines of kit code, the ones in the quick start, power both.

@@ -12,6 +12,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import * as kit from 'planchette';
 import { DEFAULT_TUNING } from 'planchette';
+import { PROTOCOL_VERSION, decode } from '../../kit/src/protocol';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const ENTRY = join(ROOT, 'kit/src/index.ts');
@@ -695,5 +696,119 @@ describe('kit/README.md "How the phone reads motion"', () => {
     expect(sensors).toContain('70°');
     expect(body).toContain('70°');
     expect(sensors).toContain('400 ms');
+  });
+});
+
+describe('kit/README.md "Testing your app"', () => {
+  const body = section(readme, 'Testing your app') ?? '';
+  const example = fencedBlocks(body, 'ts')[0] ?? '';
+  const transportIndex = join(ROOT, 'kit/src/transport/index.ts');
+
+  /** The example's import path as written, resolved from tests/unit (where such a test lives). */
+  function relativeImports(): string[] {
+    return moduleSpecifiers(example).filter((m) => m.startsWith('.'));
+  }
+
+  it('describes the virtual phone, loopbackTransport(), broadcastTransport() and ?dev=tabs (5.1, 5.2, 5.3)', () => {
+    expect(body.length).toBeGreaterThan(0);
+    expect(body).toContain('No phone? Borrow a ghost one.');
+    expect(body).toMatch(/keyboard-and-mouse path for both example apps/);
+    expect(body).toContain('`loopbackTransport()`');
+    expect(body).toContain('`broadcastTransport()`');
+    expect(body).toContain('?dev=tabs');
+    expect(body).toMatch(/opens the pad page for this room in a second tab/);
+  });
+
+  it('shows loopbackTransport passed to connect through options.transport (5.4)', () => {
+    expect(example).not.toBe('');
+    expect(example).toMatch(/connect\(\{[^}]*\btransport\b[^}]*\}\)/);
+    expect(example).toMatch(/\bloopbackTransport\(\)/);
+  });
+
+  it('imports the transports from a kit/src/transport path that exists, and that exports the names used (5.4)', () => {
+    const rel = relativeImports();
+    expect(rel).toHaveLength(1);
+    const target = resolve(ROOT, 'tests/unit', rel[0] ?? '');
+    expect(target).toBe(join(ROOT, 'kit/src/transport'));
+    expect(existsSync(transportIndex)).toBe(true);
+    const names = importedNames(example, rel[0] ?? '');
+    expect(names.length).toBeGreaterThan(0);
+    const exported = exportedNames(transportIndex);
+    expect(names.filter((n) => !exported.has(n))).toEqual([]);
+    expect(importedNames(example, 'planchette').filter((n) => !exportedNames(ENTRY).has(n))).toEqual([]);
+  });
+
+  it('compiles under strict TypeScript, with the relative import pointed at this repo (5.4)', { timeout: 60_000 }, () => {
+    const code = example.replace("'../../kit/src/transport'", JSON.stringify(join(ROOT, 'kit/src/transport')));
+    expect(code).not.toBe(example);
+    expect(compileSnippet(code)).toBe('');
+  });
+
+  it('sends a hello that the protocol decoder accepts (5.4)', () => {
+    const m = /JSON\.stringify\((\{ k: 'hello'[^;]*\})\)\)/.exec(example);
+    expect(m, 'no hello message in the example').not.toBeNull();
+    const json = (m?.[1] ?? '').replace(/(\w+):/g, '"$1":').replace(/'/g, '"');
+    const msg = JSON.parse(json) as { v: number };
+    expect(msg.v).toBe(PROTOCOL_VERSION);
+    expect(decode(JSON.stringify(msg)).ok).toBe(true);
+  });
+
+  it('sends a zone message that the protocol decoder accepts (5.4)', () => {
+    const m = /JSON\.stringify\((\{ k: 'zone'[^;]*\})\)\)/.exec(example);
+    expect(m, 'no zone message in the example').not.toBeNull();
+    const json = (m?.[1] ?? '').replace(/(\w+):/g, '"$1":').replace(/'/g, '"');
+    expect(decode(json).ok).toBe(true);
+  });
+
+  it('says plainly that the transports are not exported from planchette (5.5)', () => {
+    expect(body).toMatch(/`loopbackTransport` and `broadcastTransport` are not exported from `planchette`/);
+    const exported = exportedNames(ENTRY);
+    expect(exported.has('loopbackTransport')).toBe(false);
+    expect(exported.has('broadcastTransport')).toBe(false);
+  });
+});
+
+describe('kit/README.md "Limits"', () => {
+  const body = section(readme, 'Limits') ?? '';
+  const items = body.split('\n').filter((l) => l.startsWith('- '));
+
+  it('lists the four limits, each with a bold name (6.1)', () => {
+    expect(items).toHaveLength(4);
+    expect(body).toMatch(/\*\*One phone per screen\.\*\*/);
+    expect(body).toMatch(/\*\*iOS has no vibration\.\*\*/);
+    expect(body).toMatch(/\*\*Motion needs HTTPS\.\*\*/);
+    expect(body).toMatch(/\*\*Strict Wi-Fi can block WebRTC\.\*\*/);
+  });
+
+  it('says what to do about each (6.2)', () => {
+    const advice: Array<[string, RegExp]> = [
+      ['One phone', /open the app on two screens/],
+      ['iOS has no vibration', /Do not make vibration the only feedback/],
+      ['HTTPS', /npm run dev:lan/],
+      ['Strict Wi-Fi', /hotspot/],
+    ];
+    for (const [name, re] of advice) {
+      const item = items.find((l) => l.includes(name)) ?? '';
+      expect(item, name).toMatch(re);
+    }
+  });
+});
+
+describe('kit/README.md "Worked examples"', () => {
+  const body = section(readme, 'Worked examples') ?? '';
+
+  it('links to both apps and says which gestures each shows (7.1)', () => {
+    expect(body).toContain('](../apps/last-ride/)');
+    expect(body).toContain('](../apps/clicker/)');
+    const lastRide = body.split('\n').find((l) => l.includes('apps/last-ride')) ?? '';
+    const clicker = body.split('\n').find((l) => l.includes('apps/clicker')) ?? '';
+    for (const g of ['`tilt`', '`shake`', 'hold zones']) expect(lastRide, g).toContain(g);
+    for (const g of ['`point`', 'tap zones', 'hold zones', 'notes']) expect(clicker, g).toContain(g);
+  });
+
+  it('every relative link in the guide points at something that exists (7.2)', () => {
+    const links = [...readme.matchAll(/\]\((?!https?:|#|mailto:)([^)\s]+)\)/g)].map((m) => (m[1] ?? '').split('#')[0] ?? '');
+    expect(links.length).toBeGreaterThanOrEqual(3);
+    for (const link of links) expect(existsSync(resolve(ROOT, 'kit', link)), link).toBe(true);
   });
 });
