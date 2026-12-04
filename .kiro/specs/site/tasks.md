@@ -63,3 +63,8 @@ First-look spacing (issue #100):
 
 - [x] 41. More space above `.try-apps` in `site/site.css`, and the test in `tests/unit/site-style.test.ts`. _Requirements: 16.1, 16.2_
 - [x] 42. Pictures before and after of `section#try` at 1280 x 720 and 390 x 844. _Requirements: 16.1, 16.2_
+
+Hero lockup (issue #118):
+
+- [x] 43. Replace the h1 and lede in `index.html` with the lockup and the facts strip; add the `.lockup` and `.facts` rules and drop `.lede` in `site/site.css`. _Requirements: 17.1, 17.2, 17.3_
+- [x] 44. Update the h1 test and add the facts test in `tests/unit/site-style.test.ts`. _Requirements: 17.1, 17.2_

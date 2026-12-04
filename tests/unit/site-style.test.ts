@@ -371,11 +371,19 @@ describe('site: the page itself', () => {
   });
 
   it('says what Hallowand is in one h1 (1.1) and keeps the landmarks (8.4)', () => {
-    const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1]?.trim());
+    const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) =>
+      m[1]?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
+    );
     expect(h1).toEqual(['Turn any phone into a motion controller for any web page.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
     expect((body.match(/<h2\b/g) ?? []).length).toBe(5);
     expect(html).toMatch(/<html lang="en">/);
+  });
+
+  it('sets the hero facts as a list of three, with no lede (17.2)', () => {
+    const list = /<ul class="facts">([\s\S]*?)<\/ul>/.exec(body)?.[1] ?? '';
+    expect((list.match(/<li>/g) ?? []).length).toBe(3);
+    expect(body).not.toContain('class="lede"');
   });
 
   it('offers the skip link first, to the Workshop (8.3, 14.8)', () => {
@@ -516,7 +524,8 @@ describe('site: the page itself', () => {
     expect(haze).toContain('overflow: hidden;');
     expect(haze).toContain('pointer-events: none;');
     // No hard rule between sections any more: the hairlines are drawn and fade out.
-    expect(siteCss).not.toMatch(/border-top:/);
+    // The hero facts strip (17.2) is the one deliberate rule.
+    expect(siteCss.replace(/\.facts \{[^}]*\}/, '')).not.toMatch(/border-top:/);
     expect(siteCss).toMatch(/\.section::before,\s*\.foot::before \{/);
   });
 });
