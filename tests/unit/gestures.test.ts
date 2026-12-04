@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNING, type MotionFrame, type Tuning } from '../../kit/src/types';
 import { upVector } from '../../kit/src/sensors/up-vector';
 import { calibrate } from '../../kit/src/gestures/calibrate';
+import { freshShakeState, shakeStep } from '../../kit/src/gestures/shake';
 import { freshPointState, pointStep } from '../../kit/src/gestures/point';
 import { neutralTilt, rightAxis, tiltAngles, tiltStep, type TiltState } from '../../kit/src/gestures/tilt';
 
@@ -234,5 +235,64 @@ describe('calibrate', () => {
     const bad = calibrate(frame({ up: [NaN, 0, 1], alpha: NaN }), landscape);
     expect(bad.tilt).toEqual(neutralTilt(landscape));
     expect(bad.point).toEqual(freshPointState());
+  });
+});
+
+describe('shake', () => {
+  const at = (t: number, mag: number) => frame({ t, ax: mag, ay: 0, az: 0 });
+
+  it('stays quiet at or below the threshold and leaves the state alone', () => {
+    const s = freshShakeState();
+    for (const mag of [0, 9.8, 14]) {
+      const [next, ev] = shakeStep(s, at(0, mag), T);
+      expect(ev).toBeNull();
+      expect(next).toBe(s);
+    }
+  });
+
+  it('scales strength from the threshold to twice the threshold', () => {
+    expect(shakeStep(freshShakeState(), at(0, 21), T)[1]?.strength).toBeCloseTo(0.5, 9);
+    expect(shakeStep(freshShakeState(), at(0, 28), T)[1]?.strength).toBe(1);
+    expect(shakeStep(freshShakeState(), at(0, 80), T)[1]?.strength).toBe(1);
+  });
+
+  it('uses the magnitude of all three axes', () => {
+    const f = frame({ t: 5, ax: 10, ay: -10, az: 10 }); // 17.3
+    expect(shakeStep(freshShakeState(), f, T)[1]?.strength).toBeCloseTo(Math.hypot(10, 10, 10) / 14 - 1, 9);
+  });
+
+  it('fires once, then waits 400 ms of frame time', () => {
+    let s = freshShakeState();
+    const fired: number[] = [];
+    for (let t = 1000; t <= 1900; t += 50) {
+      let ev;
+      [s, ev] = shakeStep(s, at(t, 30), T);
+      if (ev) fired.push(ev.t);
+    }
+    expect(fired).toEqual([1000, 1400, 1800]);
+  });
+
+  it('allows a shake exactly 400 ms later but not 399', () => {
+    const [s] = shakeStep(freshShakeState(), at(100, 30), T);
+    expect(shakeStep(s, at(499, 30), T)[1]).toBeNull();
+    expect(shakeStep(s, at(500, 30), T)[1]).not.toBeNull();
+  });
+
+  it('treats an earlier timestamp as a clock restart', () => {
+    const [s] = shakeStep(freshShakeState(), at(50_000, 30), T);
+    expect(shakeStep(s, at(10, 30), T)[1]).not.toBeNull();
+  });
+
+  it('does not start the cooldown from weak frames', () => {
+    const [s] = shakeStep(freshShakeState(), at(0, 30), T);
+    const [s2] = shakeStep(s, at(100, 5), T);
+    expect(s2).toBe(s);
+    expect(shakeStep(s2, at(400, 30), T)[1]).not.toBeNull();
+  });
+
+  it('ignores non-finite frames', () => {
+    const s = freshShakeState();
+    expect(shakeStep(s, frame({ ax: NaN, t: 0 }), T)).toEqual([s, null]);
+    expect(shakeStep(s, frame({ ax: 30, t: Infinity }), T)).toEqual([s, null]);
   });
 });

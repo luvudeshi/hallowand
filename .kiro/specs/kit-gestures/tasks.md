@@ -24,7 +24,7 @@ Work in order. After each task: tick it, run `npm run typecheck` and `npm test`,
 - [x] 12. Add `calibrate.ts` with example tests for the four `up[0]` cases and for point zeros and empty filters. _Requirements: 3.1–3.8_
 - [x] 13. Property tests for tilt and calibrate in `tests/property/gestures.property.test.ts`. _Properties 10–13, 28; requirements 3.2–3.5, 4.4–4.7_
 - [x] 14. Property tests for point in `tests/property/gestures.property.test.ts`. _Properties 14–19; requirements 3.7, 5.2, 5.3, 5.5, 5.7–5.9_
-- [ ] 15. Add `shake.ts` with example tests (below threshold, one shake, cooldown, clock restart, bad frame). _Requirements: 6.1–6.7_
+- [x] 15. Add `shake.ts` with example tests (below threshold, one shake, cooldown, clock restart, bad frame). _Requirements: 6.1–6.7_
 - [ ] 16. Property tests for shake. _Properties 20–21; requirements 6.2, 6.3, 6.5, 6.6_
 - [ ] 17. Add `zones.ts` (`zoneStep`, `releaseAll`, `emptyZoneState`, `TAP_MAX_MS`) with example tests (tap, slow press, left zone, cancel, hold, two fingers, duplicate down, unknown ids). _Requirements: 7.1–7.9_
 - [ ] 18. Property tests for zones. _Properties 22–24; requirements 7.4–7.10_
