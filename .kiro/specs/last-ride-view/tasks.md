@@ -83,3 +83,5 @@
 - [ ] 14. Round 2 checks
   - [x] 14.1 `npx tsc --noEmit` and `npx vitest run tests/unit/last-ride tests/property/last-ride` pass. _Requirements: 12.3_
   - [ ] 14.2 Looked at in a browser at 1280 by 720 and 1920 by 1080: title, countdown, race with a full boost, a hint card, pause, results. _Requirements: 15.3, 16.7_
+    - Seen so far: title, countdown and the drift hint card at 1280 by 720; race, pause, results and loader at both sizes. Results and loader were put up by hand, not by finishing a race.
+    - Still to see: a full boost with its glow, the boost, brake and pass cards, title and countdown at 1920 by 1080, a real finish, candles out.

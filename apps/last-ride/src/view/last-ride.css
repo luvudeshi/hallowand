@@ -136,9 +136,9 @@ body {
 .ride__loader-count {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: clamp(1.125rem, 1.5vw, 1.6rem);
   font-variant-numeric: tabular-nums;
-  color: var(--bone-dim);
+  color: var(--bone);
 }
 
 /* --- screens over the canvas ------------------------------------------------ */
