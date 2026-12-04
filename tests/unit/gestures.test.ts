@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNING, type MotionFrame, type Tuning } from '../../kit/src/types';
 import { upVector } from '../../kit/src/sensors/up-vector';
+import { freshPointState, pointStep } from '../../kit/src/gestures/point';
 import { neutralTilt, rightAxis, tiltAngles, tiltStep, type TiltState } from '../../kit/src/gestures/tilt';
 
 /** A frame at the given pose. `up` always comes from upVector so tests cannot drift from the formula. */
@@ -105,5 +106,83 @@ describe('tilt', () => {
     const [s, ev] = tiltStep(state, frame({ up: [NaN, 0, 1] }), T);
     expect(ev).toBeNull();
     expect(s).toBe(state);
+  });
+});
+
+describe('point', () => {
+  const raw: Tuning = { ...DEFAULT_TUNING, smoothing: 0 };
+  const at = (alpha: number, beta: number, gamma = 0, t = 0) => frame({ alpha, beta, gamma, t });
+
+  it('puts the first frame at the centre when no calibration was given', () => {
+    const [state, ev] = pointStep(freshPointState(), at(123, 50), raw);
+    expect(ev).toEqual({ x: 0.5, y: 0.5, onScreen: true, t: 0 });
+    expect(state.zero).toEqual({ alpha: 123, beta: 50 });
+  });
+
+  it('turning right (alpha decreases) moves the dot right', () => {
+    const [s0] = pointStep(freshPointState(), at(100, 50), raw);
+    const [, ev] = pointStep(s0, at(100 - 11, 50), raw); // half the 22 degree half-width
+    expect(ev?.x).toBeCloseTo(0.75, 9);
+    expect(ev?.y).toBeCloseTo(0.5, 9);
+  });
+
+  it('pointing up (beta increases) moves the dot up, towards y = 0', () => {
+    const [s0] = pointStep(freshPointState(), at(100, 50), raw);
+    const [, ev] = pointStep(s0, at(100, 50 + 6.5), raw); // half the 13 degree half-height
+    expect(ev?.y).toBeCloseTo(0.25, 9);
+  });
+
+  it('clamps to the edge and reports onScreen = false beyond it, true on the edge', () => {
+    const [s0] = pointStep(freshPointState(), at(0, 0), raw);
+    const edge = pointStep(s0, at(-22, 0), raw)[1];
+    expect(edge?.x).toBeCloseTo(1, 9);
+    expect(edge?.onScreen).toBe(true);
+    const off = pointStep(s0, at(-40, 0), raw)[1];
+    expect(off?.x).toBe(1);
+    expect(off?.onScreen).toBe(false);
+    const offY = pointStep(s0, at(0, -60), raw)[1];
+    expect(offY?.y).toBe(1);
+    expect(offY?.onScreen).toBe(false);
+  });
+
+  it('handles the alpha wrap at 0/360', () => {
+    const [s0] = pointStep(freshPointState(), at(355, 0), raw);
+    const [, ev] = pointStep(s0, at(5, 0), raw); // turned 10 degrees left across the seam
+    expect(ev?.x).toBeCloseTo(0.5 - 10 / 44, 9);
+  });
+
+  it('ignores wrist roll', () => {
+    const [s0] = pointStep(freshPointState(), at(100, 50), raw);
+    const a = pointStep(s0, at(95, 55, 0), raw)[1];
+    const b = pointStep(s0, at(95, 55, 70), raw)[1];
+    expect(a).toEqual(b);
+  });
+
+  it('smooths when smoothing > 0 and leaves the first sample alone', () => {
+    const smooth: Tuning = { ...DEFAULT_TUNING, smoothing: 0.8 };
+    const [s0, e0] = pointStep(freshPointState(), at(100, 50, 0, 0), smooth);
+    expect(e0?.x).toBe(0.5);
+    const [, e1] = pointStep(s0, at(90, 50, 0, 16), smooth);
+    const target = 0.5 + 10 / 44;
+    expect(e1?.x).toBeGreaterThan(0.5);
+    expect(e1?.x).toBeLessThan(target);
+  });
+
+  it('applies the smoothing to the clamped value, not the raw one', () => {
+    const smooth: Tuning = { ...DEFAULT_TUNING, smoothing: 0.8 };
+    const [s0] = pointStep(freshPointState(), at(0, 0, 0, 0), smooth);
+    const [s1, e1] = pointStep(s0, at(-300, 0, 0, 16), smooth); // far off to the right
+    expect(e1?.x).toBeLessThanOrEqual(1);
+    expect(s1.fx?.x).toBeLessThanOrEqual(1);
+  });
+
+  it('ignores frames with non-finite alpha, beta or t, and degenerate tuning', () => {
+    const state = freshPointState();
+    for (const bad of [at(NaN, 0), at(0, Infinity), at(0, 0, 0, NaN)]) {
+      const [s, ev] = pointStep(state, bad, raw);
+      expect(ev).toBeNull();
+      expect(s).toBe(state);
+    }
+    expect(pointStep(state, at(0, 0), { ...raw, pointYawDeg: 0 })[1]).toBeNull();
   });
 });

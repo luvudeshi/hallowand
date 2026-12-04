@@ -82,7 +82,7 @@ Owned folders: `kit/src/sensors/`, `kit/src/filters/`, `kit/src/gestures/`.
 7. WHEN the phone points further right (smaller `alpha`), `x` SHALL NOT decrease, given the same state and frame time.
 8. WHEN two frames' `alpha` values differ by a multiple of 360°, the recogniser SHALL return the same point for both.
 9. The point result SHALL NOT depend on `gamma`, `up` or the acceleration fields.
-10. IF a frame has a non-finite `alpha` or `beta`, THEN the recogniser SHALL return the unchanged state and no event.
+10. IF a frame has a non-finite `alpha`, `beta` or `t`, or the tuning yields a non-finite coordinate (for example a zero-width cone), THEN the recogniser SHALL return the unchanged state and no event.
 
 ## Requirement 6: Shake recogniser
 
