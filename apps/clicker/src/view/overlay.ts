@@ -67,8 +67,8 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
   let trail: Trail = [];
   /** Where the spotlight stays when the laser is hidden. */
   let lastAim: UnitPoint = { x: 0.5, y: 0.5 };
-  let pulseAt = -1;
-  let pulseKind: PulseKind = 'tap';
+  /** Rings in flight. A phone can join and land its first point in the same moment. */
+  let pulses: { readonly kind: PulseKind; readonly at: number }[] = [];
   /** The spotlight eases between off (0) and on (1). */
   let spotFrom = 0;
   let spotChangedAt = -Infinity;
@@ -194,36 +194,34 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
   }
 
   function drawPulse(c: CanvasRenderingContext2D, now: number): boolean {
-    if (pulseAt < 0) return false;
-    const kind = PULSE[pulseKind];
-    const progress = (now - pulseAt) / kind.ms;
-    if (progress >= 1) {
-      pulseAt = -1;
-      return false;
-    }
-    const join = pulseKind === 'join';
-    const centre = unitToStage(join ? { x: 0.5, y: 0.5 } : (state.laser ?? lastAim), stage);
+    pulses = pulses.filter((pulse) => now - pulse.at < PULSE[pulse.kind].ms);
     const dot = laserRadius(stage);
-    const far = join ? Math.hypot(stage.width, stage.height) * 0.42 : dot * kind.reach;
-    for (let ring = 0; ring < kind.rings; ring++) {
-      // The second ring follows the first, a little behind.
-      const local = Math.min(1, Math.max(0, progress * 1.25 - ring * 0.25));
-      if (local <= 0 || local >= 1) continue;
-      const eased = 1 - (1 - local) * (1 - local) * (1 - local);
-      const radius = dot * 1.5 + eased * far;
-      const strength = (1 - local) * (join ? 0.7 : 1);
-      for (const pass of [
-        { style: toRgba(tokens.ink, 0.6 * strength), width: join ? 7 : 5 },
-        { style: toRgba(tokens.spectral, strength), width: join ? 3 : 2 },
-      ]) {
-        c.strokeStyle = pass.style;
-        c.lineWidth = pass.width;
-        c.beginPath();
-        c.arc(centre.x, centre.y, radius, 0, TAU);
-        c.stroke();
+    for (const pulse of pulses) {
+      const kind = PULSE[pulse.kind];
+      const progress = Math.max(0, (now - pulse.at) / kind.ms);
+      const join = pulse.kind === 'join';
+      const centre = unitToStage(join ? { x: 0.5, y: 0.5 } : (state.laser ?? lastAim), stage);
+      const far = join ? Math.hypot(stage.width, stage.height) * 0.42 : dot * kind.reach;
+      for (let ring = 0; ring < kind.rings; ring++) {
+        // The second ring follows the first, a little behind.
+        const local = Math.min(1, Math.max(0, progress * 1.25 - ring * 0.25));
+        if (local <= 0 || local >= 1) continue;
+        const eased = 1 - (1 - local) * (1 - local) * (1 - local);
+        const radius = dot * 1.5 + eased * far;
+        const strength = (1 - local) * (join ? 0.8 : 1);
+        for (const pass of [
+          { style: toRgba(tokens.ink, 0.6 * strength), width: join ? 8 : 5 },
+          { style: toRgba(tokens.spectral, strength), width: join ? 3.5 : 2 },
+        ]) {
+          c.strokeStyle = pass.style;
+          c.lineWidth = pass.width;
+          c.beginPath();
+          c.arc(centre.x, centre.y, radius, 0, TAU);
+          c.stroke();
+        }
       }
     }
-    return true;
+    return pulses.length > 0;
   }
 
   function tick(now: number): void {
@@ -236,7 +234,7 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     const working = state.inking || state.spotlight;
     const opacity = state.laser === null ? 0 : working ? 1 : laserOpacity(now - state.laserMovedAt);
     const easing = now - spotChangedAt < SPOTLIGHT_EASE_MS;
-    const moving = hadTrail || opacity !== paintedOpacity || pulseAt >= 0 || easing;
+    const moving = hadTrail || opacity !== paintedOpacity || pulses.length > 0 || easing;
 
     if (dirty || moving) {
       dirty = false;
@@ -250,7 +248,7 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     }
 
     // Keep ticking while something will change by itself: a trail, a pulse, or a dot waiting to fade.
-    if (trail.length > 0 || pulseAt >= 0 || easing || (opacity > 0 && !working)) schedule();
+    if (trail.length > 0 || pulses.length > 0 || easing || (opacity > 0 && !working)) schedule();
   }
 
   return {
@@ -283,8 +281,8 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     },
     pulse(kind = 'tap') {
       if (reducedMotion()) return;
-      pulseKind = kind;
-      pulseAt = performance.now();
+      // One of each kind at most: a second tap starts its ring again.
+      pulses = [...pulses.filter((pulse) => pulse.kind !== kind), { kind, at: performance.now() }];
       schedule();
     },
     destroy() {

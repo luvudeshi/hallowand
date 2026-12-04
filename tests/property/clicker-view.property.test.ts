@@ -33,7 +33,7 @@ import { LOAD_MARKS, litMarks, loadPercent, loadProgress } from '../../apps/clic
 import { LESSONS, markTaught, nextLesson, readTaught, writeTaught, type LessonId } from '../../apps/clicker/src/view/coach';
 import { SPOTLIGHT_EASE_MS, spotlightAmount } from '../../apps/clicker/src/view/spotlight';
 import { INK_MIN_WIDTH, inkRuns, inkWidth } from '../../apps/clicker/src/view/ink-shape';
-import { NO_HOLDS, applyHold, isInking, isSpotlight, type HoldEvent, type Holds } from '../../apps/clicker/src/view/holds';
+import { NO_HOLDS, applyHold, isInking, isSpotlight, pointAllowed, type HoldEvent, type Holds } from '../../apps/clicker/src/view/holds';
 import { slideLabel } from '../../apps/clicker/src/view/pad-layout';
 import { CHROME_AWAKE_MS, CHROME_EDGE, chromeVisible } from '../../apps/clicker/src/view/presence';
 import { HINT_KEY, markHintDone, shouldShowHint, type HintStorage } from '../../apps/clicker/src/view/hint';
@@ -636,6 +636,28 @@ describe('round 2 properties', () => {
         }
       }),
       { numRuns: 300 },
+    );
+  });
+
+  // Property 19: one source leads the laser, and one always can (13.12)
+  it('Property 19: a stroke takes points from one source, and the laser always has one (13.12)', () => {
+    fc.assert(
+      fc.property(fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean(), (latched, spotZone, inkZone, inkMouse, virtualPad, mouseOnStage) => {
+        const holds: Holds = { spotlightLatched: latched, spotlightZone: spotZone, inkZone, inkMouse };
+        const context = { holds, virtualPad, mouseOnStage };
+        const mouse = pointAllowed('mouse', context);
+        const phone = pointAllowed('phone', context);
+        // The laser never loses both.
+        expect(mouse || phone).toBe(true);
+        // While something is drawing, the two never both feed the stroke.
+        // (A mouse point only ever arrives while the mouse is on the stage.)
+        if (isInking(holds) && mouseOnStage) expect(mouse && phone).toBe(false);
+        // The mouse always wins a stroke it started.
+        if (inkMouse) expect(mouse).toBe(true);
+        // The virtual phone never competes with the mouse it copies.
+        if (virtualPad && mouseOnStage) expect(phone).toBe(false);
+      }),
+      { numRuns: 200 },
     );
   });
 });

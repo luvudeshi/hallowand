@@ -43,4 +43,5 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 29. Presenter transitions: slide change with direction, spotlight ease, notes panel and cards in and out, first-slide loader. _Requirements: 13.2, 13.5, 13.6, 13.7_
 - [x] 30. Chrome in three plaques with a heavier timer, the lesson cards, the keys sheet. _Requirements: 13.8, 13.9, 13.10_
 - [x] 31. The connect moment and the first-point pulse; tapered ink and an eased trail; press, hover and focus states on every button. _Requirements: 13.11, 13.12, 13.13_
+- [x] 31a. One laser source at a time (`pointAllowed` in `view/holds.ts`, with tests), and rings that can overlap. _Requirements: 13.11, 13.12_
 - [ ] 32. Look at it at 1280 x 720 and 1920 x 1080 with the keyboard, the virtual phone and a second tab as the phone; fix what looks weak; list the hooks that changed. _Requirements: 13.14_

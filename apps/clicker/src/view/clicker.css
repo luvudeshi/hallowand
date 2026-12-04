@@ -261,9 +261,10 @@ body {
   position: relative;
   display: grid;
   align-content: center;
-  justify-items: start;
+  justify-items: center;
   gap: 18px;
   min-height: min(520px, calc(100dvh - 88px));
+  text-align: center;
   padding: clamp(32px, 4.4vw, 64px);
   border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
   border-radius: calc(var(--radius) * 2);
@@ -288,8 +289,9 @@ body {
 .ck-drop-idle,
 .ck-drop-busy {
   display: grid;
-  justify-items: start;
+  justify-items: center;
   gap: 18px;
+  width: 100%;
 }
 
 .ck-drop-seal {
@@ -364,16 +366,17 @@ body {
 
 .ck-loader {
   display: grid;
-  justify-items: start;
-  gap: 12px;
+  justify-items: center;
+  gap: 14px;
+  width: 100%;
 }
 
 .ck-loader-dial {
   position: relative;
   display: grid;
   place-items: center;
-  width: 124px;
-  height: 124px;
+  width: 156px;
+  height: 156px;
 }
 
 .ck-loader-ring {
@@ -396,8 +399,8 @@ body {
 }
 
 .ck-loader-mark {
-  width: 40px;
-  height: 50px;
+  width: 48px;
+  height: 60px;
   color: var(--bone);
 }
 
@@ -417,6 +420,8 @@ body {
 .ck-drop-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
 }
 
@@ -438,6 +443,7 @@ body {
   position: relative;
   margin: 0;
   padding-left: 24px;
+  text-align: left;
 }
 
 /* A mark as well as a colour, so the error does not rely on red alone. */
@@ -500,7 +506,7 @@ body {
   bottom: -38%;
   width: 86%;
   height: 110%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 9%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 14%, transparent), transparent);
 }
 
 /* Film grain: still, faint, over the dark only. */
@@ -609,7 +615,7 @@ body {
   left: 0;
   height: 260px;
   overflow: hidden;
-  background: linear-gradient(to top, color-mix(in srgb, var(--bone-dim) 11%, transparent), transparent);
+  background: linear-gradient(to top, color-mix(in srgb, var(--bone-dim) 15%, transparent), transparent);
 }
 
 .ck-fog-layer {
@@ -1028,17 +1034,23 @@ body {
   left: 16px;
   z-index: 9;
   display: grid;
-  justify-items: start;
-  gap: 16px;
-  width: min(520px, calc(100% - 32px));
-  max-height: calc(100% - 112px);
-  padding: 22px 24px;
+  gap: 14px;
+  width: min(580px, calc(100% - 32px));
+  max-height: calc(100% - 104px);
+  padding: 18px 24px 20px;
   overflow: auto;
   border: 1px solid color-mix(in srgb, var(--bone-dim) 35%, transparent);
   border-radius: var(--radius);
   background: var(--ink-2);
   box-shadow: 0 30px 50px -30px color-mix(in srgb, var(--ink) 95%, transparent);
   cursor: auto;
+}
+
+.ck-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
 .ck-sheet-title {

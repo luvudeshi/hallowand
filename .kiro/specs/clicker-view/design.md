@@ -383,6 +383,7 @@ Each is a fast-check test with `{ numRuns: 200 }` in `tests/property/clicker-vie
 - **Property 16: Lessons come once and in order.** For any set of lessons already taught, `nextLesson` is the first of `LESSONS` not in the set, or `null` when all are; `markTaught` never removes a lesson; what `writeTaught` stores, `readTaught` gives back. A storage that throws is covered by a unit test. (13.9)
 - **Property 17: The spotlight eases inside its ends.** For any `from` and `to` in 0..1 and any time, `spotlightAmount` is between `from` and `to`, equals `from` at 0 ms and `to` from `SPOTLIGHT_EASE_MS` on, and never moves away from `to` as time grows. (13.6)
 - **Property 18: Ink is thin at its ends and whole.** For any point count, `inkWidth` is in `INK_MIN_WIDTH`..1 and is the same from either end; `inkRuns` covers every point from the first to the last with no gap, each run starting on the last point of the one before. (13.12)
+- **Property 19: One source leads the laser.** For any holds, any kind of phone and the mouse on or off the stage, `pointAllowed` lets at least one of `mouse` and `phone` through; while something is drawing and the mouse is on the stage it never lets both through; the mouse always keeps a stroke it started; the virtual phone never competes with the mouse it copies. (13.12)
 
 ## Round 2: look and feel (issue #46)
 
@@ -394,8 +395,8 @@ Requirement 13. Nothing here changes the layout the phone gets or what a key doe
 - **Changes of state.** A slide change sets `data-dir` on `.ck-slides`; CSS brings the new canvas in from that side over 300 ms. Panels and cards (notes, hint, lesson card, keys sheet) come in over 260 ms; to leave, `presenter.ts` adds `is-leaving` for 180 ms and then hides the element. The spotlight eases on the canvas with `spotlightAmount`. Every animation and transition sits inside `@media (prefers-reduced-motion: no-preference)`, and the script side checks the same query, so with reduced motion each change is instant and complete.
 - **The bar.** Three plaques, each a `role="group"` with a name: "Slides and time", "Tools", "Phone and screen". The timer is the largest text in the bar; a small "paused" word sits beside it while it is stopped. The phone read-out has a dot that changes with the status.
 - **Teaching.** One lesson card at a time, the first not yet taught, shown 1.4 s after the screen is quiet and never over an open panel or the pairing layer. Doing the thing, or "Got it", teaches it. The `?` key and the "Keys" button open a sheet with every key; it shares the one-panel-at-a-time rule with the notes panel.
-- **The connect moment.** The kit shows "It moves." on its own layer. When that lifts, the stage draws one wide ring from its middle, the bar's phone mark rings once, and the first point from the phone lands with two rings. The first mouse move of a session lands the same way.
-- **Ink and trail.** A stroke is drawn as runs of one width each, thin at both ends (down to 0.42 of the full width over 7 points), with a dark under-stroke so it reads on any slide.
+- **The connect moment.** The kit shows "It moves." on its own layer. When that lifts, the stage draws one wide ring from its middle, the bar's phone mark rings once, and the first point from the phone lands with two rings. The canvas keeps a short list of rings in flight, one of each kind at most, so the wide ring and the landing rings can show together. The first mouse move of a session lands the same way.
+- **Ink and trail.** A stroke is drawn as runs of one width each, thin at both ends (down to 0.42 of the full width over 7 points), with a dark under-stroke so it reads on any slide. `view/holds.ts` gains `pointAllowed(source, context)`: every point from the mouse or the phone asks it first. Seen in the browser before this rule: with the virtual phone connected, a mouse stroke took points from the mouse and from the phone's smoothed copy of it, and came out jagged.
 - **Hooks.** Every button label, aria label and data attribute from round 1 is kept, except that the start screen's static key list (`section.ck-keys-block`) is gone: the keys sheet replaces it.
 
 
@@ -432,5 +433,5 @@ Issue #4 (`connect()`), still assumed: its branch held only the spec when this w
 ## Testing strategy
 
 - Unit tests (`tests/unit/clicker-view.test.ts`): worked examples for every pure helper, the exact `CLICKER_LAYOUT` of issue #9, every key in Requirement 8.1, and a text scan of `apps/clicker/src/view/*.ts` and `clicker.css` that fails on a colour literal outside `tokens.ts`, on `console.log`, on `@ts-ignore`, and on an import of `../logic` or `../pdf` outside `adapter.ts`. Also: `forgetNotes` against what `saveNotes` really wrote, the adapter's messages and thumbnail limit, and a scan that keeps the `pdf` barrel behind the lazy import.
-- Property tests: Properties 1 to 18 above.
+- Property tests: Properties 1 to 19 above.
 - Not unit-tested (DOM and canvas): `start-screen.ts`, `slides.ts`, `overlay.ts`, `presenter.ts`, `phone.ts`, `tokens.ts`. They are kept thin and are checked by hand in the browser, with pictures, before the pull request.

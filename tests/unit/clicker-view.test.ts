@@ -37,7 +37,7 @@ import {
 } from '../../apps/clicker/src/view/coach';
 import { INK_MIN_WIDTH, inkRuns, inkWidth } from '../../apps/clicker/src/view/ink-shape';
 import { keyAction, zoneAction } from '../../apps/clicker/src/view/actions';
-import { NO_HOLDS, applyHold, isInking, isSpotlight } from '../../apps/clicker/src/view/holds';
+import { NO_HOLDS, applyHold, isInking, isSpotlight, pointAllowed } from '../../apps/clicker/src/view/holds';
 import { CLICKER_APP_NAME, CLICKER_LAYOUT, slideLabel, slidePatch } from '../../apps/clicker/src/view/pad-layout';
 import { createPhone, type PhoneStatus } from '../../apps/clicker/src/view/phone';
 import type { Action } from '../../apps/clicker/src/view/actions';
@@ -950,5 +950,45 @@ describe('round 2 source rules (13.5, 13.7, 13.13, 13.14)', () => {
 
   it('keeps the bar in three named groups', () => {
     for (const group of ['Slides and time', 'Tools', 'Phone and screen']) expect(presenter).toContain(`'aria-label': '${group}'`);
+  });
+});
+
+describe('one laser source at a time (13.12)', () => {
+  const mouseInk = applyHold(NO_HOLDS, { kind: 'mouse', down: true });
+  const zoneInk = applyHold(NO_HOLDS, { kind: 'zone', hold: 'ink', down: true });
+  const presenterSource = readFileSync(join(VIEW_DIR, 'presenter.ts'), 'utf8');
+
+  it('lets both sources aim when nobody is drawing with a real phone', () => {
+    const context = { holds: NO_HOLDS, virtualPad: false, mouseOnStage: true };
+    expect(pointAllowed('mouse', context)).toBe(true);
+    expect(pointAllowed('phone', context)).toBe(true);
+  });
+
+  it('keeps phone points out of a stroke the mouse is drawing', () => {
+    const context = { holds: mouseInk, virtualPad: false, mouseOnStage: true };
+    expect(pointAllowed('mouse', context)).toBe(true);
+    expect(pointAllowed('phone', context)).toBe(false);
+  });
+
+  it('keeps mouse points out of a stroke a real phone is drawing', () => {
+    const context = { holds: zoneInk, virtualPad: false, mouseOnStage: true };
+    expect(pointAllowed('phone', context)).toBe(true);
+    expect(pointAllowed('mouse', context)).toBe(false);
+  });
+
+  it('follows the mouse, not its copy, while the virtual phone is connected', () => {
+    for (const holds of [NO_HOLDS, mouseInk, zoneInk]) {
+      const context = { holds, virtualPad: true, mouseOnStage: true };
+      expect(pointAllowed('mouse', context)).toBe(true);
+      expect(pointAllowed('phone', context)).toBe(false);
+    }
+    // Off the stage the virtual phone is the only source left.
+    expect(pointAllowed('phone', { holds: NO_HOLDS, virtualPad: true, mouseOnStage: false })).toBe(true);
+  });
+
+  it('asks before every point from either source', () => {
+    expect(presenterSource).toContain("setLaser(point, 'phone')");
+    expect(presenterSource).toContain("setLaser(point, 'mouse')");
+    expect(presenterSource).toContain('if (!pointAllowed(source,');
   });
 });

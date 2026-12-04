@@ -10,7 +10,7 @@ import { forgetNotes } from './forget';
 import { fitRect, stageUnitToSlideUnit, type Size, type UnitPoint } from './geometry';
 import { markHintDone, shouldShowHint } from './hint';
 import { createLoader } from './loader-view';
-import { NO_HOLDS, applyHold, isInking, isSpotlight, type HoldEvent, type Holds } from './holds';
+import { NO_HOLDS, applyHold, isInking, isSpotlight, pointAllowed, type HoldEvent, type Holds, type PointSource } from './holds';
 import { createOverlay } from './overlay';
 import { slideLabel, slidePatch } from './pad-layout';
 import { createPhone, type PhoneStatus } from './phone';
@@ -226,9 +226,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   }
   const keysClose = el('button', { class: 'ck-button ck-button-small', text: 'Done', attrs: { type: 'button' } });
   const keysSheet = el('section', { class: 'ck-sheet', attrs: { role: 'dialog', 'aria-labelledby': 'ck-sheet-title' } }, [
-    el('h2', { class: 'ck-sheet-title', text: 'Every key', attrs: { id: 'ck-sheet-title' } }),
+    el('div', { class: 'ck-sheet-head' }, [el('h2', { class: 'ck-sheet-title', text: 'Every key', attrs: { id: 'ck-sheet-title' } }), keysClose]),
     keyList,
-    keysClose,
   ]);
   keysSheet.hidden = true;
 
@@ -402,10 +401,17 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     overlay.set({ strokes: logic.strokesFor(ink, deckState.index) });
   }
 
-  function setLaser(point: UnitPoint | null): void {
+  function placeLaser(point: UnitPoint | null): void {
     laser = point;
     overlay.set({ laser, laserMovedAt: performance.now() });
     if (point !== null && isInking(holds)) addInkPoint(point);
+  }
+
+  /** A point from the mouse or the phone. Only one of them leads at a time (see `pointAllowed`). */
+  function setLaser(point: UnitPoint | null, source: PointSource): void {
+    const virtualPad = phone.kind === 'virtual' && phone.status === 'connected';
+    if (!pointAllowed(source, { holds, virtualPad, mouseOnStage: pointerY !== null })) return;
+    placeLaser(point);
   }
 
   function setHolds(event: HoldEvent): void {
@@ -587,7 +593,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
         break;
       case 'recenter':
         phone.recenter();
-        setLaser(CENTRE);
+        placeLaser(CENTRE);
         overlay.pulse();
         dismissHint();
         break;
@@ -670,7 +676,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   }
 
   function onPhonePoint(point: UnitPoint | null): void {
-    setLaser(point);
+    setLaser(point, 'phone');
     if (point !== null && awaitingFirstPoint) {
       awaitingFirstPoint = false;
       overlay.pulse('land');
@@ -726,7 +732,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   function onPointerMove(event: PointerEvent): void {
     const point = pointFromEvent(event);
     pointerY = point.y;
-    setLaser(point);
+    setLaser(point, 'mouse');
     if (!mouseSeen && firstDrawn) {
       mouseSeen = true;
       overlay.pulse('land');
@@ -740,7 +746,9 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     event.preventDefault();
     stage.focus({ preventScroll: true });
     stage.setPointerCapture(event.pointerId);
-    setLaser(pointFromEvent(event));
+    const point = pointFromEvent(event);
+    pointerY = point.y;
+    setLaser(point, 'mouse');
     setHolds({ kind: 'mouse', down: true });
   }
 
@@ -751,7 +759,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   function onPointerLeave(): void {
     pointerY = null;
-    if (!holds.inkMouse) setLaser(null);
+    if (!holds.inkMouse) setLaser(null, 'mouse');
     updateChrome();
   }
 
