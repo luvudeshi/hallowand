@@ -710,7 +710,8 @@ describe('site: kit first (requirement 14)', () => {
     expect(shot).not.toBeNull();
     expect(shot?.[0]).toMatch(/aria-label="Open the Workshop[^"]*"/);
     expect(shot?.[1]).toMatch(/<img\s+class="shot-pic"\s+src="\/site\/shots\/workshop\.png"\s+width="1280"\s+height="720"[^>]*alt="[^"]{20,}"/);
-    expect(shot?.[1]).toContain('class="shot-bar"');
+    // No file-name bar over the picture: it is a picture, not a window (19.5).
+    expect(shot?.[1]).not.toContain('class="shot-bar"');
     expect(siteCss).toMatch(/\.shot \{[^}]*border: 1px solid var\(--ink-3\);[^}]*background-color: var\(--ink-2\);/);
     expect(siteCss).toMatch(/\.shot:hover \{[^}]*border-color: var\(--ember\);/);
     // The file is there and is a 1280 x 720 PNG, 16 to 9.

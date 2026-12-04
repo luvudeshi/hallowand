@@ -834,17 +834,6 @@ h2 {
   transform: scale(0.99);
 }
 
-.shot-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 52px;
-  padding: 6px 22px;
-  border-bottom: 1px solid var(--ink-3);
-  font-family: var(--font-mono);
-  font-size: 1rem;
-}
-
 .shot-pic {
   display: block;
   width: 100%;
