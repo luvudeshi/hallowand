@@ -47,9 +47,9 @@ Work in order. Tick a task when its code and tests are in and `npm run typecheck
   - [x] 7.16 Property 17: the world depends only on the seed, in `last-ride-world.property.test.ts`. _Requirements: 6.3_
   - [x] 7.17 Property 19: obstacle list shape, in `last-ride-world.property.test.ts`. _Requirements: 6.1, 6.5, 6.6_
   - [x] 7.18 Property 21: no skipped obstacles. _Requirements: 7.1, 7.3, 7.4_
-- [ ] 8. Public API and README
+- [x] 8. Public API and README
   - `index.ts` re-exports `createGame`, `step`, `scoreOf`, the constants and the types the view needs. Add a short `README.md` in `logic/`.
   - _Requirements: 11.2, 11.3_
-- [ ] 9. Final check
+- [x] 9. Final check
   - `npm run typecheck`, `npm test`, a search for `console`, `Math.random`, `Date` and forbidden imports under `logic/`.
   - _Requirements: 11.1, 11.2_
