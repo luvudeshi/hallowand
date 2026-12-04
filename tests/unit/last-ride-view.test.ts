@@ -125,7 +125,14 @@ describe('Last Ride view: the phone layout', () => {
   it('writes read-outs and a status line from a snapshot', () => {
     const ride = newRide(7);
     const readouts = readoutsOf(ride.snapshot, 'racing');
-    expect(readouts).toEqual({ place: '8th of 8', lap: 'Lap 1 / 3', speed: '0 km/h', boost: 0, status: 'Ready.' });
+    // A race starts with one small boost ready, so the meter is not empty.
+    expect(readouts).toEqual({
+      place: '8th of 8',
+      lap: 'Lap 1 / 3',
+      speed: '0 km/h',
+      boost: 0.35,
+      status: 'Ready.',
+    });
     expect(statusLine('title', ride.snapshot)).toBe('Hold gas to start.');
     for (const screen of ['title', 'racing', 'paused', 'finished', 'over'] as const) {
       expect(statusLine(screen, ride.snapshot)).not.toMatch(/!/);
@@ -180,8 +187,11 @@ describe('Last Ride view: the adapter', () => {
     // Drive straight for a long while: the kart is bound to meet lanterns and hazards.
     const { events, ride } = drive(newRide(3), GAS, 60 * 90);
     const hits = events.filter((e) => e.type === 'hit').length;
+    const relit = events.filter((e) => e.type === 'candle').length;
     const lanterns = events.filter((e) => e.type === 'lantern').length;
-    expect(hits).toBe(ROAD.lives - ride.snapshot.lives);
+    expect(hits).toBeGreaterThan(0);
+    // A candle goes out with each hit and comes back with each 'candle'.
+    expect(hits - relit).toBe(ROAD.lives - ride.snapshot.lives);
     expect(lanterns).toBe(ride.snapshot.lanterns);
     expect(events.filter((e) => e.type === 'gameover').length).toBe(ride.snapshot.gameOver ? 1 : 0);
   });

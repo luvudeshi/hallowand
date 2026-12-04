@@ -51,13 +51,13 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 
 **User story:** As the author of the wrapped game, I want the race built on top of my code without changing it, so that both can be tested on their own.
 
-3.1 THE `game` field SHALL only ever be the result of `createGame` or of `step` applied to the previous `game`. THE Race SHALL NOT write any field of it.
+3.1 THE `game` field SHALL be the result of `createGame` or of `step` applied to the previous `game`, except for the four fields the Race owns for fair play (section 15): `lives`, `invulnerable`, `gameOver` and `obstacles`. THE Race SHALL NOT write any other field of it.
 
 3.2 WHILE `phase` is `racing` THE Race SHALL step the Game with `dt × pace`. IF `dt × pace` is larger than the Game's `MAX_DT` THEN THE Race SHALL split it into equal sub-steps no larger than `MAX_DT`, so no time is lost to the Game's clamp.
 
-3.3 THE Game's events from every sub-step SHALL be passed through, in order, in the Race's `events`.
+3.3 THE Game's `lantern`, `offroad` and `hit` events from every sub-step SHALL be passed through, in order, in the Race's `events`. A `hit` SHALL carry the Race's candle count. THE `gameover` event SHALL come from the Race (9.1).
 
-3.4 Across any `stepRace` call the Game's `lives` SHALL NOT increase, its `score` SHALL NOT decrease and its `distance` SHALL NOT decrease.
+3.4 Across any `stepRace` call the Game's `lives` SHALL stay within 0..3 and SHALL change only by one down for each `hit` event and one up for each `candle` event. Its `score` SHALL NOT decrease and its `distance` SHALL NOT decrease.
 
 3.5 THE state SHALL expose `pace` and `displaySpeed = game.speed × pace`, so the HUD can show the faster speed of a boost.
 
@@ -129,7 +129,7 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 
 ## 9. Did not finish
 
-9.1 IF the Game is over (no lives left) and the player has not reached the race distance THEN THE Race SHALL set `phase` to `dnf` and `dnf` to true, leave `finishTime` and `finishPlace` as `null`, and emit one `dnf` event after the Game's own `gameover` event.
+9.1 IF the last candle goes out (15.2) and the player has not reached the race distance THEN THE Race SHALL set `phase` to `dnf`, `dnf` to true and `game.gameOver` to true, leave `finishTime` and `finishPlace` as `null`, and emit one `gameover` event followed by one `dnf` event.
 
 9.2 IF the player reaches the race distance in the same step in which the Game ends THEN THE Race SHALL count it as a finish.
 
@@ -143,7 +143,7 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 
 10.3 WHILE drifting and no boost is running THE charge SHALL rise by `dt / CHARGE_SECONDS`, up to 1. WHILE a boost is running THE drift SHALL add no charge.
 
-10.4 WHEN the Game emits a `lantern` event THE charge SHALL rise by `LANTERN_CHARGE`, up to 1.
+10.4 WHEN the Game emits a `lantern` event THE charge SHALL rise by `LANTERN_CHARGE`, up to 1. One lantern SHALL be enough for tier 1.
 
 10.5 THE charge SHALL always be within 0..1, and SHALL NOT rise in a step unless the kart is drifting at the end of that step or a lantern was collected in it.
 
@@ -165,6 +165,10 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 
 11.5 THE boost SHALL work without any change to the Game: it is applied only by scaling the `dt` given to the Game's `step`.
 
+11.6 Every boost tier SHALL raise the pace by a quarter or more, so the jump shows on the speed read-out.
+
+11.7 A new race SHALL start with a charge of `START_CHARGE` (tier 1), so the first shake of a race boosts.
+
 ## 12. Bumps
 
 **User story:** As a player, I want contact with a rival to be a shove, not a crash, so that racing close is safe.
@@ -181,7 +185,7 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 
 13.1 THE `events` array of a state SHALL list only what happened in the step (or the creation) that produced it.
 
-13.2 THE Race's own event types SHALL be `countdown`, `go`, `drift-start`, `drift-end`, `charge`, `boost`, `boost-end`, `bump`, `overtake`, `overtaken`, `lap`, `finish` and `dnf`. THE Game's events (`hit`, `lantern`, `offroad`, `gameover`) SHALL appear in the same array, unchanged.
+13.2 THE Race's own event types SHALL be `countdown`, `go`, `drift-start`, `drift-end`, `charge`, `boost`, `boost-end`, `bump`, `overtake`, `overtaken`, `lap`, `candle`, `finish` and `dnf`. THE Game's event types (`hit`, `lantern`, `offroad`, `gameover`) SHALL appear in the same array (see 3.3).
 
 13.3 THE number of `lap` events in a step SHALL equal the rise of `lap`, a `finish` event SHALL appear in exactly the step in which `finished` becomes true, a `dnf` event in exactly the step in which `dnf` becomes true, and the position after a step SHALL equal the position before, minus the `overtake` events, plus the `overtaken` events.
 
@@ -196,3 +200,19 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 14.4 THE Race is an original game. Rival names, kinds and rules SHALL NOT copy the names, characters or tracks of any existing game.
 
 14.5 THE Race SHALL offer a scripted driver, `autopilot(state, style)`, that returns an input from a state alone, so that tests can drive whole races and the view can show a demo lap.
+
+## 15. Fair play for a first race
+
+**User story:** As someone playing once, for two minutes, I want to finish all three laps even if I only hold the gas and steer roughly, so that I see the whole game.
+
+15.1 THE Race SHALL thin the hazards the Game places, at creation and as new ones appear. A hazard SHALL stay only when it is `CLEAR_START` metres or more from the start, `HAZARD_GAP` metres or more after the last hazard kept, and `HAZARD_LANE_GAP` metres or more after the last hazard kept in its lane. A ghost wanders, so it SHALL count for every lane. Lanterns SHALL always stay.
+
+15.2 THE candles (`game.lives`) SHALL belong to the Race. A `hit` SHALL take one candle. THE race SHALL end early only when the last candle goes out (9.1).
+
+15.3 AFTER a hit THE kart SHALL be safe for `SAFE_SECONDS`, so one cluster of hazards takes one candle.
+
+15.4 WHEN the kart has driven `RELIGHT_METRES` since the last hit or relit candle, and WHEN it crosses a lap line, THE Race SHALL relight one candle, up to three, and emit a `candle` event with the new count and its source (`clean` or `lap`).
+
+15.5 THE Race SHALL trim the steer it gives the Game so that steering alone never takes the kart off the road (the kerb). Steering back towards the centre SHALL NOT be trimmed. A steer held back by the kerb SHALL NOT count as a drift.
+
+15.6 FOR any seed, a driver who only holds the gas and steers back to the middle of the road SHALL finish three laps of 550 m without running out of candles, and SHALL on average end mid-pack (3rd to 6th of 8), having passed two rivals or more by the end of lap 1.

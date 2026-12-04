@@ -211,6 +211,10 @@ export function startApp(root: HTMLElement): void {
           phone.recenter();
           ui.say('Go.');
           break;
+        case 'candle':
+          // The lap line has its own words; a clean stretch gets these.
+          if (!event.atLap) ui.say('A candle relights.');
+          break;
         case 'lap':
           ui.say(`Lap ${formatLap(event.lap, s.laps)}. You are ${ordinal(s.position)}.`);
           break;

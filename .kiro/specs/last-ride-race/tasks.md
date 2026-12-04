@@ -39,5 +39,10 @@ Work in order. Tick a task when its code and tests are in and `npx tsc --noEmit`
   - [x] 7.8 Property 10 (countdown) and Property 11 (pace). _Requirements: 2.1, 2.2, 2.4, 3.2, 3.5, 11.4_
   - [x] 7.9 Property 12 (event bookkeeping). _Requirements: 3.3, 7.4, 8.3, 13.1, 13.3_
   - [x] 7.10 Property 14 (rubber band). _Requirements: 5.2, 5.3_
+- [x] 9. Fair play for a first race (polish round 1 of #7)
+  - [x] 9.1 `fair.ts`: `thinField` and `kerbSteer`. `race.ts`: candles owned by the race, safe time, relit candles, the kerb, a charge at the start. `constants.ts`: a stronger boost, one lantern is tier 1, a wider spread of rival paces.
+    - _Requirements: 3.1, 3.3, 3.4, 9.1, 10.4, 11.6, 11.7, 13.2, 15.1, 15.2, 15.3, 15.4, 15.5_
+  - [x] 9.2 `tests/unit/last-ride-race-fair.test.ts` (200 fixed seeds) and Properties 15 to 17 in `tests/property/last-ride-race-fair.property.test.ts`, 200 runs each.
+    - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6_
 - [x] 8. `README.md` for the folder: what it is, how the view calls it, what each field means.
   - _Requirements: 14.3_
