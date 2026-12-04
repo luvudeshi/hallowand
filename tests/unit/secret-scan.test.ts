@@ -70,7 +70,7 @@ describe('secret-scan: what is not a secret', () => {
   const quiet: Array<[string, string]> = [
     ['an environment reference', 'const k = { apiKey: "${CONTEXT7_API_KEY}" }'],
     ['an angle-bracket placeholder', 'token = "<paste-your-token-here-1234>"'],
-    ['a value with "your" in it', 'apiKey: "your-api-key-goes-here-12345"'],
+    ['a value with "your" in it', `apiKey: "${'your-api-key'}-goes-here-12345"`],
     ['the public AWS documentation key', 'AKIA' + 'IOSFODNN7EXAMPLE'],
     ['a run of x', `secret = "${'x'.repeat(20)}1"`],
     ['a short value', 'const token = "abc123"'],
