@@ -546,11 +546,12 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 50%;
+  /* A soft glow with no edge: it fades all the way out, so it never reads as a disc. */
   background: radial-gradient(
     circle closest-side,
-    color-mix(in srgb, var(--bone) 17%, transparent) 0,
-    color-mix(in srgb, var(--bone) 15%, transparent) 33%,
-    color-mix(in srgb, var(--bone) 6%, transparent) 34%,
+    color-mix(in srgb, var(--bone) 13%, transparent) 0,
+    color-mix(in srgb, var(--bone) 8%, transparent) 30%,
+    color-mix(in srgb, var(--bone) 3%, transparent) 62%,
     transparent 100%
   );
 }
@@ -714,6 +715,13 @@ body {
   -webkit-user-select: none;
 }
 
+/* The slide, the ink and the laser. The whole stage, except while the kit's virtual phone
+   shows (see "room for the kit's virtual phone" below). */
+.ck-frame {
+  position: absolute;
+  inset: 0;
+}
+
 .ck-slides {
   position: absolute;
   inset: 0;
@@ -799,16 +807,17 @@ body {
   margin-top: -1px;
 }
 
-/* Bottom right, above the bar. They never sit over the middle of the slide.
-   One at a time: the re-centre hint first, then one lesson card. */
+/* Bottom left, above the bar, low and short, so they never sit over slide text.
+   One at a time: the re-centre hint (real phones only), or one lesson card. */
 .ck-hint,
 .ck-coach {
   position: absolute;
-  right: 16px;
-  bottom: 88px;
+  bottom: 76px;
+  left: 16px;
   z-index: 8;
-  width: min(400px, calc(100% - 32px));
-  padding: 18px 20px;
+  width: max-content;
+  max-width: min(460px, calc(100% - 32px));
+  padding: 10px 12px 10px 16px;
   border: 1px solid color-mix(in srgb, var(--bone-dim) 35%, transparent);
   border-radius: var(--radius);
   background: var(--ink-2);
@@ -818,15 +827,21 @@ body {
 
 .ck-hint {
   display: grid;
-  justify-items: start;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 2px 16px;
+}
+
+.ck-hint .ck-button {
+  grid-row: 1 / span 2;
+  grid-column: 2;
 }
 
 .ck-coach {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: start;
-  gap: 12px 14px;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 14px;
 }
 
 .ck-coach-keys {
@@ -840,8 +855,7 @@ body {
 }
 
 .ck-coach .ck-button {
-  grid-column: 2;
-  justify-self: start;
+  grid-column: 3;
 }
 
 .ck-hint-text {
@@ -850,7 +864,7 @@ body {
 }
 
 .ck-hint-small {
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--bone-dim);
 }
 
@@ -1180,18 +1194,24 @@ body {
    The kit draws its virtual phone (.pl-ghost) inside .ck-pairing, 208 px wide and 20 px
    from the right edge. It reads --pl-ghost-bottom from the mount, so the phone is lifted
    above the bar: the bar is 64 px tall, plus 20 px. The bar keeps its full width.
-   While the phone is there, the hint sits to its left, and the notes panel opens on the
-   left edge, because on the right the phone would cover it. The kit's class is only
-   read here, never styled. */
+   While the phone body shows (not hidden with data-pl-min), the frame ends 240 px from the
+   right: 208 px of phone, its 20 px margin and a 12 px gap. The slide is fitted into what
+   is left, so the phone and its pills never cover it. The notes panel opens on the left
+   edge, because on the right the phone would cover it. The kit's class is only read here,
+   never styled. */
 
 .ck-pairing {
   --pl-ghost-bottom: 84px;
 }
 
-.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost) .ck-hint,
-.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost) .ck-coach {
-  right: 246px;
-  width: min(400px, calc(100% - 262px));
+.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost:not([data-pl-min])) .ck-frame {
+  right: 240px;
+}
+
+/* The fitted slide ends 67 px above the bottom; the card sits above its footer line. */
+.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost:not([data-pl-min])) .ck-hint,
+.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost:not([data-pl-min])) .ck-coach {
+  bottom: 118px;
 }
 
 .ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost) .ck-notes {

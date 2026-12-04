@@ -15,10 +15,10 @@ export interface Lesson {
 }
 
 export const LESSON_COPY: Readonly<Record<LessonId, Lesson>> = {
-  next: { keys: ['→'], text: 'The right arrow moves to the next slide. The left one goes back.' },
-  draw: { keys: ['Drag'], text: 'Hold the mouse button and drag to draw on the slide. C wipes it clean.' },
-  spotlight: { keys: ['S'], text: 'S dims the room and leaves a spotlight where you point.' },
-  notes: { keys: ['N'], text: 'N opens your speaker notes. They show on your phone as you talk.' },
+  next: { keys: ['←', '→'], text: 'The arrow keys change slides.' },
+  draw: { keys: ['Drag'], text: 'Drag to draw. C wipes it clean.' },
+  spotlight: { keys: ['S'], text: 'S dims the room round your pointer.' },
+  notes: { keys: ['N'], text: 'N opens your speaker notes.' },
 };
 
 export const COACH_KEY = 'planchette.clicker.taught';
@@ -37,6 +37,46 @@ function isLesson(value: string): value is LessonId {
 export function nextLesson(done: ReadonlySet<LessonId>): LessonId | null {
   for (const id of LESSONS) if (!done.has(id)) return id;
   return null;
+}
+
+/**
+ * "Got it" on a card: that lesson and every one after it are put away, so the cards
+ * do not come one after another. The same set when nothing changes.
+ */
+export function putAwayFrom(done: ReadonlySet<LessonId>, id: LessonId): ReadonlySet<LessonId> {
+  const from = LESSONS.indexOf(id);
+  const rest = LESSONS.slice(from < 0 ? LESSONS.length : from);
+  if (rest.every((lesson) => done.has(lesson))) return done;
+  return new Set([...done, ...rest]);
+}
+
+/** What the card corner needs to know. */
+export interface CardState {
+  /** This browser has not re-centred yet. */
+  readonly hintOwed: boolean;
+  /** A pad is connected. */
+  readonly connected: boolean;
+  /** The pad is the kit's virtual phone. The mouse aims it, so there is nothing to re-centre. */
+  readonly virtualPad: boolean;
+  /** A pad is pairing: its overlay owns the screen. */
+  readonly pairing: boolean;
+  /** The pause before a lesson card is over. */
+  readonly coachReady: boolean;
+  /** The keys sheet is open. */
+  readonly keysOpen: boolean;
+  readonly taught: ReadonlySet<LessonId>;
+}
+
+/** True while the re-centre hint and its target should show: a real phone is connected and it is still owed. */
+export function hintWanted(state: Pick<CardState, 'hintOwed' | 'connected' | 'virtualPad'>): boolean {
+  return state.hintOwed && state.connected && !state.virtualPad;
+}
+
+/** The one card to show, or null. The re-centre hint comes before any lesson; never two at once. */
+export function cardToShow(state: CardState): 'hint' | LessonId | null {
+  if (hintWanted(state)) return 'hint';
+  if (!state.coachReady || state.keysOpen || state.pairing) return null;
+  return nextLesson(state.taught);
 }
 
 /** The lesson an action completes, or null. Using a control once is the whole lesson. */

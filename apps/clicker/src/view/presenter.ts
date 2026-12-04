@@ -3,7 +3,7 @@
 // input (key, button, mouse, phone) into the same actions.
 
 import { keyAction, type Action } from './actions';
-import { LESSON_COPY, lessonForAction, markTaught, nextLesson, readTaught, writeTaught, type LessonId } from './coach';
+import { cardToShow, hintWanted, LESSON_COPY, lessonForAction, markTaught, putAwayFrom, readTaught, writeTaught, type LessonId } from './coach';
 import { NOTES_KEY_PREFIX, builtInNotes, logic, phoneThumbnail, startingNotes, type Deck, type LoadedDeck } from './adapter';
 import { el, keyCap, prefersReducedMotion, safeLocalStorage } from './dom';
 import { forgetNotes } from './forget';
@@ -135,11 +135,15 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   // --- stage -----------------------------------------------------------------------
   const stage = el('div', { class: 'ck-stage', attrs: { tabindex: '-1', role: 'region', 'aria-label': 'Presentation' } });
+  // The slide, the ink and the laser live in the frame. It is the whole stage, except while
+  // the kit's virtual phone shows: then it ends left of the phone (clicker.css), so the
+  // phone never covers the slide. Sizes and mouse points are measured on the frame.
+  const frame = el('div', { class: 'ck-frame' });
 
   function stageBox(): StageBox {
     return {
-      width: Math.max(1, stage.clientWidth),
-      height: Math.max(1, stage.clientHeight),
+      width: Math.max(1, frame.clientWidth),
+      height: Math.max(1, frame.clientHeight),
       pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO),
     };
   }
@@ -276,7 +280,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   const announcer = el('p', { class: 'ck-visually-hidden', attrs: { 'aria-live': 'polite' } });
 
-  stage.append(slides.element, stageLoading, overlay.canvas, target, hint, coach, notesPanel, keysSheet, chrome, pairingMount, skipPairing, announcer);
+  frame.append(slides.element, stageLoading, overlay.canvas, target);
+  stage.append(frame, hint, coach, notesPanel, keysSheet, chrome, pairingMount, skipPairing, announcer);
   root.replaceChildren(stage);
 
   // --- drawing the state -------------------------------------------------------------
@@ -438,9 +443,25 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     showSlide();
   }
 
-  /** The hint and its target are for aiming a phone, so they show only while one is connected. */
+  /** The parts of the state that pick the one card in the corner. */
+  function cardState() {
+    return {
+      hintOwed,
+      connected: phone.status === 'connected',
+      virtualPad: phone.kind === 'virtual',
+      pairing: phone.status === 'pairing',
+      coachReady,
+      keysOpen,
+      taught,
+    };
+  }
+
+  /**
+   * The hint and its target are for aiming a real phone, so they show only while one is
+   * connected. The virtual phone is aimed by the mouse: it gets no hint.
+   */
   function updateHint(): void {
-    const show = hintOwed && phone.status === 'connected';
+    const show = hintWanted(cardState());
     reveal(hint, show);
     target.hidden = !show;
     updateCoach();
@@ -448,9 +469,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   /** The lesson card: the next lesson not yet done, when nothing else wants that corner. */
   function updateCoach(): void {
-    const hintShowing = hintOwed && phone.status === 'connected';
-    const free = coachReady && !hintShowing && !keysOpen && phone.status !== 'pairing';
-    const lesson = free ? nextLesson(taught) : null;
+    const card = cardToShow(cardState());
+    const lesson = card === 'hint' ? null : card;
     if (lesson === coachShown) return;
     coachShown = lesson;
     if (lesson === null) {
@@ -470,9 +490,12 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     coach.hidden = false;
   }
 
-  /** A control was used, or its card was put away: that lesson is done for good. */
-  function learn(lesson: LessonId): void {
-    const next = markTaught(taught, lesson);
+  /**
+   * A control was used: that lesson is done for good. With `all`, "Got it" was pressed:
+   * that lesson and every one after it are put away, so the cards do not chain.
+   */
+  function learn(lesson: LessonId, all = false): void {
+    const next = all ? putAwayFrom(taught, lesson) : markTaught(taught, lesson);
     if (next === taught) return;
     taught = next;
     writeTaught(storage, taught);
@@ -502,7 +525,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   /** Put the hint away. Returns true if it was showing. */
   function dismissHint(): boolean {
-    if (!hintOwed || phone.status !== 'connected') return false;
+    if (!hintWanted(cardState())) return false;
     hintOwed = false;
     markHintDone(storage);
     updateHint();
@@ -722,7 +745,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   }
 
   function pointFromEvent(event: PointerEvent): UnitPoint {
-    const box = stage.getBoundingClientRect();
+    const box = frame.getBoundingClientRect();
     return {
       x: box.width > 0 ? (event.clientX - box.left) / box.width : 0.5,
       y: box.height > 0 ? (event.clientY - box.top) / box.height : 0.5,
@@ -831,7 +854,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   notesClose.addEventListener('click', () => setNotesOpen(false));
   keysClose.addEventListener('click', () => setKeysOpen(false));
   coachDismiss.addEventListener('click', () => {
-    if (coachShown !== null) learn(coachShown);
+    if (coachShown !== null) learn(coachShown, true);
     stage.focus({ preventScroll: true });
   });
   notesArea.addEventListener('input', saveNote);
@@ -848,7 +871,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
   const resizeObserver = new ResizeObserver(onResize);
-  resizeObserver.observe(stage);
+  resizeObserver.observe(frame);
   // The device pixel ratio changes when the window moves to another screen or the page is zoomed.
   window.addEventListener('resize', onResize);
 
