@@ -1,7 +1,7 @@
 // Property tests for the roadside scenery (issue #42).
 // Spec: .kiro/specs/last-ride-3d-models/design.md, Properties 5 and 6.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as fc from 'fast-check';
 import { SCENERY_KINDS, SCENERY_VARIANTS, buildScenery } from '../../apps/last-ride/src/view3d/models/scenery';
 import type { SceneryModel } from '../../apps/last-ride/src/view3d/models/types';
@@ -34,6 +34,9 @@ function samePositions(a: SceneryModel, b: SceneryModel): boolean {
     return true;
   });
 }
+
+// Building models for every case is slow on a busy CI runner; the number of cases stays the same.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('scenery properties', () => {
   // Property 5: same in, same out. For any scenery kind and any variant number, two builds

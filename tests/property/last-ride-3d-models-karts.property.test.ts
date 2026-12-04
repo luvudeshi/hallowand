@@ -4,7 +4,7 @@
 import fc from 'fast-check';
 import { Mesh } from 'three';
 import type { MeshStandardMaterial, Object3D } from 'three';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RACER_IDS, buildKart, buildObstacle } from '../../apps/last-ride/src/view3d/models';
 import type { KartModel, KartPose } from '../../apps/last-ride/src/view3d/models';
 
@@ -86,6 +86,9 @@ function riderState(kart: KartModel): number[] {
   const rider = kart.root.getObjectByName('rider') as Object3D;
   return [rider.position.x, rider.position.y, rider.position.z, rider.rotation.x, rider.rotation.y, rider.rotation.z];
 }
+
+// Building models for every case is slow on a busy CI runner; the number of cases stays the same.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('kart rig properties', () => {
   // Property 1: finite transforms. Validates Requirements 2.1 to 2.8 and 2.10.

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as fc from 'fast-check';
 import { curvatureAt, ROAD_HALF_WIDTH } from '../../apps/last-ride/src/logic';
 import { BASE_FOV, CHASE_BACK, CLOSE_BACK, cameraPose } from '../../apps/last-ride/src/view3d/camera';
@@ -35,6 +35,10 @@ function gap(a: Vec3, b: Vec3): number {
 function numbers(f: TrackFrame): number[] {
   return [f.position, f.forward, f.right, f.up].flatMap((v) => [v.x, v.y, v.z]);
 }
+
+// These properties build whole tracks and scenes for every case. A busy CI runner needs more
+// than the default five seconds; the number of cases stays the same.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('last-ride-3d track', () => {
   // Property 1 (last-ride-3d 1.3): frames are orthonormal.

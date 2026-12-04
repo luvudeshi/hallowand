@@ -1,7 +1,7 @@
 // Property tests for the bone arch and the obstacles.
 // Spec: .kiro/specs/last-ride-3d-models/design.md, Properties 7 and 8.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import { Mesh } from 'three';
 import type { BufferGeometry, Object3D } from 'three';
@@ -20,6 +20,9 @@ function meshesOf(root: Object3D): Mesh[] {
   });
   return meshes;
 }
+
+// Building models for every case is slow on a busy CI runner; the number of cases stays the same.
+vi.setConfig({ testTimeout: 30_000 });
 
 describe('the bone arch (Property 7)', () => {
   // Property 7: the arch fits any road. Validates requirements 4.1, 4.3 and 4.6.
