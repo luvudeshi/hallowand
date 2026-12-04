@@ -138,7 +138,10 @@ function expectFinite(value: unknown, path = 'state'): void {
 // ---- the generators reach the interesting parts ----------------------------------------------
 
 describe('race generators', () => {
-  it('produce drifts, boosts, bumps, passes, laps, finishes and dnfs', () => {
+  // The kerb keeps the kart on the road and three candles rarely all go out, so random play no
+  // longer reaches 'offroad', 'gameover' or 'dnf'. tests/unit/last-ride-race.test.ts and the
+  // last-ride-race-fair tests reach the end of a race by candles on purpose.
+  it('produce drifts, boosts, bumps, passes, laps, hits, relit candles and finishes', () => {
     const seen = new Set<string>();
     const phases = new Set<string>();
     const sample = fc.sample(fc.tuple(seedArb, configArb, longRunArb), { seed: 2026, numRuns: 60 });
@@ -161,15 +164,13 @@ describe('race generators', () => {
       'overtaken',
       'lap',
       'finish',
-      'dnf',
       'hit',
+      'candle',
       'lantern',
-      'offroad',
-      'gameover',
     ]) {
       expect(seen, `no '${type}' event in the sample`).toContain(type);
     }
-    expect([...phases].sort()).toEqual(['countdown', 'dnf', 'finished', 'racing']);
+    expect([...phases].sort()).toEqual(['countdown', 'finished', 'racing']);
   });
 });
 
@@ -280,17 +281,19 @@ describe('last-ride-race properties', () => {
     );
   }, 60000);
 
-  // Property 7 (last-ride-race 3.4, 12.3): lives never rise, score and distance never fall
+  // Property 7 (last-ride-race 3.4, 12.3, 15.2 to 15.4): candles stay within 0..3 and change only
+  // with a 'hit' or a 'candle' event; score and distance never fall
   it('Property 7: the wrapped game only moves forward', () => {
     fc.assert(
       fc.property(seedArb, configArb, longRunArb, (seed, config, steps) => {
         for (const [a, b] of pairs(trace(createRace(seed, config), steps))) {
-          expect(b.game.lives).toBeLessThanOrEqual(a.game.lives);
+          expect(b.game.lives).toBeLessThanOrEqual(3);
           expect(b.game.lives).toBeGreaterThanOrEqual(0);
           expect(b.game.score).toBeGreaterThanOrEqual(a.game.score);
           expect(b.game.distance).toBeGreaterThanOrEqual(a.game.distance);
-          // A bump never costs a life by itself: lives only fall with a 'hit' from the game.
-          expect(a.game.lives - b.game.lives).toBe(count(b, 'hit'));
+          // A bump never costs a candle by itself: one goes out with each 'hit' and one comes
+          // back with each 'candle'.
+          expect(a.game.lives - b.game.lives).toBe(count(b, 'hit') - count(b, 'candle'));
         }
       }),
       RUNS,
