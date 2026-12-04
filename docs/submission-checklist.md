@@ -6,7 +6,7 @@ Items marked **(you)** need a human. Everything else is done or being done by th
 
 ## 1. Real-phone test — 15 minutes **(you)**
 
-On the laptop open https://planchette-mocha.vercel.app. Phone on the same Wi-Fi.
+On the laptop open https://hallowand.vercel.app. Phone on the same Wi-Fi.
 
 | Check | Expected | Result |
 |---|---|---|
@@ -54,7 +54,7 @@ Text is in [`docs/devpost.md`](devpost.md); the Kiro write-up is [`docs/kiro.md`
 - [ ] Project name, tagline, description (inspiration / what it does / how we built it / challenges / accomplishments / learned / next)
 - [ ] Category: **Skeleton Crew**
 - [ ] Bonus prizes ticked: Best Demo; Blog and Social Blitz only if posted
-- [ ] App URL: https://planchette-mocha.vercel.app (no login needed)
+- [ ] App URL: https://hallowand.vercel.app (no login needed)
 - [ ] GitHub URL: https://github.com/luvudeshi/hallowand (public)
 - [ ] YouTube URL (public)
 - [ ] "How Kiro was used" — paste from `docs/kiro.md`

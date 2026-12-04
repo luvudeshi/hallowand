@@ -12,7 +12,7 @@ Copy each section into the matching field of the Devpost form. Update the bracke
 
 **Bonus prizes:** Best Demo · Bonus Blog *(only if a blog post is published before the deadline)* · Social Blitz *(only if the post is written in your own words and starts with `#KiroweenHackathon26`)*
 
-**App URL:** https://planchette-mocha.vercel.app
+**App URL:** https://hallowand.vercel.app
 **Repository:** https://github.com/luvudeshi/hallowand *(must be public before submitting)*
 **Video:** [YouTube link]
 

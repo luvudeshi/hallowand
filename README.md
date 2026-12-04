@@ -4,7 +4,7 @@
 
 **Turn any phone into a motion controller for any web page.** Scan a QR code, tilt, done. No app, no account, no server of our own.
 
-**Play it now:** https://planchette-mocha.vercel.app (no phone? use "Borrow a ghost one" or the keyboard)
+**Play it now:** https://hallowand.vercel.app (no phone? use "Borrow a ghost one" or the keyboard)
 
 Hallowand is a small kit (`/kit`) plus two very different apps built on it:
 
@@ -13,7 +13,7 @@ Hallowand is a small kit (`/kit`) plus two very different apps built on it:
 
 Built for Kiroween 2026 (Skeleton Crew category) with Kiro.
 
-**Live:** https://planchette-mocha.vercel.app · **Build your own app on the kit:** [kit/README.md](kit/README.md)
+**Live:** https://hallowand.vercel.app · **Build your own app on the kit:** [kit/README.md](kit/README.md)
 
 | Last Ride: a 3D kart race through a graveyard | The phone is the wheel: tilt to steer, thumbs for gas and brake |
 |---|---|

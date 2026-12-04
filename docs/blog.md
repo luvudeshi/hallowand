@@ -19,7 +19,7 @@ To prove the kit is a real skeleton (my category was **Skeleton Crew**), I built
 - **Last Ride**, a Halloween kart race where you hold your phone like a steering wheel, tilt to steer and shake to fire a soul boost.
 - **Clicker**, a presentation remote: drop in a PDF and your phone becomes a laser pointer, slide clicker, spotlight and speaker-notes screen.
 
-Live demo: https://planchette-mocha.vercel.app — code: https://github.com/luvudeshi/hallowand
+Live demo: https://hallowand.vercel.app — code: https://github.com/luvudeshi/hallowand
 
 ## Why phone motion is hard on the web
 
@@ -68,6 +68,6 @@ Kiro **hooks** kept everyone honest: related tests run on save, a contract guard
 
 ## Try it
 
-Open https://planchette-mocha.vercel.app on a laptop, scan the QR code with your phone, and drive. No phone nearby? Press "No phone? Borrow a ghost one." and use the keyboard.
+Open https://hallowand.vercel.app on a laptop, scan the QR code with your phone, and drive. No phone nearby? Press "No phone? Borrow a ghost one." and use the keyboard.
 
 Built for **Kiroween 2026** with Kiro. #Kiroween
