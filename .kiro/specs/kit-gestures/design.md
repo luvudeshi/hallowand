@@ -250,7 +250,7 @@ Examples (not properties): the sensors.md "Checks" for `upVector`; the three pos
 ## Testing strategy
 
 - Pure modules: example tests in `tests/unit/{filters,sensors,gestures}*.test.ts`, properties in `tests/property/{filters,sensors,gestures}*.property.test.ts`. Node environment, no DOM, no timers.
-- `permission` and `assemble` are tested with fake env and sample objects. `read-motion.ts` is the only untested file (DOM glue, about 60 lines); it is exercised by hand in the virtual phone and on a real phone.
+- `permission` and `assemble` are tested with fake env and sample objects. `read-motion.ts` is tested in Node with `EventTarget` as the target and vitest fake timers (listener teardown, throttle, fallback, `onUnavailable`). It has not run against a real browser event source; that is covered by the real-phone checks below.
 - Frame builders for tests compute `up` with `upVector` so tests cannot drift from the formula.
 
 ## Open items (need a real phone)
