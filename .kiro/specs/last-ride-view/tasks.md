@@ -36,16 +36,16 @@
   - [x] 7.1 `audio/tones.ts`: `engineHz`, `engineLevel`, `chimeHz`. Property test for Property 19 (engine tone). _Requirements: 7.2_
   - [ ] 7.2 `audio/synth.ts`: engine, chime, thud, ticks, whoosh, bells; nothing before the first input; silent if Web Audio is missing. _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10_
 
-- [ ] 8. Art, drawn in code
-  - [ ] 8.1 `art-racers.ts`: the coffin kart, the ghost driver and the seven rivals. _Requirements: 2.1, 2.2, 2.10_
-  - [ ] 8.2 `art-scenery.ts`: obstacles, lanterns, roadside pieces for the four sections, kerb jack-o'-lanterns, the bone arch and the floating candles. _Requirements: 1.8, 1.10, 1.11, 2.3, 2.5, 2.10_
-  - [ ] 8.3 `sprites.ts`: bitmap cache keyed by piece and pixel ratio. _Requirements: 8.5_
+- [x] 8. Art, drawn in code
+  - [x] 8.1 `art-racers.ts`: the coffin kart, the ghost driver and the seven rivals. _Requirements: 2.1, 2.2, 2.10_
+  - [x] 8.2 `art-scenery.ts`: obstacles, lanterns, roadside pieces for the four sections, kerb jack-o'-lanterns, the bone arch and the floating candles. _Requirements: 1.8, 1.10, 1.11, 2.3, 2.5, 2.10_
+  - [x] 8.3 `sprites.ts`: bitmap cache keyed by piece and pixel ratio. _Requirements: 8.5_
 
-- [ ] 9. The renderer
-  - [ ] 9.1 `draw-sky.ts`: sky, harvest moon, stars, bats, witch, three horizon layers with the mansion and the church, fog bands. _Requirements: 1.5, 1.7, 8.5, 10.1_
-  - [ ] 9.2 `draw-road.ts`: road strip, lanes, kerbs, headlight cone, lap line. _Requirements: 1.1, 1.4, 1.6, 1.7_
-  - [ ] 9.3 `draw-hud.ts`: plaques, place badge, lap, timer, boost meter, speed, candles, lanterns, progress strip, countdown, cobwebs. _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.8, 3.10, 3.11_
-  - [ ] 9.4 `renderer.ts`: one frame, far to near, with drift sparks, boost flame, speed lines, hit vignette and shake. _Requirements: 2.4, 2.6, 2.7, 2.8, 2.9, 8.3, 10.1, 10.2_
+- [x] 9. The renderer
+  - [x] 9.1 `draw-sky.ts`: sky, harvest moon, stars, bats, witch, three horizon layers with the mansion and the church, fog bands. _Requirements: 1.5, 1.7, 8.5, 10.1_
+  - [x] 9.2 `draw-road.ts`: road strip, lanes, kerbs, headlight cone, lap line. _Requirements: 1.1, 1.4, 1.6, 1.7_
+  - [x] 9.3 `draw-hud.ts`: plaques, place badge, lap, timer, boost meter, speed, candles, lanterns, progress strip, countdown, cobwebs. _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.8, 3.10, 3.11_
+  - [x] 9.4 `renderer.ts` and `blend.ts`: one frame, far to near, with drift sparks, boost flame, speed lines, hit vignette and shake. _Requirements: 2.4, 2.6, 2.7, 2.8, 2.9, 8.3, 10.1, 10.2_
 
 - [ ] 10. The page
   - [ ] 10.1 `index.html` and `last-ride.css`: canvas, overlay roots, live region, focus ring; tokens only. _Requirements: 4.10, 10.4, 11.1, 11.2, 11.4_

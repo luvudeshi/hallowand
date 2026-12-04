@@ -68,7 +68,7 @@ export interface StandInRace<G extends GameLike> {
 
 export const STAND_IN_RIVALS = 7;
 const LAPS = 3;
-const LAP_LENGTH = 1200;
+const LAP_LENGTH = 800; // the real race's default
 const COUNTDOWN = 3;
 const LANES = [-3, 0, 3] as const;
 const BOOST_PACE = 1.3;

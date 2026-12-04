@@ -7,8 +7,8 @@ import { clamp, finite } from './ride';
 export const SEGMENT_LENGTH = 2; // metres between slice lines
 export const DRAW_DISTANCE = 170; // metres ahead of the camera
 export const NEAR = 2.5; // nearest depth that is drawn
-export const KART_DEPTH = 6; // the player's kart is this far ahead of the camera
-export const CAMERA_HEIGHT = 2; // metres above the road
+export const KART_DEPTH = 7.5; // the player's kart is this far ahead of the camera
+export const CAMERA_HEIGHT = 2.6; // metres above the road: high enough to see the road over the kart
 export const CAMERA_FOLLOW = 0.8; // share of the kart's sideways position the camera takes
 export const CURVE_VISUAL = 0.01; // sideways metres per metre squared, per unit of logic curvature
 export const HORIZON = 0.42; // horizon line as a share of the height
