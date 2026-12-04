@@ -30,7 +30,7 @@ import {
 } from '../../apps/clicker/src/view/spotlight';
 import { keyAction, zoneAction } from '../../apps/clicker/src/view/actions';
 import { LOAD_MARKS, litMarks, loadPercent, loadProgress } from '../../apps/clicker/src/view/loader';
-import { LESSONS, markTaught, nextLesson, readTaught, writeTaught, type LessonId } from '../../apps/clicker/src/view/coach';
+import { LESSONS, cardToShow, hintWanted, markTaught, nextLesson, putAwayFrom, readTaught, writeTaught, type LessonId } from '../../apps/clicker/src/view/coach';
 import { SPOTLIGHT_EASE_MS, spotlightAmount } from '../../apps/clicker/src/view/spotlight';
 import { INK_MIN_WIDTH, inkRuns, inkWidth } from '../../apps/clicker/src/view/ink-shape';
 import { NO_HOLDS, applyHold, isInking, isSpotlight, pointAllowed, type HoldEvent, type Holds } from '../../apps/clicker/src/view/holds';
@@ -552,6 +552,36 @@ describe('round 2 properties', () => {
             expect(after).toBeLessThan(1);
             expect(loadPercent(late, msB)).toBeLessThanOrEqual(99);
             expect(litMarks(late, msB)).toBeLessThan(LOAD_MARKS);
+          }
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
+  it('Property 16a: one card at a time, and no re-centre hint for the virtual phone (14.1, 14.3, 14.4)', () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          hintOwed: fc.boolean(),
+          connected: fc.boolean(),
+          virtualPad: fc.boolean(),
+          pairing: fc.boolean(),
+          coachReady: fc.boolean(),
+          keysOpen: fc.boolean(),
+          doneList: fc.subarray([...LESSONS]),
+        }),
+        ({ doneList, ...rest }) => {
+          const state = { ...rest, taught: new Set<LessonId>(doneList) };
+          const card = cardToShow(state);
+          // The hint wins the corner whenever it is wanted; otherwise only a lesson may show.
+          expect(card === 'hint').toBe(hintWanted(state));
+          if (state.virtualPad) expect(card).not.toBe('hint');
+          if (card !== null && card !== 'hint') {
+            expect(state.taught.has(card)).toBe(false);
+            // "Got it" on it leaves no lesson after it to chain into.
+            const after = putAwayFrom(state.taught, card);
+            for (const id of LESSONS.slice(LESSONS.indexOf(card))) expect(after.has(id)).toBe(true);
           }
         },
       ),

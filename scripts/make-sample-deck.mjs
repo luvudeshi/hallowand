@@ -127,7 +127,9 @@ export async function buildSampleDeck() {
     const page = slide();
     kicker(page, 'The problem');
     const y = text(page, 'A projector, a laptop, and no clicker.', { y: 120, size: 60, font: display, maxWidth: 760 });
-    text(page, 'You walk into the room. The slides are ready. The remote is not.', { y: y + 24, size: 24, color: BONE_DIM, maxWidth: 640 });
+    // Two lines by hand, so the last line is never one word on its own.
+    const next = text(page, 'You walk into the room. The slides are ready.', { y: y + 24, size: 24, color: BONE_DIM, maxWidth: 640 });
+    text(page, 'The remote is not.', { y: next, size: 24, color: BONE_DIM, maxWidth: 640 });
   }
 
   // 3. How it works

@@ -27,6 +27,9 @@ import { LOAD_MARKS, LOAD_STATUS, litMarks, loadPercent, loadProgress } from '..
 import {
   COACH_KEY,
   LESSONS,
+  cardToShow,
+  hintWanted,
+  putAwayFrom,
   LESSON_COPY,
   lessonForAction,
   markTaught,
@@ -871,6 +874,69 @@ describe('lesson cards (13.9)', () => {
       const copy = LESSON_COPY[id];
       expect(copy.keys.length).toBeGreaterThan(0);
       expect(copy.text).toMatch(/^[A-Z][^!]*\.$/);
+    }
+  });
+});
+
+describe('cards and the ghost phone keep off the slide (14)', () => {
+  const none: ReadonlySet<LessonId> = new Set();
+  const base = { hintOwed: true, connected: true, virtualPad: false, pairing: false, coachReady: true, keysOpen: false, taught: none };
+
+  it('shows the re-centre hint for a real phone, and never a lesson with it (14.1)', () => {
+    expect(hintWanted(base)).toBe(true);
+    expect(cardToShow(base)).toBe('hint');
+  });
+
+  it('never shows the re-centre hint for the virtual phone (14.4)', () => {
+    const ghost = { ...base, virtualPad: true };
+    expect(hintWanted(ghost)).toBe(false);
+    // The corner goes to the first lesson instead.
+    expect(cardToShow(ghost)).toBe('next');
+    expect(cardToShow({ ...ghost, coachReady: false })).toBeNull();
+  });
+
+  it('shows no card while the keys sheet is open or a phone is pairing', () => {
+    const owedNothing = { ...base, hintOwed: false };
+    expect(cardToShow(owedNothing)).toBe('next');
+    expect(cardToShow({ ...owedNothing, keysOpen: true })).toBeNull();
+    expect(cardToShow({ ...owedNothing, connected: false, pairing: true })).toBeNull();
+    expect(cardToShow({ ...owedNothing, taught: new Set<LessonId>(LESSONS) })).toBeNull();
+  });
+
+  it('puts away the lesson and every one after it on "Got it" (14.3)', () => {
+    expect([...putAwayFrom(none, 'next')].sort()).toEqual([...LESSONS].sort());
+    const after = putAwayFrom(new Set<LessonId>(['next']), 'draw');
+    expect(nextLesson(after)).toBeNull();
+    const all: ReadonlySet<LessonId> = new Set(LESSONS);
+    expect(putAwayFrom(all, 'notes')).toBe(all);
+  });
+
+  it('keeps every lesson short (14.2)', () => {
+    for (const id of LESSONS) expect(LESSON_COPY[id].text.length).toBeLessThanOrEqual(40);
+  });
+
+  it('fits the slide frame left of the virtual phone and puts cards bottom left (14.2, 14.5)', () => {
+    const css = readFileSync(join(VIEW_DIR, 'clicker.css'), 'utf8');
+    const presenter = readFileSync(join(VIEW_DIR, 'presenter.ts'), 'utf8');
+    expect(css).toMatch(/\.pl-ghost:not\(\[data-pl-min\]\)\) \.ck-frame \{\s*right: 240px;/);
+    expect(css).not.toMatch(/\.pl-ghost\) \.ck-coach/);
+    expect(css).toMatch(/\.ck-hint,\s*\.ck-coach \{[^}]*left: 16px;/);
+    // The slide size and the mouse points are measured on the frame, not the whole stage.
+    expect(presenter).toContain('frame.clientWidth');
+    expect(presenter).toContain('frame.getBoundingClientRect()');
+    expect(presenter).toContain('resizeObserver.observe(frame)');
+  });
+
+  it('draws the start screen moon with no hard edge (14.6)', () => {
+    const css = readFileSync(join(VIEW_DIR, 'clicker.css'), 'utf8');
+    const moon = css.slice(css.indexOf('.ck-moon {'), css.indexOf('}', css.indexOf('.ck-moon {')));
+    const stops = [...moon.matchAll(/(\d+)%, transparent\) (\d+)%/g)].map((m) => ({ alpha: Number(m[1]), at: Number(m[2]) }));
+    expect(stops.length).toBeGreaterThan(1);
+    // No step: between any two stops the glow loses at most a third of a percent of alpha per percent of radius.
+    for (let i = 1; i < stops.length; i++) {
+      const a = stops[i - 1]!;
+      const b = stops[i]!;
+      expect((a.alpha - b.alpha) / Math.max(1, b.at - a.at)).toBeLessThanOrEqual(0.34);
     }
   });
 });
