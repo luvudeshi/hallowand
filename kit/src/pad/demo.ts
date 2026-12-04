@@ -20,7 +20,7 @@ const NOTES: readonly string[] = [
   'Open with the table. One phone, one screen, nothing to install.',
   'Hold the phone like a remote. The dot follows where you point.',
   'Hold Spotlight to dim the room around the dot. Hold Ink to draw.',
-  'If the dot drifts, point at the middle of the screen and tap Recenter.',
+  'If the dot drifts, point at the middle of the screen and tap Re-centre.',
   'Last slide. Thank the spirits and put the phone down.\n\nThese notes scroll, so a long one is fine. Drag here with a thumb and the buttons below stay where they are.\n\nNothing on this page leaves the phone except motion and taps.',
 ];
 
@@ -89,7 +89,7 @@ function runScreen(end: Channel, name: DemoName): void {
                 : 'Hold Gas to roll.';
       show({
         place: `${place} of 8`,
-        lap: `Lap ${lap} / ${LAPS}`,
+        lap: `${lap} / ${LAPS}`,
         speed: `${Math.round(speed)} mph`,
         boost: Math.round(boost * 100) / 100,
         status,

@@ -14,6 +14,7 @@ import '../../styles/pad.css';
 import { decode, encode } from '../protocol';
 import type { Channel } from '../types';
 import { demoTransport } from './demo';
+import { feelFromPointer, feelStep, freshFeel, type Feel } from './feel';
 import {
   errorCode,
   needsPermission,
@@ -47,13 +48,18 @@ function start(root: HTMLElement): void {
   let motionStarted = false;
   let motionWanted = false;
   let drawQueued = false;
+  /** What the pad shows of the hand (feel.ts). Worked out here per frame, drawn once per animation frame. */
+  let feelState = freshFeel();
+  let feel: Feel = feelState.feel;
+  let framesSeen = 0;
   let busy = false;
   const queue: PadEvent[] = [];
 
   const view = createView(root, {
     onCode: (input) => dispatch({ type: 'code', input }),
     onTap: () => {
-      // First thing in the tap, before anything is awaited: iOS only allows it here.
+      // Only iOS gets here (see `needsTap` below). First thing in the tap, before anything
+      // is awaited: Safari only allows the request here.
       const asked = needsPermission() ? requestPermission() : Promise.resolve<'granted' | 'denied'>('granted');
       dispatch({ type: 'tap' });
       void asked.then((result) => dispatch({ type: 'permission', result }));
@@ -66,6 +72,7 @@ function start(root: HTMLElement): void {
   function draw(): void {
     drawQueued = false;
     view.render(model);
+    view.feel(feel);
   }
 
   function dispatch(event: PadEvent): void {
@@ -166,7 +173,12 @@ function start(root: HTMLElement): void {
           motionStarted = true;
           readMotion(
             (frame) => {
-              if (motionWanted) dispatch({ type: 'frame', frame });
+              if (!motionWanted) return;
+              if (model.layout !== null) {
+                framesSeen++;
+                [feelState, feel] = feelStep(feelState, frame, model.layout, model.side);
+              }
+              dispatch({ type: 'frame', frame });
             },
             { onUnavailable: () => dispatch({ type: 'motion-unavailable' }) },
           );
@@ -194,6 +206,19 @@ function start(root: HTMLElement): void {
   };
   root.addEventListener('pointerdown', pointer('down'));
   window.addEventListener('pointermove', pointer('move'));
+  if (query.demo !== null) {
+    // No sensor on a desktop: in the demo only, a mouse leans the horizon and moves the
+    // wisp, so the page can be looked at. A real frame takes over for good.
+    window.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || framesSeen > 0) return;
+      const size = viewport();
+      feel = feelFromPointer(event.clientX / Math.max(1, size.w), event.clientY / Math.max(1, size.h), feel.jolts);
+      if (!drawQueued) {
+        drawQueued = true;
+        requestAnimationFrame(draw);
+      }
+    });
+  }
   window.addEventListener('pointerup', pointer('up'));
   window.addEventListener('pointercancel', pointer('cancel'));
 
@@ -229,6 +254,9 @@ function start(root: HTMLElement): void {
     canVibrate: typeof navigator.vibrate === 'function',
     viewport: viewport(),
     insets: view.insets(),
+    // Android and desktop ask for nothing, so motion is on from the start and there is no
+    // tap screen. iOS keeps the one tap: Safari only allows the request inside it.
+    needsTap: needsPermission(),
   });
 }
 
