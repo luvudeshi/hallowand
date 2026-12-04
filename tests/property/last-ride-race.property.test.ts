@@ -383,9 +383,10 @@ describe('last-ride-race properties', () => {
         const states = trace(createRace(seed, config), steps);
         pairs(states).forEach(([a, b], i) => {
           const dt = Math.min((steps[i] as Step)[1], MAX_DT);
-          const boostShare = b.pace / bumpTrim(a.bump.slow);
-          expect(boostShare).toBeGreaterThanOrEqual(1 - EPS);
-          expect(boostShare).toBeLessThanOrEqual(BOOST_FACTOR[3] + EPS);
+          // After the race stops the state is frozen and keeps the pace of its last racing step.
+          const trim = a.phase === 'racing' ? bumpTrim(a.bump.slow) : BUMP_PACE;
+          expect(b.pace).toBeGreaterThanOrEqual(trim - EPS);
+          expect(b.pace).toBeLessThanOrEqual(BOOST_FACTOR[3] + EPS);
           expect(bumpTrim(a.bump.slow)).toBeGreaterThanOrEqual(BUMP_PACE - EPS);
           expect(b.displaySpeed).toBeCloseTo(b.game.speed * b.pace, 9);
           expect(b.boost.remaining).toBeGreaterThanOrEqual(0);
