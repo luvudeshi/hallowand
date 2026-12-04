@@ -148,6 +148,15 @@ Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank 
 - `hand.ts`: with Point off, the aim goes back to null (the middle) and the dot to the middle of its pad.
 - Property 9. **The hold names the pose, and the preview re-centres once per change.** For any two layouts, the ghost frames at rest have the same angles exactly when `holdChanged` is false. For any run of hold changes and frames, `settleStep` says "re-centre" once for each change that is followed by at least 3 frames, on the third frame, and never otherwise. _Validates 14.1, 14.2._
 
+## A design with Point is upright (issue #106)
+
+- Point reads `alpha` and `beta` with the phone's top edge towards the screen. A sideways pad reads steer along the phone's long axis, for a phone held like a wheel. With both, the ghost's flat remote hold rolls on an axis that sideways tilt does not read: the tilt track gave steer 0.00, and aiming up and down moved steer instead.
+- `model.ts`: `sidewaysAllowed(design)` is true when the design has no Point. In `reduceDesign`, switching Point on sets the orientation to `portrait`, and an `orientation` edit to `landscape` is refused while Point is on. The presets already fit the rule (the wheel has no Point, the remote is upright).
+- `form.ts`: the Sideways option is disabled while `sidewaysAllowed` is false, and a note under the motions says "Point holds the phone like a remote, so the pad stays upright." The option names the note with `aria-describedby`.
+- `workshop.css`: a disabled option in a two-way switch is dimmed and has no pointer.
+- The hold changes from sideways wheel to remote when this happens, so the preview re-centres (issue #104).
+- Property 10. **No reachable design is sideways with Point.** For any preset and any run of edits, the design is not both `landscape` and pointing; switching Point on always gives `portrait`; and with Point off, an orientation edit is applied as given. _Validates 15.1, 15.2, 15.3._
+
 ## Error handling
 
 - `reduceDesign` never throws; a bad action returns the design unchanged.

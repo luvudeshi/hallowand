@@ -159,3 +159,12 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 2. THE result SHALL NOT depend on the order of the clicks.
 3. WHEN Point is switched off, THE aim SHALL go back to the middle, so the dot and the reading agree when Point comes back.
 4. A real phone joined with "Use your real phone" SHALL NOT be re-centred by this. Nothing in the kit's session or gesture code SHALL change.
+
+## Requirement 15: A design with Point is upright (issue #106)
+
+**User story:** As someone adding Point to a sideways design, I want the Workshop to keep the pad in a hold the phone can read, so that no control in the preview is dead.
+
+1. `.kiro/steering/sensors.md` says Point is for a phone held like a remote, top edge towards the screen, and a sideways pad is held like a wheel. A design in the Workshop SHALL NOT be Sideways and have Point at the same time, from any preset and any order of edits.
+2. WHEN Point is switched on in a Sideways design, THE design SHALL become Upright.
+3. WHILE Point is on, Sideways SHALL NOT be pickable, and a short line SHALL say why. WHEN Point goes off, Sideways SHALL be pickable again.
+4. Nothing in the kit's types, session, gesture or ghost pose code SHALL change. A layout written by hand may still be sideways with Point.
