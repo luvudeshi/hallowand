@@ -8,7 +8,7 @@ Implement in order. After each task: tick it, run `npm run typecheck` and `npm t
 - [x] 4. Notes persistence: `logic/notes-storage.ts` with `hashBytes`, `notesKey`, `loadNotes`, `saveNotes`, plus unit tests in `tests/unit/clicker-notes-storage.test.ts` using an in-memory fake storage. _Requirements: 3.1–3.9_
 - [x] 5. Property tests for notes in `tests/property/clicker-notes.property.test.ts`: Property 4, Property 5, Property 6, Property 7. _Requirements: 2.2–2.6, 3.1–3.8_
 - [x] 6. Timer and clock: `logic/timer.ts` and `logic/clock.ts`, plus unit tests in `tests/unit/clicker-timer.test.ts`. _Requirements: 4.1–4.11_
-- [ ] 7. Property tests for timer and clock in `tests/property/clicker-timer.property.test.ts`: Property 8, Property 9. _Requirements: 4.2–4.6, 4.8–4.10_
+- [x] 7. Property tests for timer and clock in `tests/property/clicker-timer.property.test.ts`: Property 8, Property 9. _Requirements: 4.2–4.6, 4.8–4.10_
 - [ ] 8. Ink strokes: `logic/ink.ts`, plus unit tests in `tests/unit/clicker-ink.test.ts`. _Requirements: 5.1–5.13_
 - [ ] 9. Property tests for ink in `tests/property/clicker-ink.property.test.ts`: Property 10, Property 11. _Requirements: 5.5, 5.7–5.11, 5.13_
 - [ ] 10. Logic barrel `logic/index.ts` and a test that `logic/` imports nothing from the DOM, `pdfjs-dist`, `planchette` or the other app (reads the source files and checks their import lines) in `tests/unit/clicker-purity.test.ts`. _Requirements: 10.1, 10.4, 10.5_
