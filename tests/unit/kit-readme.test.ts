@@ -427,3 +427,109 @@ describe('kit-readme properties', () => {
     );
   });
 });
+
+// ---------------------------------------------------------------------------
+// The guide itself
+// ---------------------------------------------------------------------------
+
+const README_PATH = join(ROOT, 'kit/README.md');
+const readme = existsSync(README_PATH) ? readFileSync(README_PATH, 'utf8') : '';
+
+describe('kit/README.md quick start', () => {
+  it('exists', () => {
+    expect(existsSync(README_PATH), 'kit/README.md is missing').toBe(true);
+  });
+
+  const quick = extractQuickStart(readme);
+
+  it('has exactly one ts block under "Quick start" (1.1, 1.7)', () => {
+    const body = section(readme, 'Quick start');
+    expect(body, 'no "Quick start" heading').not.toBeNull();
+    expect(fencedBlocks(body ?? '', 'ts')).toHaveLength(1);
+    expect(quick, 'quick-start block not found').not.toBeNull();
+  });
+
+  it('is about ten lines: at most 15 lines of code (1.2)', () => {
+    expect(codeLines(quick ?? '').length).toBeGreaterThan(0);
+    expect(codeLines(quick ?? '').length).toBeLessThanOrEqual(15);
+  });
+
+  it('imports only from planchette, and only names planchette exports (1.3)', () => {
+    const code = quick ?? '';
+    expect(moduleSpecifiers(code).length).toBeGreaterThan(0);
+    expect(new Set(moduleSpecifiers(code))).toEqual(new Set(['planchette']));
+    const imported = importedNames(code, 'planchette');
+    expect(imported.length).toBeGreaterThan(0);
+    const exported = exportedNames(ENTRY);
+    expect(imported.filter((n) => !exported.has(n))).toEqual([]);
+  });
+
+  it('shows connect, the four gesture events, display and vibrate (1.4)', () => {
+    const code = quick ?? '';
+    expect(code).toMatch(/\bconnect\(\{/);
+    expect(code).toMatch(/\bapp:/);
+    expect(code).toMatch(/\blayout:/);
+    for (const event of ['tilt', 'point', 'shake', 'zone']) {
+      expect(code, `pad.on('${event}')`).toMatch(new RegExp(`\\.on\\('${event}'`));
+    }
+    expect(code).toMatch(/\.display\(/);
+    expect(code).toMatch(/\.vibrate\(/);
+  });
+
+  it('has no console call, no any and no ts-ignore (1.5)', () => {
+    const code = quick ?? '';
+    expect(code).not.toMatch(/\bconsole\b/);
+    expect(code).not.toMatch(/\bany\b/);
+    expect(code).not.toMatch(/@ts-(ignore|expect-error|nocheck)/);
+  });
+
+  it('compiles under strict TypeScript against the kit (1.6)', { timeout: 60_000 }, () => {
+    expect(quick).not.toBeNull();
+    expect(compileSnippet(quick ?? '')).toBe('');
+  });
+
+  it('the checks can fail: a wrong event name does not compile, an unknown import is reported', { timeout: 60_000 }, () => {
+    const code = quick ?? '';
+    expect(code).toContain("pad.on('tilt'");
+    expect(compileSnippet(code.replace("pad.on('tilt'", "pad.on('tlit'"))).not.toBe('');
+    expect(compileSnippet(code.replace('({ steer })', '({ steerX })'))).not.toBe('');
+    const exported = exportedNames(ENTRY);
+    const bad = importedNames("import { connect, connectAll } from 'planchette';", 'planchette');
+    expect(bad.filter((n) => !exported.has(n))).toEqual(['connectAll']);
+  });
+});
+
+describe('kit/README.md pitch and diagram', () => {
+  const afterTitle = readme.split('\n').slice(1).join('\n');
+  const pitch = afterTitle.split(/\n\s*\n/).map((p) => p.trim()).find((p) => p !== '') ?? '';
+
+  it('opens with one pitch paragraph that says what it is and what it does not need (2.1)', () => {
+    expect(pitch.startsWith('#')).toBe(false);
+    expect(pitch).not.toContain('\n');
+    expect(pitch).toMatch(/phone/i);
+    expect(pitch).toMatch(/motion controller/i);
+    expect(pitch).toMatch(/no app/i);
+    expect(pitch).toMatch(/no account/i);
+    expect(pitch).toMatch(/no server/i);
+  });
+
+  const diagrams = fencedBlocks(readme, 'mermaid');
+
+  it('has one mermaid diagram (2.2)', () => {
+    expect(diagrams).toHaveLength(1);
+  });
+
+  it('names the screen, phone, QR pairing, WebRTC data channel and screen-side recognisers (2.2)', () => {
+    const d = diagrams[0] ?? '';
+    for (const word of ['screen', 'phone', 'QR', 'WebRTC', 'data channel', 'Recognisers']) {
+      expect(d, word).toContain(word);
+    }
+  });
+
+  it('shows both directions of traffic (2.3)', () => {
+    const d = diagrams[0] ?? '';
+    for (const word of ['motion frames', 'zone events', 'layout', 'display', 'vibrate']) {
+      expect(d, word).toContain(word);
+    }
+  });
+});
