@@ -50,5 +50,5 @@ Kit first (issue #79):
 - [x] 33. Order and words: `#build` third with "Or start from ten lines." and the Workshop link; `#apps` then `#try`, reworded as examples. _Requirements: 14.6, 14.7, 14.12_
 - [x] 34. Styles for the frame, the stacked steps and the press, hover and focus states; nothing hidden without the reveal script. _Requirements: 14.5, 14.10, 14.11_
 - [x] 35. Tests for 31 to 34 in `tests/unit/site-style.test.ts`; property tests still at 200 runs or more. _Requirements: 14.1 to 14.10_
-- [ ] 36. Look at the running page at 1280 x 720, 1440 x 900 and 390 x 844; fix what is seen; save pictures. _Requirements: 14.11_
+- [x] 36. Look at the running page at 1280 x 720, 1440 x 900 and 390 x 844; fix what is seen; save pictures. _Requirements: 14.11_
 - [x] 37. `section#kiro`: heading, the line, three tiles with counts, the "How Kiro was used" link; a test that counts the files in `.kiro` and fails when the page differs. _Requirements: 14.13, 14.14_
