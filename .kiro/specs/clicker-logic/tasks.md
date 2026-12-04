@@ -3,7 +3,7 @@
 Implement in order. After each task: tick it, run `npm run typecheck` and `npm test`, then commit with a message ending in `(#8)`.
 
 - [x] 1. Deck state: `apps/clicker/src/logic/deck.ts` with `createDeck`, `next`, `prev`, `goTo`, plus unit tests in `tests/unit/clicker-deck.test.ts`. _Requirements: 1.1–1.9, 10.1, 10.3_
-- [ ] 2. Property tests for the deck in `tests/property/clicker-deck.property.test.ts`: Property 1, Property 2, Property 3. _Requirements: 1.1–1.9_
+- [x] 2. Property tests for the deck in `tests/property/clicker-deck.property.test.ts`: Property 1, Property 2, Property 3. _Requirements: 1.1–1.9_
 - [ ] 3. Speaker notes store: `logic/notes.ts` with `createNotes`, `setNote`, `getNote`, plus unit tests in `tests/unit/clicker-notes.test.ts`. _Requirements: 2.1–2.6_
 - [ ] 4. Notes persistence: `logic/notes-storage.ts` with `hashBytes`, `notesKey`, `loadNotes`, `saveNotes`, plus unit tests in `tests/unit/clicker-notes-storage.test.ts` using an in-memory fake storage. _Requirements: 3.1–3.9_
 - [ ] 5. Property tests for notes in `tests/property/clicker-notes.property.test.ts`: Property 4, Property 5, Property 6, Property 7. _Requirements: 2.2–2.6, 3.1–3.8_
