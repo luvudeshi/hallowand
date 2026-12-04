@@ -210,6 +210,7 @@ export function makeSky(textures: SkyTextures, mansion: Object3D): Sky {
   const frame = makeFrame();
   const spot = makeVec3();
   let mansionAt = Number.NaN;
+  let mansionSeed = Number.NaN; // a new race has a new road, and the mansion moves with it
 
   return {
     group,
@@ -230,8 +231,9 @@ export function makeSky(textures: SkyTextures, mansion: Object3D): Sky {
       const lap = lapLength > 0 ? lapLength : 1;
       // The one this lap passes, until it is well behind; then the next lap's.
       const at = (Math.floor((distance - lap * MANSION_LAP_SHARE - 90) / lap) + 1) * lap + lap * MANSION_LAP_SHARE;
-      if (at === mansionAt) return;
+      if (at === mansionAt && track.seed === mansionSeed) return;
       mansionAt = at;
+      mansionSeed = track.seed;
       track.frameAt(at, frame);
       track.surface(at, MANSION_SIDE, spot);
       estate.position.set(spot.x, frame.position.y - 12, spot.z);

@@ -143,7 +143,7 @@ export function makeScenery(dot: Texture, halo: Texture): Scenery {
             // The pool lies on the ground, pulled a little towards the road so the road catches it.
             const tall = high > 2.2;
             const size = tall ? 13 : 3.2 * item.scale;
-            const pull = tall ? Math.sign(item.lateral) * 1.6 : 0;
+            const pull = tall ? Math.sign(item.lateral) * 3.2 : 0;
             track.surface(item.distance, item.lateral - pull, spot);
             track.frameAt(item.distance, frame);
             matrix.set(

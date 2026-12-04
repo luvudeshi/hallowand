@@ -1,5 +1,5 @@
 // Where the camera stands and looks. Pure: no three, no DOM.
-// 'chase' rides behind the player's kart. 'orbit' circles it on the title and
+// 'chase' rides behind the player's kart. 'orbit' sweeps round it on the title and
 // finish screens. With reduced motion the camera never rolls, shakes or zooms.
 
 import { BANK, makeFrame, makeVec3 } from './track';
@@ -34,7 +34,8 @@ export const LOOK_AHEAD = 16;
 export const ORBIT_RADIUS = 8.5;
 export const ORBIT_HEIGHT = 2.6;
 export const ORBIT_START = 0.55; // radians round from straight behind, towards the kart's right
-export const ORBIT_RATE = 0.1; // radians per second
+export const ORBIT_RATE = 0.16; // how fast the sweep runs
+export const ORBIT_SWEEP = 0.85; // radians either side of the start
 export const SHAKE_SIDE = 0.22; // metres
 export const SHAKE_UP = 0.14;
 export const MAX_LATERAL = 12;
@@ -66,7 +67,9 @@ export function cameraPose(track: Track, input: CameraInput, out: CameraPose = m
   out.fov = BASE_FOV;
 
   if (input.mode === 'orbit') {
-    const angle = ORBIT_START + (still ? 0 : (time * ORBIT_RATE) % (Math.PI * 2));
+    // A slow sweep from behind the kart round to its side and back. It never goes in front,
+    // where the rivals stand on the grid, and the moon stays in the picture.
+    const angle = ORBIT_START + (still ? 0 : Math.sin((time * ORBIT_RATE) % (Math.PI * 2)) * ORBIT_SWEEP);
     // Straight behind at angle 0, round to the kart's right as the angle grows.
     const along = -Math.cos(angle) * ORBIT_RADIUS;
     const across = Math.sin(angle) * ORBIT_RADIUS;

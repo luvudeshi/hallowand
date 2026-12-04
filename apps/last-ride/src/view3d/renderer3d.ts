@@ -13,7 +13,7 @@ import {
   HalfFloatType,
   HemisphereLight,
   Object3D,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PointLight,
   Scene,
@@ -94,7 +94,7 @@ export function makeRenderer3d(world: HTMLCanvasElement, hud: HTMLCanvasElement,
   gl.toneMapping = ACESFilmicToneMapping;
   gl.toneMappingExposure = 1.25;
   gl.shadowMap.enabled = true;
-  gl.shadowMap.type = PCFSoftShadowMap;
+  gl.shadowMap.type = PCFShadowMap; // soft edges: three filters this one
   const anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
 
   const scene = new Scene();

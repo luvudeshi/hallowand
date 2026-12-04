@@ -32,8 +32,10 @@ export interface Placed {
 
 /** The bone arch stands this far past each lap line. */
 export const ARCH_AHEAD = 14;
-/** Nothing is placed nearer the road edge than this. */
-export const CLEAR = 0.6;
+/** Nothing is placed nearer the road edge than this: a kart can run 1.5 m past the edge, and is 1.5 m wide. */
+export const CLEAR = 2.6;
+/** The flat world's pieces stand closer in than that, so each is moved out by this much. */
+const MOVE_OUT = 1.8;
 
 const SLICES = CHUNK_LENGTH / SEGMENT_LENGTH;
 
@@ -96,22 +98,22 @@ export function placeChunk(chunk: number, lapLength: number, halfWidth: number):
       const mapped = KIND[item.kind];
       n += 1;
       if (!mapped) continue;
-      put(mapped.kind, item.x, mapped.scale * item.size, item.variant, n * 31 + (item.x < 0 ? 400 : 500));
+      put(mapped.kind, item.x + Math.sign(item.x) * MOVE_OUT, mapped.scale * item.size, item.variant, n * 31 + (item.x < 0 ? 400 : 500));
     }
 
     for (const side of [-1, 1]) {
       const salt = side < 0 ? 700 : 800;
       // A lamp post every 20 metres, on alternate sides.
       const even = ((index % 2) + 2) % 2 === 0;
-      if (k === 0 && even === side > 0) put('lamp-post', side * (half + 1.7), 1, slice, salt);
+      if (k === 0 && even === side > 0) put('lamp-post', side * (half + 3.1), 1, slice, salt);
       // A dead wood further out, so the night has a far edge.
       const r = hash2(slice, salt + 1);
       if (r < 0.34) {
         put('dead-tree', side * (half + 15 + hash2(slice, salt + 2) * 24), 1.3 + hash2(slice, salt + 3) * 0.9, r * 97, salt + 4);
       }
       // Now and then a stack of coffins or a ring of candles.
-      if (r > 0.975) put('coffins', side * (half + 3.4 + hash2(slice, salt + 6) * 4), 1, r * 53, salt + 7);
-      else if (r > 0.95) put('candles', side * (half + 1.3), 1, r * 71, salt + 8);
+      if (r > 0.975) put('coffins', side * (half + 4 + hash2(slice, salt + 6) * 4), 1, r * 53, salt + 7);
+      else if (r > 0.95) put('candles', side * (half + 2.8), 1, r * 71, salt + 8);
     }
   }
   return out;

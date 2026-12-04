@@ -134,12 +134,21 @@ describe('last-ride-3d: the camera', () => {
   });
 
   // Requirement 5.7
-  it('circles the kart on the title screen and holds still with reduced motion', () => {
+  it('sweeps round the kart on the title screen and holds still with reduced motion', () => {
     const a = cameraPose(track, { ...base, mode: 'orbit', time: 0 });
     const b = cameraPose(track, { ...base, mode: 'orbit', time: 5 });
     expect(Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z)).toBeGreaterThan(1);
     const still = cameraPose(track, { ...base, mode: 'orbit', time: 0, reduced: true });
     expect(cameraPose(track, { ...base, mode: 'orbit', time: 5, reduced: true })).toEqual(still);
+  });
+
+  // Requirement 5.7: the rivals stand ahead of the kart on the grid, and the camera keeps out of them.
+  it('never takes the title camera ahead of the kart', () => {
+    for (let time = 0; time < 120; time += 0.37) {
+      const pose = cameraPose(track, { ...base, mode: 'orbit', time });
+      expect(pose.position.z).toBeLessThan(-1);
+      expect(Math.hypot(pose.position.x, pose.position.z)).toBeGreaterThan(8);
+    }
   });
 });
 
@@ -179,6 +188,13 @@ describe('last-ride-3d: chunks, quality, placement, palette', () => {
     for (let i = 0; i < 50; i += 1) q = stepQuality(q, 5);
     expect(q.level).toBe(0);
     expect(q.elapsed).toBe(0);
+  });
+
+  // Requirement 3.4: a kart can run 1.5 m past the road edge, and nothing stands where it can go.
+  it('keeps every piece out of reach of a kart', () => {
+    for (let chunk = -2; chunk < 60; chunk += 1) {
+      for (const item of placeChunk(chunk, 550, 4.5)) expect(Math.abs(item.lateral)).toBeGreaterThanOrEqual(4.5 + 1.5 + 0.75);
+    }
   });
 
   it('puts a lamp post on every chunk and pumpkins on the kerbs', () => {

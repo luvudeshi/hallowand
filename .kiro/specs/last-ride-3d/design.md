@@ -103,8 +103,9 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
 - Chase: the camera sits at the track frame 7.5 m behind the kart, 3 m above the surface, and looks at a
   point 16 m ahead of the kart. Lean, drift and the road's bank roll its up vector. Boost widens the field
   of view. A hit adds a bounded shake. With reduced motion: up is exactly +Y, no shake, fixed field of view.
-- Orbit: a slow circle round the kart at 8.5 m, aimed a little to the kart's side so the kart sits in the
-  right half of the picture, clear of the title text. With reduced motion the angle is fixed.
+- Orbit: a slow sweep at 8.5 m from behind the kart round to its side and back, aimed a little to the
+  kart's side so the kart sits in the right half of the picture, clear of the title text. The camera never
+  goes ahead of the kart, where the rivals stand on the grid. With reduced motion the angle is fixed.
 - Countdown: the chase camera starts further back and higher and eases in as the count runs out.
 
 ### Road chunks
@@ -115,7 +116,7 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
 
 ### Light and finish
 
-- One `DirectionalLight` with a PCF soft shadow map whose box follows the camera in whole texels, one
+- One `DirectionalLight` with a filtered (PCF) shadow map whose box follows the camera in whole texels, one
   `HemisphereLight`, two `SpotLight`s on the player's kart. ACES tone mapping, sRGB output.
 - Bloom: `EffectComposer` with `RenderPass`, `UnrealBloomPass` and `OutputPass`. Glowing parts have emissive
   strength of 2 or more, so a bloom threshold near 1 picks them up and leaves lit surfaces alone.
@@ -156,8 +157,8 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
    `[d - BEHIND, d + AHEAD]`, are no more than `POOL`, and no two share a slot. _Validates: 2.1, 2.2_
 10. **Quality only falls.** For any run of frame times, the level never goes down in number, and it goes up
     only after a two second window whose average is above 20 ms. _Validates: 6.4_
-11. **Scenery keeps off the road.** For any chunk, every placed item is beyond the road edge, inside the
-    chunk, and the same on every call. _Validates: 3.4_
+11. **Scenery keeps off the road.** For any chunk, every placed item is at least `CLEAR` (2.6 m) beyond the
+    road edge, where no kart can reach it, inside the chunk, and the same on every call. _Validates: 3.4_
 
 ## Error handling
 
