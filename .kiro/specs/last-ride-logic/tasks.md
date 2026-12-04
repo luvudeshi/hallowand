@@ -10,11 +10,11 @@ Work in order. Tick a task when its code and tests are in and `npm run typecheck
   - _Requirements: 1.2, 11.1_
   - [x] 2.1 Unit tests `tests/unit/last-ride-rng.test.ts`: fixed seed gives a fixed first values; negative, fractional, `NaN` and `Infinity` seeds.
   - [x] 2.2 Property test (Property 20) in `tests/property/last-ride-world.property.test.ts`.
-- [ ] 3. Road
+- [x] 3. Road
   - `road.ts`: `curvatureAt` (lattice value noise, smoothstep, start ramp, `curveScale`), `laneIndexOf`.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
-  - [ ] 3.1 Unit tests `tests/unit/last-ride-road.test.ts`: zero at 0, zero on the start ramp, lane indices at −3, 0, 3 and at the edges.
-  - [ ] 3.2 Property test (Property 16) in `last-ride-world.property.test.ts`.
+  - [x] 3.1 Unit tests `tests/unit/last-ride-road.test.ts`: zero at 0, zero on the start ramp, lane indices at −3, 0, 3 and at the edges.
+  - [x] 3.2 Property test (Property 16) in `last-ride-world.property.test.ts`.
 - [ ] 4. Speed model
   - `speed.ts`: `maxSpeedAt`, `nextSpeed(speed, input, offroad, distance, dt)` covering gas, coast, brake, off-road ceiling and the clamp.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.3_
