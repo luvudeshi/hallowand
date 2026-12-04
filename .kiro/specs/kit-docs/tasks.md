@@ -2,7 +2,7 @@
 
 Tick a box when the task is done and `npm run typecheck` and `npm test` are green. Requirement numbers refer to `requirements.md`.
 
-- [ ] 1. Create `tests/unit/kit-readme.test.ts` with the private helpers `extractQuickStart`, `codeLines`, `importedNames`, `moduleSpecifiers`, `exportedNames`, `typeNames`, `tuningTable`, `section`, `compileSnippet`, and example tests for each helper on small inline inputs. _Requirements: 1.1, 1.2, 1.3, 3.3_
+- [x] 1. Create `tests/unit/kit-readme.test.ts` with the private helpers `extractQuickStart`, `codeLines`, `importedNames`, `moduleSpecifiers`, `exportedNames`, `typeNames`, `tuningTable`, `section`, `compileSnippet`, and example tests for each helper on small inline inputs. _Requirements: 1.1, 1.2, 1.3, 3.3_
 - [ ] 2. Property tests for the helpers in the same file. _Requirements: 1.1, 1.2, 1.3, 1.7, 3.3_
   - [ ] 2.1 Property 1: extraction returns the quick-start block exactly
   - [ ] 2.2 Property 2: no quick-start heading, no block
