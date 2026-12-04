@@ -194,7 +194,8 @@ Tilt state never changes in `tiltStep`; it is in the signature so all recogniser
 3. **Leaving a zone only cancels a tap.** A hold continues until `up` or `cancel`.
 4. **Tilt is not smoothed.** `sensors.md` specifies a filter only for point. `tuning.smoothing` therefore affects point only.
 5. **Point zeros itself on the first frame** when no calibration was supplied, so `connect()` does not need a frame to build a state before the first frame arrives.
-6. **Tilt axis before calibration** for landscape defaults to `(0, −1, 0)`.
+6. **Tilt axis before calibration** for landscape defaults to `(0, −1, 0)`. Zero offsets before calibration are 0, which is an upright pose (`up[2] = 0` gives pitch angle 0). A phone held flat has `up[2] = 1`, pitch angle 90°, and reads full pitch until `calibrate()` is called. Apps that hold the phone flat must calibrate on the first frame.
+   Also by the `sensors.md` formula, `pitchAngle = asin(up[2])` is the lean of the screen from level in any direction, so rolling a flat phone by 20° also moves pitch by −20°. Pitch is not independent of steer at large roll. The formula is kept as written.
 7. **Fallback acceleration** is reported as a magnitude in `ax` with `ay = az = 0`, as `sensors.md` says to use only the magnitude. The shake recogniser reads the vector magnitude so both paths work.
 8. **Exact antipode.** `wrap180` maps exactly 180° to 180° and −180° to 180°, so a phone pointed straight backwards is a single well-defined value. The periodicity property excludes inputs within 1e-6° of the antipode, where one ulp of rounding can pick the other end of the interval.
 
