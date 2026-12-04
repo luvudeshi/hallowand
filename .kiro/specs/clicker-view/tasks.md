@@ -14,14 +14,14 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
   - [x] 5.1 Property test: Property 10 (the slide label is always `n / count` in range). _Requirements: 6.5_
 - [x] 6. Chrome visibility, hint state and colour helpers in `view/presence.ts`, `view/hint.ts`, `view/color.ts`, with unit tests. _Requirements: 7.2, 7.3, 7.4, 10.1, 10.2, 11.1_
   - [x] 6.1 Property tests: Property 11 (chrome visibility), Property 12 (the hint shows at most until the first re-centre and never throws), Property 13 (colour strings are well formed). _Requirements: 7.3, 7.4, 10.1, 11.1_
-- [ ] 7. Deck adapter `view/adapter.ts` with the mirrored types of `clicker-logic`, the real-module lookup, and the stand-in in `view/stand-in/`. _Requirements: 1.2, 1.3, 1.9, 12.2, 12.3_
-- [ ] 8. Styles and tokens: `view/clicker.css`, `view/tokens.ts`, `view/dom.ts`, fonts and `tokens.css` imported in `main.ts`. _Requirements: 8.4, 10.4, 10.5, 11.1 to 11.4_
-- [ ] 9. Start screen `view/start-screen.ts`: drop area, file control, sample deck, privacy line, key list, opening and error states. _Requirements: 1.1 to 1.9_
-- [ ] 10. Slides `view/slides.ts`: two canvases, render queue, 240 ms cross-fade, reduced motion, resize. _Requirements: 2.1 to 2.6, 2.8_
-- [ ] 11. Overlay `view/overlay.ts`: ink, spotlight, laser trail and dot on one canvas, device pixel ratio aware, redraws only when something changed. _Requirements: 3.1 to 3.8, 4.1, 4.5, 5.4_
-- [ ] 12. Presenter view `view/presenter.ts`: stage, chrome, keyboard, mouse, fullscreen, notes panel, timer, hint, close deck. _Requirements: 2.3, 2.9, 4.2, 5.1 to 5.8, 7.1 to 7.3, 8.1 to 8.5, 9.1 to 9.4, 10.1 to 10.5_
-- [ ] 13. Phone wiring `view/phone.ts`: `connect()` with `CLICKER_LAYOUT`, zone and point events, display patches, status, a pairing layer that can be dismissed, and a failure path that never breaks the page. _Requirements: 6.1 to 6.11_
-- [ ] 14. Entry `apps/clicker/src/main.ts` and `apps/clicker/index.html`: boot the start screen, switch to the presenter and back. _Requirements: 1.2, 1.3, 2.9_
+- [x] 7. Deck adapter `view/adapter.ts` with the mirrored types of `clicker-logic`, the real-module lookup, and the stand-in in `view/stand-in/`. _Requirements: 1.2, 1.3, 1.9, 12.2, 12.3_
+- [x] 8. Styles and tokens: `view/clicker.css`, `view/tokens.ts`, `view/dom.ts`, fonts and `tokens.css` imported in `main.ts`. _Requirements: 8.4, 10.4, 10.5, 11.1 to 11.4_
+- [x] 9. Start screen `view/start-screen.ts`: drop area, file control, sample deck, privacy line, key list, opening and error states. _Requirements: 1.1 to 1.9_
+- [x] 10. Slides `view/slides.ts`: two canvases, render queue, 240 ms cross-fade, reduced motion, resize. _Requirements: 2.1 to 2.6, 2.8_
+- [x] 11. Overlay `view/overlay.ts`: ink, spotlight, laser trail and dot on one canvas, device pixel ratio aware, redraws only when something changed. _Requirements: 3.1 to 3.8, 4.1, 4.5, 5.4_
+- [x] 12. Presenter view `view/presenter.ts`: stage, chrome, keyboard, mouse, fullscreen, notes panel, timer, hint, close deck. _Requirements: 2.3, 2.9, 4.2, 5.1 to 5.8, 7.1 to 7.3, 8.1 to 8.5, 9.1 to 9.4, 10.1 to 10.5_
+- [x] 13. Phone wiring `view/phone.ts`: `connect()` with `CLICKER_LAYOUT`, zone and point events, display patches, status, a pairing layer that can be dismissed, and a failure path that never breaks the page. _Requirements: 6.1 to 6.11_
+- [x] 14. Entry `apps/clicker/src/main.ts` and `apps/clicker/index.html`: boot the start screen, switch to the presenter and back. _Requirements: 1.2, 1.3, 2.9_
 - [ ] 15. `apps/clicker/README.md`: what it is, how to run it, controls, how it uses the kit. _Requirements: 12.5_
 - [ ] 16. Final check: `npx tsc --noEmit` and the narrow tests green; no `any` in exported types, no `@ts-ignore`, no `console.log`; every colour from tokens; only owned files changed. _Requirements: 11.1, 12.1 to 12.4_
 - [ ] 17. After issue #8 is on `main`: rebase, confirm the adapter picks up the real modules, replace the lookup with plain imports and delete `view/stand-in/`. _Requirements: 12.2, 12.3_

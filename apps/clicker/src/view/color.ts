@@ -31,7 +31,7 @@ function channel(v: number): number {
 }
 
 /** "rgba(125, 255, 200, 0.5)". Alpha is clamped to 0..1 and rounded to three places. */
-export function rgba(colour: Rgb, alpha: number): string {
+export function toRgba(colour: Rgb, alpha: number): string {
   const a = Number.isNaN(alpha) ? 0 : Math.min(1, Math.max(0, alpha));
   const rounded = Math.round(a * 1000) / 1000;
   return `rgba(${channel(colour.r)}, ${channel(colour.g)}, ${channel(colour.b)}, ${rounded})`;

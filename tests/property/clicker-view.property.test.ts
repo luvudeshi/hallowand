@@ -33,7 +33,7 @@ import { NO_HOLDS, applyHold, isInking, isSpotlight, type HoldEvent, type Holds 
 import { slideLabel } from '../../apps/clicker/src/view/pad-layout';
 import { CHROME_AWAKE_MS, CHROME_EDGE, chromeVisible } from '../../apps/clicker/src/view/presence';
 import { HINT_KEY, markHintDone, shouldShowHint, type HintStorage } from '../../apps/clicker/src/view/hint';
-import { parseHex, rgba } from '../../apps/clicker/src/view/color';
+import { parseHex, toRgba } from '../../apps/clicker/src/view/color';
 
 const RUNS = { numRuns: 200 };
 const EPS = 1e-6;
@@ -459,7 +459,7 @@ describe('clicker-view chrome, hint and colour', () => {
         const hex = `#${[r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
         expect(parseHex(hex)).toEqual({ r, g, b });
         expect(parseHex(` ${hex.toUpperCase()} `)).toEqual({ r, g, b });
-        expect(rgba({ r, g, b }, alpha)).toMatch(/^rgba\(\d+, \d+, \d+, (0|1|0\.\d+)\)$/);
+        expect(toRgba({ r, g, b }, alpha)).toMatch(/^rgba\(\d+, \d+, \d+, (0|1|0\.\d+)\)$/);
       }),
       RUNS,
     );
@@ -476,7 +476,7 @@ describe('clicker-view chrome, hint and colour', () => {
             expect(v).toBeLessThanOrEqual(255);
           }
         }
-        expect(rgba({ r, g, b }, alpha)).toMatch(/^rgba\(\d+, \d+, \d+, (0|1|0\.\d+)\)$/);
+        expect(toRgba({ r, g, b }, alpha)).toMatch(/^rgba\(\d+, \d+, \d+, (0|1|0\.\d+)\)$/);
       }),
       RUNS,
     );

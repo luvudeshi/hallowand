@@ -28,7 +28,7 @@ import { NO_HOLDS, applyHold, isInking, isSpotlight } from '../../apps/clicker/s
 import { CLICKER_APP_NAME, CLICKER_LAYOUT, slideLabel, slidePatch } from '../../apps/clicker/src/view/pad-layout';
 import { CHROME_AWAKE_MS, chromeVisible } from '../../apps/clicker/src/view/presence';
 import { HINT_KEY, markHintDone, shouldShowHint } from '../../apps/clicker/src/view/hint';
-import { parseHex, rgba } from '../../apps/clicker/src/view/color';
+import { parseHex, toRgba } from '../../apps/clicker/src/view/color';
 
 describe('geometry', () => {
   it('clamps to 0..1 and treats NaN as 0', () => {
@@ -358,9 +358,9 @@ describe('colour', () => {
   });
 
   it('writes rgba strings with a clamped alpha', () => {
-    expect(rgba({ r: 125, g: 255, b: 200 }, 0.5)).toBe('rgba(125, 255, 200, 0.5)');
-    expect(rgba({ r: 13, g: 10, b: 18 }, 4)).toBe('rgba(13, 10, 18, 1)');
-    expect(rgba({ r: 13, g: 10, b: 18 }, -1)).toBe('rgba(13, 10, 18, 0)');
+    expect(toRgba({ r: 125, g: 255, b: 200 }, 0.5)).toBe('rgba(125, 255, 200, 0.5)');
+    expect(toRgba({ r: 13, g: 10, b: 18 }, 4)).toBe('rgba(13, 10, 18, 1)');
+    expect(toRgba({ r: 13, g: 10, b: 18 }, -1)).toBe('rgba(13, 10, 18, 0)');
   });
 });
 
