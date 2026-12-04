@@ -169,3 +169,11 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 3. WHILE Point is on, Sideways SHALL NOT be pickable, and a short line SHALL say why. WHEN Point goes off, Sideways SHALL be pickable again.
 4. Nothing in the kit's types, session, gesture or ghost pose code SHALL change. A layout written by hand may still be sideways with Point.
 5. THE Sideways option SHALL stay reachable by keyboard while it cannot be picked, and name the line that says why. THE focus ring on a Held or Accent option SHALL show whole, not cut by the box around the options.
+
+## Requirement 16: Every focus ring shows whole (issue #108)
+
+**User story:** As someone using the Workshop with a keyboard, I want to see the whole focus ring on every control, so that I always know where I am.
+
+1. THE focus ring of the two tabs SHALL show whole. The column they sit in SHALL NOT cut it.
+2. WHEN the Tab key scrolls the Design column, a panel or (in a narrow window) the page to a control, THE whole focus ring of that control SHALL be inside the scrolling area. A control taller than the window is left out.
+3. This SHALL hold on Racing wheel and Slide remote, with a button's editor open, a read-out's editor open, the code tab open and the real phone card open, at 1280 x 720, 1440 x 900, 1920 x 1080, 1024 x 768 and 390 x 844.
