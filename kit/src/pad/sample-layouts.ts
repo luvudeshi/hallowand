@@ -3,10 +3,10 @@
 
 import type { PadLayout } from '../types';
 
-/** Last Ride: phone held sideways like a wheel, a thumb on each edge. */
+/** Last Ride, the kart race: phone held sideways like a wheel, a thumb on each edge, shake to boost. */
 export const LAST_RIDE_LAYOUT: PadLayout = {
   orientation: 'landscape',
-  gestures: ['tilt'],
+  gestures: ['tilt', 'shake'],
   title: 'Last Ride',
   theme: 'ember',
   zones: [
@@ -14,8 +14,10 @@ export const LAST_RIDE_LAYOUT: PadLayout = {
     { id: 'gas', label: 'Gas', area: 'right', mode: 'hold' },
   ],
   display: [
-    { id: 'speed', kind: 'number', label: 'Speed' },
-    { id: 'lanterns', kind: 'number', label: 'Lanterns' },
+    { id: 'place', kind: 'text', label: 'Place' },
+    { id: 'lap', kind: 'text', label: 'Lap' },
+    { id: 'speed', kind: 'text', label: 'Speed' },
+    { id: 'boost', kind: 'meter', label: 'Soul boost' },
     { id: 'status', kind: 'text', label: 'Status' },
   ],
 };

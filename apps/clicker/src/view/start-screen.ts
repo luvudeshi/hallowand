@@ -9,6 +9,7 @@ import {
   openSampleDeck,
   type LoadedDeck,
 } from './adapter';
+import { candle, moonAndBats, startScreenDecor } from './decor';
 import { el, keyCap, planchetteMark } from './dom';
 
 export interface StartScreenOptions {
@@ -18,14 +19,14 @@ export interface StartScreenOptions {
 }
 
 const KEYS: ReadonlyArray<readonly [keys: readonly string[], does: string]> = [
-  [['←', '→'], 'previous and next slide'],
+  [['←', '→'], 'back and next'],
   [['Mouse'], 'the laser'],
   [['S'], 'spotlight'],
-  [['Hold the mouse button'], 'draw'],
+  [['Drag'], 'draw on the slide'],
   [['C'], 'clear the ink'],
   [['F'], 'full screen'],
-  [['R'], 're-centre the pointer'],
-  [['N'], 'write speaker notes'],
+  [['R'], 're-centre'],
+  [['N'], 'speaker notes'],
 ];
 
 export function openStartScreen(options: StartScreenOptions): { close(): void } {
@@ -72,11 +73,12 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
     status,
     problem,
     input,
+    candle(),
   ]);
 
-  const screen = el('div', { class: 'ck-start' }, [
-    el('div', { class: 'ck-start-about' }, [home, title, lead, keysBlock]),
-    drop,
+  const screen = el('div', { class: 'ck-start-wrap' }, [
+    startScreenDecor(),
+    el('div', { class: 'ck-start' }, [el('div', { class: 'ck-start-about' }, [moonAndBats(), home, title, lead, keysBlock]), drop]),
   ]);
   root.replaceChildren(screen);
 
