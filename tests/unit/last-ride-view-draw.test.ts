@@ -6,6 +6,10 @@
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { blendRide } from '../../apps/last-ride/src/view/blend';
+import type { Ctx } from '../../apps/last-ride/src/view/art-kit';
+import { drawCountdown, drawHud } from '../../apps/last-ride/src/view/draw-hud';
+import { layoutHud } from '../../apps/last-ride/src/view/hud';
+import { hudLive } from '../../apps/last-ride/src/view/hud-live';
 import { commandFor } from '../../apps/last-ride/src/view/input';
 import { LAP_LENGTH, newRide, standingsOf, stepRide } from '../../apps/last-ride/src/view/logic';
 import type { Ride } from '../../apps/last-ride/src/view/logic';
@@ -151,6 +155,55 @@ describe('Last Ride view: drawing a frame', () => {
       }
       expect(canvas.calls).toBeGreaterThan(1000);
     }
+    expect(problems).toEqual([]);
+  });
+
+  // Round 2 (last-ride-view 16.x, 17.7, 18.x): the HUD on its own, the way a 3D world calls it.
+  it('draws the round 2 HUD and countdown in every state at three sizes', () => {
+    problems = [];
+    const grid = newRide(13);
+    const racing = drive(grid, GAS, 8).snapshot;
+    const states = [
+      grid.snapshot,
+      racing,
+      { ...racing, time: racing.time + 0.1, position: Math.max(1, racing.position - 1) }, // a place gained: the badge pops
+      { ...racing, time: racing.time + 0.3, position: 1, boostTier: 3 as const, boostCharge: 1 }, // leading, boost full
+      { ...racing, time: racing.time + 0.5, boosting: true, boostTier: 2 as const, boostCharge: 0.5, speed: 62 },
+      { ...racing, time: racing.time + 0.7, lives: 0, speed: Number.NaN, boostCharge: Number.NaN, lapLength: 0 },
+    ];
+    for (const [width, height] of [
+      [1024, 576],
+      [1280, 720],
+      [1920, 1080],
+    ] as const) {
+      const canvas = fakeCanvas();
+      const c = canvas.getContext('2d') as Ctx;
+      const view = { width, height };
+      const layout = layoutHud(view, 3);
+      for (const reduced of [false, true]) {
+        for (const phone of [false, true]) {
+          for (const snapshot of states) {
+            drawHud(c, view, layout, snapshot, reduced ? 0 : 3.3, { reduced, phone });
+            drawHud(c, view, layout, snapshot, reduced ? 0 : 3.3); // the old call still works
+          }
+        }
+        for (const countdown of [3, 2.6, 2, 1.01, 0.4]) drawCountdown(c, view, { ...grid.snapshot, countdown }, -1, reduced);
+        for (const goAge of [0, 0.3, 0.89, 0.9, 5]) drawCountdown(c, view, racing, goAge, reduced);
+      }
+      expect(canvas.calls).toBeGreaterThan(500);
+    }
+    // On an end screen the HUD steps back and draws only the cobwebs.
+    const canvas = fakeCanvas();
+    const c = canvas.getContext('2d') as Ctx;
+    const view = { width: 1280, height: 720 };
+    const before = hudLive.screen;
+    hudLive.screen = 'racing';
+    drawHud(c, view, layoutHud(view), racing, 1);
+    const whole = canvas.calls;
+    hudLive.screen = 'finished';
+    drawHud(c, view, layoutHud(view), racing, 1);
+    hudLive.screen = before;
+    expect(canvas.calls - whole).toBeLessThan(whole / 2);
     expect(problems).toEqual([]);
   });
 

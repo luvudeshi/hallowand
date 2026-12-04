@@ -392,8 +392,9 @@ screen, so that the middle stays clear for the road.
    a short time.
 7. THE SYSTEM SHALL keep every plaque inside the canvas with no two overlapping at 1024 by 576, 1280 by
    720 and 1920 by 1080, and every HUD word SHALL be 18 px or more from 1280 by 720 up.
-8. THE SYSTEM SHALL draw HUD words in `--bone` or `--bone-dim` on a plaque of `--ink` at 0.9 opacity or
-   more, which keeps 8:1 contrast for `--bone` over any scene.
+8. THE SYSTEM SHALL draw every HUD word in `--bone` on a plaque of `--ink` at 0.92 opacity, which keeps
+   8:1 contrast over any scene colour (12:1 or more over pure white). `--bone-dim` and `--ember` do not
+   reach 8:1 even on solid `--ink`, so they are used for marks and rules, never for HUD words.
 9. THE SYSTEM SHALL keep the signatures of `drawHud`, `drawCountdown` and `layoutHud`; new arguments are
    optional.
 
