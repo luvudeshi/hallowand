@@ -74,6 +74,7 @@
     "file://AGENTS.md",
     "file://.kiro/steering/**/*.md"
   ],
+  "useLegacyMcpJson": true,
   "hooks": {
     "preToolUse": [
       {

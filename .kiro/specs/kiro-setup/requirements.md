@@ -85,6 +85,7 @@ Issue #11. The Kiro workspace configuration every builder shares: hooks, two cus
 7.2. THE file SHALL contain no literal credential: every `headers` or `env` value, if present, SHALL be a `${VAR}` reference.
 7.3. THE file `.kiro/README.md` SHALL explain how a builder adds their own Context7 key through an environment variable and a local edit, and SHALL state that keyless use works with lower rate limits.
 7.4. NO file under `.kiro/` SHALL be matched by any `.gitignore` rule (AGENTS.md §8).
+7.5. THE `builder` agent SHALL load the servers in `.kiro/settings/mcp.json` (`useLegacyMcpJson`) without auto-approving their tools, and THE `reviewer` agent SHALL NOT load them. Custom agents do not read that file by default (`kiro-cli mcp list` shows `(empty)` for them).
 
 ### Requirement 8: Usage notes
 

@@ -192,6 +192,7 @@ interface BuilderAgent {
     };
   };
   resources: string[];                  // AGENTS.md and the steering files
+  useLegacyMcpJson: true;               // loads .kiro/settings/mcp.json; its tools are not in allowedTools
   hooks: { preToolUse: [...]; stop: [...] };   // the three secret-scan hooks
 }
 ```
@@ -219,6 +220,8 @@ interface ReviewerAgent {
 `allowedCommands`: `^git (status|diff|log|show|rev-parse|ls-files|merge-base)( [^;&|<>$`]*)?$`. `denyByDefault` makes every other command a silent denial.
 
 ## MCP
+
+Workspace `.kiro/settings/mcp.json` is read by the default agent and the IDE. A custom agent does not read it unless it sets `useLegacyMcpJson` (checked with `kiro-cli mcp list`: the builder showed `(empty)` until the field was added). The builder sets it. The reviewer does not, so it stays offline.
 
 ```json
 { "mcpServers": { "context7": { "url": "https://mcp.context7.com/mcp" } } }

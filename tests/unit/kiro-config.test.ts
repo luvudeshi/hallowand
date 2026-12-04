@@ -165,6 +165,7 @@ interface AgentFile {
     shell?: { allowedCommands?: string[]; deniedCommands?: string[]; autoAllowReadonly?: boolean; denyByDefault?: boolean };
   };
   resources?: string[];
+  useLegacyMcpJson?: boolean;
   hooks?: Record<string, Array<{ matcher?: string; command: string; timeout_ms?: number }>>;
 }
 
@@ -307,6 +308,11 @@ describe('builder agent (kit-setup 5.1 to 5.5)', () => {
     expect(prompt).toContain('No co-author');
   });
 
+  it('7.5: reads .kiro/settings/mcp.json, but trusts no MCP tool without asking', () => {
+    expect(agent.useLegacyMcpJson).toBe(true);
+    expect((agent.allowedTools ?? []).filter((t) => t.startsWith('@'))).toEqual([]);
+  });
+
   it('5.5: runs the same secret-scan commands as the standalone hooks', () => {
     const standalone = ['secret-scan-write', 'secret-scan-shell', 'secret-scan-stop'].map((n) => findHook(n));
     const [write, shellHook, stop] = standalone;
@@ -398,6 +404,10 @@ describe('reviewer agent (kit-setup 6.1 to 6.4)', () => {
       expect(prompt, phrase).toContain(phrase);
     }
     expect(prompt.trimEnd().endsWith('Use NEEDS_CHANGES if there is any BLOCKER or MAJOR finding.')).toBe(true);
+  });
+
+  it('7.5: stays offline, so it does not load the MCP settings', () => {
+    expect(agent.useLegacyMcpJson).toBeUndefined();
   });
 
   it('loads the same steering as the builder', () => {
