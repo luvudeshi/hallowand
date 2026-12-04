@@ -23,7 +23,7 @@ Order matters: the scanner and its tests come first because three later tasks ca
 - [x] 10. Hook file `.kiro/hooks/contract-guard.json`. _Requirements 3.1, 3.2, 3.3, 3.4, 3.5_
 - [x] 11. Property test Property 9 in `tests/property/hook-matchers.property.test.ts`: the three matchers select exactly their targets. _Requirements 1.1, 1.2, 2.4, 3.5_
 - [x] 12. Unit tests `tests/unit/kiro-config.test.ts` for hook files: schema, unique names, known triggers, matcher compiles, referenced paths exist. _Requirements 9.1_
-- [ ] 13. Agent `.kiro/agents/builder.json` and its tests in `tests/unit/kiro-config.test.ts` (tool list, deny lists, hooks, resources, name equals file name). Validate with `kiro-cli agent validate`. _Requirements 5.1–5.6, 9.2_
+- [x] 13. Agent `.kiro/agents/builder.json` and its tests in `tests/unit/kiro-config.test.ts` (tool list, deny lists, hooks, resources, name equals file name). Validate with `kiro-cli agent validate`. _Requirements 5.1–5.6, 9.2_
 - [ ] 14. Agent `.kiro/agents/reviewer.json` and its tests (no write or code tool, shell deny by default, prompt contains the checks and the verdict line). Validate with `kiro-cli agent validate`. _Requirements 6.1–6.5, 9.2_
 - [ ] 15. MCP `.kiro/settings/mcp.json` and its tests (context7 present, no literal credential in `headers` or `env`, no `.kiro/` path ignored by git). _Requirements 7.1, 7.2, 7.4_
 - [ ] 16. `.kiro/README.md`: hooks, agents, MCP, surfaces, pre-commit install, how to add a Context7 key, ownership. A unit test checks that every hook name, agent name and the MCP server name appears in it. _Requirements 7.3, 8.1, 8.2, 8.3, 8.4_

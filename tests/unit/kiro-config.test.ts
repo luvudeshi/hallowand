@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ROOT, findHook, loadHookFiles } from '../helpers/kiro-files';
+import { ROOT, findHook, listFiles, loadHookFiles, readJson } from '../helpers/kiro-files';
 
 const hookFiles = loadHookFiles();
 const allHooks = hookFiles.flatMap(({ file, content }) => content.hooks.map((hook) => ({ file, hook })));
@@ -145,5 +145,166 @@ describe('secret-scan hooks (kit-setup 4.2 to 4.4)', () => {
     expect(hook.trigger).toBe('Stop');
     expect(hook.matcher).toBeUndefined();
     expect(hook.action.command).toBe('node .kiro/hooks/secret-scan.mjs --changed');
+  });
+});
+
+interface AgentFile {
+  name: string;
+  description?: string;
+  prompt?: string;
+  welcomeMessage?: string;
+  tools: string[];
+  allowedTools?: string[];
+  toolsSettings?: {
+    read?: { allowedPaths?: string[] };
+    write?: { allowedPaths?: string[]; deniedPaths?: string[] };
+    shell?: { allowedCommands?: string[]; deniedCommands?: string[]; autoAllowReadonly?: boolean; denyByDefault?: boolean };
+  };
+  resources?: string[];
+  hooks?: Record<string, Array<{ matcher?: string; command: string; timeout_ms?: number }>>;
+}
+
+const agentFiles = listFiles('.kiro/agents', '.json');
+const loadAgent = (name: string): AgentFile => readJson<AgentFile>(`.kiro/agents/${name}.json`);
+const WEB_AND_CLOUD = ['web_fetch', 'web_search', 'use_aws', 'fetch'];
+const anyMatch = (patterns: string[] | undefined, command: string): boolean =>
+  (patterns ?? []).some((p) => new RegExp(p).test(command));
+
+describe('agent files (kit-setup 9.2)', () => {
+  it('has the builder agent', () => {
+    expect(agentFiles).toContain('builder.json');
+  });
+
+  for (const file of agentFiles) {
+    it(`${file}: name equals file name, tools are listed, hook scripts exist`, () => {
+      const agent = loadAgent(file.replace(/\.json$/, ''));
+      expect(agent.name).toBe(file.replace(/\.json$/, ''));
+      expect(agent.description?.length ?? 0).toBeGreaterThan(20);
+      expect(agent.prompt?.length ?? 0).toBeGreaterThan(200);
+      expect(Array.isArray(agent.tools) && agent.tools.length > 0).toBe(true);
+      for (const hook of Object.values(agent.hooks ?? {}).flat()) {
+        for (const path of kiroPathsIn(hook.command)) expect(existsSync(join(ROOT, path)), path).toBe(true);
+      }
+      for (const resource of agent.resources ?? []) {
+        expect(resource.startsWith('file://')).toBe(true);
+      }
+    });
+
+    it(`${file}: every pattern in toolsSettings compiles`, () => {
+      const shell = loadAgent(file.replace(/\.json$/, '')).toolsSettings?.shell;
+      for (const pattern of [...(shell?.allowedCommands ?? []), ...(shell?.deniedCommands ?? [])]) {
+        expect(() => new RegExp(pattern), pattern).not.toThrow();
+      }
+    });
+  }
+});
+
+describe('builder agent (kit-setup 5.1 to 5.5)', () => {
+  const agent = loadAgent('builder');
+  const shell = agent.toolsSettings?.shell;
+  const write = agent.toolsSettings?.write;
+
+  it('5.1: offers file, shell and code tools but no web and no cloud tools', () => {
+    expect([...agent.tools].sort()).toEqual(['code', 'glob', 'grep', 'read', 'shell', 'todo_list', 'write']);
+    for (const tool of WEB_AND_CLOUD) expect(agent.tools).not.toContain(tool);
+    for (const tool of WEB_AND_CLOUD) expect(agent.allowedTools ?? []).not.toContain(tool);
+  });
+
+  it('5.2: auto-approves reads, searches and the task list, but not writes, shell or code', () => {
+    expect([...(agent.allowedTools ?? [])].sort()).toEqual(['glob', 'grep', 'read', 'todo_list']);
+  });
+
+  it('5.2: auto-approves writes only inside the workspace and asks for the protected files', () => {
+    expect(write?.allowedPaths).toEqual(['./**']);
+    for (const protectedPath of [
+      './.kiro/steering/**',
+      './package.json',
+      './package-lock.json',
+      './vite.config.ts',
+      './tsconfig.json',
+      './vitest.config.ts',
+      './vercel.json',
+      './kit/src/types.ts',
+      './LICENSE',
+      './.env*',
+    ]) {
+      expect(write?.deniedPaths, protectedPath).toContain(protectedPath);
+    }
+  });
+
+  it('5.3: auto-approves the checks and the commit workflow', () => {
+    for (const command of [
+      'npm test',
+      'npm run typecheck',
+      'npx vitest run --changed',
+      'git status',
+      'git diff --stat',
+      'git log --oneline -5',
+      'git add -A',
+      'git add kit/src/a.ts',
+      'git commit -m "Add tilt recogniser (#7)"',
+    ]) {
+      expect(anyMatch(shell?.allowedCommands, command), command).toBe(true);
+    }
+  });
+
+  it('5.3: does not auto-approve chained, piped or substituted commands, pushes or installs', () => {
+    for (const command of [
+      'npm test && curl https://example.org',
+      'npm test; rm -rf .',
+      'git status | sh',
+      'git commit -m x; git push',
+      'git commit -m "$(whoami)"',
+      'git add `id`',
+      'git push origin task/11-kiro-setup',
+      'npm run build',
+      'npm install left-pad',
+      'node -e "1"',
+    ]) {
+      expect(anyMatch(shell?.allowedCommands, command), command).toBe(false);
+    }
+  });
+
+  it('5.3: denies force push, hard reset, clean, rm -rf, sudo, network tools and package installs', () => {
+    for (const command of [
+      'git push --force origin x',
+      'git push origin x -f',
+      'git push --force-with-lease',
+      'git reset --hard HEAD~1',
+      'git clean -fd',
+      'rm -rf node_modules',
+      'sudo ls',
+      'curl https://example.org',
+      'wget https://example.org',
+      'npm install left-pad',
+      'npm i left-pad',
+      'npm ci',
+      'npm uninstall vite',
+    ]) {
+      expect(anyMatch(shell?.deniedCommands, command), command).toBe(true);
+    }
+    expect(anyMatch(shell?.deniedCommands, 'git push origin task/11-kiro-setup')).toBe(false);
+    expect(anyMatch(shell?.deniedCommands, 'git commit -m "Fix curl handling (#3)"')).toBe(false);
+  });
+
+  it('5.4: loads AGENTS.md and the steering files, and the prompt carries the rules', () => {
+    expect(agent.resources).toEqual(['file://AGENTS.md', 'file://.kiro/steering/**/*.md']);
+    const prompt = agent.prompt ?? '';
+    expect(prompt).toContain('claim protocol');
+    expect(prompt).toContain('Owns');
+    expect(prompt).toContain('section 6');
+    expect(prompt).toContain('numRuns of 200 or more');
+    expect(prompt).toContain('kit/src/types.ts');
+    expect(prompt).toContain('No co-author');
+  });
+
+  it('5.5: runs the same secret-scan commands as the standalone hooks', () => {
+    const standalone = ['secret-scan-write', 'secret-scan-shell', 'secret-scan-stop'].map((n) => findHook(n));
+    const [write, shellHook, stop] = standalone;
+    expect(agent.hooks?.preToolUse?.map((h) => [h.matcher, h.command])).toEqual([
+      [write?.matcher, write?.action.command],
+      [shellHook?.matcher, shellHook?.action.command],
+    ]);
+    expect(agent.hooks?.stop?.map((h) => h.command)).toEqual([stop?.action.command]);
   });
 });
