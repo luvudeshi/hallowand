@@ -31,9 +31,18 @@ import type { Setup, SetupAction } from './setup';
 const READOUT_EVERY = 100; // milliseconds between read-out updates to the phone
 const FONT_WAIT_MS = 1200; // the loader does not wait longer than this for the fonts
 
-/** Run `run` after the browser has painted what is on the page now. */
+const PAINT_WAIT_MS = 300; // a tab in the background gets no frames, and the loader must not wait for one
+
+/** Run `run` after the browser has painted what is on the page now, or after a short wait. */
 function afterPaint(run: () => void): void {
-  window.requestAnimationFrame(() => window.setTimeout(run, 0));
+  let done = false;
+  const once = (): void => {
+    if (done) return;
+    done = true;
+    run();
+  };
+  window.requestAnimationFrame(() => window.setTimeout(once, 0));
+  window.setTimeout(once, PAINT_WAIT_MS);
 }
 
 /** Run `run` once the page's own fonts are in, or after a short wait. */

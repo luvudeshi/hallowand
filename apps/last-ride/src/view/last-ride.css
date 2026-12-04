@@ -204,6 +204,10 @@ body {
   width: min(32rem, 100%);
 }
 
+.ride__card--how .ride__lead {
+  max-width: none;
+}
+
 .ride__name,
 .ride__head {
   margin: 0;
@@ -593,7 +597,7 @@ body {
   color: var(--bone);
 }
 
-/* The player's row: an outline and a lighter ground, as well as the word "You". */
+/* The player's row: an outline and a lighter ground, as well as the name. */
 .ride__row[aria-current='true'] {
   background: var(--ink-3);
   outline: 2px solid var(--spectral);

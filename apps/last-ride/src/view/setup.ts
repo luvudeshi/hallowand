@@ -72,29 +72,32 @@ export interface HowLine {
 
 /** Which controller the card is for, as the line under its heading. */
 export const HOW_WITH: Readonly<Record<Controller, string>> = {
-  phone: 'With your phone.',
-  ghost: 'With the ghost phone.',
-  keys: 'With the keyboard.',
+  phone: 'You drive Kiro with your phone.',
+  ghost: 'You drive Kiro with the ghost phone.',
+  keys: 'You drive Kiro with the keyboard.',
 };
+
+/** A judge takes a screen in at a glance: a line of the card has this many words at most. */
+export const MAX_LINE_WORDS = 12;
 
 // The phone lines match the pad the app sends (readouts.ts, RIDE_LAYOUT): held sideways,
 // Brake on the left edge, Gas on the right, tilt and shake. The ghost phone lines match
 // the kit's keys: arrows tilt it, the number keys press its zones in order, Space shakes it.
 const HOW_LINES: Readonly<Record<Controller, readonly HowLine[]>> = {
   phone: [
-    { icon: 'hold', text: 'Hold the phone sideways in both hands, like a wheel.' },
-    { icon: 'tilt', text: 'Tilt it left and right to steer.' },
-    { icon: 'thumbs', text: 'Right thumb holds Gas, left thumb holds Brake. Shake to spend the soul boost.' },
+    { icon: 'hold', text: 'Hold the phone sideways, like a wheel.' },
+    { icon: 'tilt', text: 'Tilt left and right to steer.' },
+    { icon: 'thumbs', text: 'Right thumb holds Gas, left thumb holds Brake. Shake to boost.' },
   ],
   ghost: [
-    { icon: 'arrows', text: 'The left and right arrow keys tilt the ghost phone to steer.' },
-    { icon: 'numbers', text: 'Hold 2 for Gas and 1 for Brake, or press them on the ghost phone with the mouse.' },
-    { icon: 'shake', text: 'Space shakes it, which spends the soul boost.' },
+    { icon: 'arrows', text: 'The left and right arrows tilt the phone to steer.' },
+    { icon: 'numbers', text: 'Hold 2 for Gas, 1 for Brake. Or click them.' },
+    { icon: 'shake', text: 'Space shakes it to boost.' },
   ],
   keys: [
-    { icon: 'steer-keys', text: 'A and D steer. So do the left and right arrows.' },
-    { icon: 'pedal-keys', text: 'W or the up arrow is gas. S or the down arrow is brake.' },
-    { icon: 'drift', text: 'Hold a hard turn to drift, then press Space to spend the soul boost.' },
+    { icon: 'steer-keys', text: 'Steer with A and D, or the left and right arrows.' },
+    { icon: 'pedal-keys', text: 'W is gas, S is brake. Or the up and down arrows.' },
+    { icon: 'drift', text: 'Drift through a hard turn, then press Space to boost.' },
   ],
 };
 
@@ -111,9 +114,9 @@ export function goLabel(paused: boolean): string {
 /** The small line under the main button: the other way to press it. */
 export function goHint(controller: Controller, paused: boolean): string {
   if (controller === 'phone') return paused ? 'Or hold Gas on the phone.' : 'Or hold Gas on the phone to start.';
-  if (controller === 'ghost') return paused ? 'Or hold 2, the ghost phone’s Gas.' : 'Or hold 2, the ghost phone’s Gas, to start.';
+  if (controller === 'ghost') return paused ? 'Or hold 2.' : 'Or hold 2 to start.';
   return 'Or press Enter.';
 }
 
 /** Shown on the keyboard card when no phone could be asked for. */
-export const NO_PHONE_LINE = 'No phone at the table just now. The keyboard drives just as well.';
+export const NO_PHONE_LINE = 'No phone just now. The keyboard drives just as well.';

@@ -9,6 +9,7 @@ import { RIDE_LAYOUT } from '../../apps/last-ride/src/view/readouts';
 import {
   CONTROLLERS,
   HOW_WITH,
+  MAX_LINE_WORDS,
   NO_PHONE_LINE,
   NO_SETUP,
   goHint,
@@ -30,6 +31,19 @@ function checkVoice(line: string): void {
   expect(line).not.toMatch(/\b[A-Z]{2,}\b/); // no words in capitals
   expect(line).not.toMatch(/you (failed|lost|crashed|messed)|too slow|your fault/i);
   expect(line).toMatch(/[.]$/); // a whole sentence
+}
+
+/** How many words a line has. */
+function words(line: string): number {
+  return line.trim().split(/\s+/).length;
+}
+
+/** The text a person reads in a piece of the page: no tags, one space between words. */
+function plain(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 describe('Last Ride view, first minute: the steps by example', () => {
@@ -78,12 +92,18 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
       expect(lines.length).toBeLessThanOrEqual(3);
       for (const line of lines) {
         checkVoice(line.text);
-        expect(line.text.length).toBeLessThanOrEqual(84); // two short lines on the card at 18 px
+        expect(words(line.text)).toBeLessThanOrEqual(MAX_LINE_WORDS);
       }
       checkVoice(HOW_WITH[controller]);
-      for (const paused of [false, true]) checkVoice(goHint(controller, paused));
+      expect(words(HOW_WITH[controller])).toBeLessThanOrEqual(MAX_LINE_WORDS);
+      for (const paused of [false, true]) {
+        checkVoice(goHint(controller, paused));
+        expect(words(goHint(controller, paused))).toBeLessThanOrEqual(MAX_LINE_WORDS);
+      }
     }
     checkVoice(NO_PHONE_LINE);
+    expect(words(NO_PHONE_LINE)).toBeLessThanOrEqual(MAX_LINE_WORDS);
+    expect(MAX_LINE_WORDS).toBe(12);
     expect(goLabel(false)).toBe('Start the race');
     expect(goLabel(true)).toBe('Carry on');
   });
@@ -101,10 +121,10 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
       .map((line) => line.text)
       .join(' ');
     expect(phone).toMatch(/sideways/);
-    expect(phone).toMatch(/Tilt it left and right to steer/);
+    expect(phone).toMatch(/Tilt left and right to steer/);
     expect(phone).toMatch(/Right thumb holds Gas/);
     expect(phone).toMatch(/left thumb holds Brake/);
-    expect(phone).toMatch(/Shake to spend the soul boost/);
+    expect(phone).toMatch(/Shake to boost/);
   });
 
   it('gives the ghost phone the number keys in the order of the zones', () => {
@@ -113,8 +133,8 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
     const ghost = howLines('ghost')
       .map((line) => line.text)
       .join(' ');
-    expect(ghost).toContain(`Hold ${key('gas')} for Gas and ${key('brake')} for Brake`);
-    expect(ghost).toMatch(/left and right arrow keys tilt/);
+    expect(ghost).toContain(`Hold ${key('gas')} for Gas, ${key('brake')} for Brake`);
+    expect(ghost).toMatch(/left and right arrows tilt the phone/);
     expect(ghost).toMatch(/Space shakes it/);
     expect(goHint('ghost', false)).toContain(`hold ${key('gas')}`);
   });
@@ -123,7 +143,14 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
     const keys = howLines('keys')
       .map((line) => line.text)
       .join(' ');
-    for (const word of ['A and D', 'left and right arrows', 'W or the up arrow', 'S or the down arrow', 'Space']) expect(keys).toContain(word);
+    for (const word of ['A and D', 'left and right arrows', 'W is gas', 'S is brake', 'up and down arrows', 'Space']) expect(keys).toContain(word);
+  });
+
+  it('names Kiro once on the card, whichever controller it is for', () => {
+    for (const controller of CONTROLLERS) {
+      const card = [HOW_WITH[controller], ...howLines(controller).map((line) => line.text), goHint(controller, false), NO_PHONE_LINE].join(' ');
+      expect(card.match(/\bKiro\b/g)?.length).toBe(1);
+    }
   });
 
   it('draws every icon with the five classes and no colour of its own', () => {
@@ -158,6 +185,29 @@ describe('Last Ride view, first minute: the page', () => {
     expect(steps.match(/<li>/g)?.length).toBe(3);
     expect(steps).toMatch(/<b>Scan<\/b>[\s\S]*<b>Hold<\/b>[\s\S]*<b>Race\.<\/b>/);
     expect(title).toContain('No phone? Borrow a ghost one, or use the keyboard.');
+  });
+
+  it('keeps every line of the first minute short: twelve words at most', () => {
+    const title = section('title');
+    const lines = [
+      /<p class="ride__lead">([\s\S]*?)<\/p>/.exec(title)?.[1] ?? '',
+      /<p class="ride__note">([\s\S]*?)<\/p>/.exec(title)?.[1] ?? '',
+      /<p id="choose-line"[^>]*>([\s\S]*?)<\/p>/.exec(html)?.[1] ?? '',
+      ...[...title.slice(title.indexOf('<ol class="ride__steps"'), title.indexOf('</ol>')).matchAll(/<li>([\s\S]*?)<\/li>/g)].map((found) => found[1] ?? ''),
+    ].map(plain);
+    expect(lines.length).toBe(6);
+    for (const line of lines) {
+      checkVoice(line);
+      expect(words(line)).toBeLessThanOrEqual(MAX_LINE_WORDS);
+    }
+  });
+
+  it('names Kiro once on a screen at most, and never the old product name in new words', () => {
+    for (const id of ['title', 'howto', 'paused', 'finished', 'over']) {
+      expect((plain(section(id)).match(/\bKiro\b/g) ?? []).length).toBeLessThanOrEqual(1);
+    }
+    expect(plain(section('title'))).toContain('You are Kiro, the ghost in the coffin kart.');
+    for (const id of ['title', 'howto', 'finished', 'over']) expect(plain(section(id))).not.toMatch(/Planchette/);
   });
 
   it('keeps the keyboard in plain sight on the controller step', () => {
