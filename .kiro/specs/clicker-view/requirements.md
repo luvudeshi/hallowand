@@ -1,0 +1,148 @@
+# Requirements: clicker-view
+
+The part of Clicker a person sees: the start screen, the presenter view, the laser, spotlight and ink, and the wiring that turns a phone into the remote. The deck state, notes, timer, ink model and PDF rendering belong to `clicker-logic` (issue #8); this spec only uses them.
+
+Sources: GitHub issue #9; `product.md` (principles 1, 2, 3 and 5), `tech.md` (the kit contract), `structure.md` (pure logic apart from the DOM, apps import only `planchette`), `design.md` (tokens, motion, voice, accessibility); `.kiro/specs/clicker-logic/design.md` for the API this view calls.
+
+Glossary
+
+- **Stage**: the element that fills the window (or the screen in fullscreen) and holds the slide, the overlay and the chrome.
+- **Stage point**: a position as `x`, `y` in 0..1 from the top-left of the stage. This is the same space as the kit's `point` event.
+- **Slide rectangle**: where the slide sits inside the stage after it is fitted with its aspect ratio kept (letterboxed).
+- **Slide coordinates**: `x`, `y` in 0..1 from the top-left of the slide rectangle, the space `clicker-logic` stores ink in.
+- **Chrome**: the bar of controls and read-outs at the bottom of the stage.
+- **Pad**: the object `connect()` resolves with (a real phone or the virtual phone).
+
+## Requirement 1: Start screen
+
+**User story:** As a presenter at an unknown computer, I want to drop in a PDF or try a sample, so that I am presenting within seconds.
+
+1.1 WHEN the page loads, THE start screen SHALL show a drop area, a "Choose a PDF" control, a "Try the sample deck" control and the line "The file never leaves this computer."
+1.2 WHEN a file is dropped anywhere on the start screen or chosen with the file control, THE app SHALL open it through the deck adapter and, on success, show the presenter view at slide 1.
+1.3 WHEN "Try the sample deck" is used, THE app SHALL open the sample deck through the deck adapter and show the presenter view.
+1.4 WHILE a file is dragged over the page, THE drop area SHALL show a visible "ready to drop" state that does not rely on colour alone.
+1.5 WHILE a deck is opening, THE start screen SHALL say so and SHALL ignore further open requests.
+1.6 IF a deck fails to open, THEN THE start screen SHALL stay usable and SHALL show one sentence that says what happened and what to do next, in the voice of `design.md`, announced with `role="alert"`.
+1.7 IF a dropped file is not a PDF by type or name, THEN THE start screen SHALL show the message of 1.6 without calling the PDF loader.
+1.8 THE start screen SHALL list the keys of Requirement 8 so a first-time visitor can see them before presenting.
+1.9 THE app SHALL NOT send the file, its name or its contents over the network.
+
+## Requirement 2: Presenter view and slides
+
+**User story:** As a presenter, I want the slide as large and sharp as the screen allows, so that the room can read it.
+
+2.1 WHEN the presenter view opens, THE stage SHALL fill the window and SHALL draw the current slide fitted inside it with its aspect ratio kept and centred.
+2.2 THE slide SHALL be rendered at the stage size multiplied by the device pixel ratio.
+2.3 WHEN the stage changes size, the device pixel ratio changes, or fullscreen is entered or left, THE view SHALL re-render the current slide and resize the overlay to match.
+2.4 WHEN the current slide changes, THE view SHALL cross-fade from the old slide to the new one in 240 ms using opacity only.
+2.5 WHERE the user prefers reduced motion, THE view SHALL swap slides with no fade.
+2.6 WHEN several slide changes arrive before a render finishes, THE view SHALL end on the last one requested.
+2.7 THE fitting of a slide into the stage SHALL be a pure function that returns a rectangle inside the stage for any positive stage size and aspect ratio.
+2.8 IF a slide fails to render, THEN THE view SHALL keep the last drawn slide, stay responsive, and write one warning line prefixed `[planchette]`.
+2.9 WHEN "Close deck" is used, THE app SHALL release the deck, close the pad and return to the start screen.
+
+## Requirement 3: Laser
+
+**User story:** As a presenter, I want a dot I can aim at anything on the screen, so that the room looks where I point.
+
+3.1 WHEN a `point` event arrives from the pad or the mouse moves over the stage, THE laser SHALL move to that stage point. The laser SHALL be able to reach every part of the stage, including the letterbox bars.
+3.2 THE laser dot SHALL be drawn in `--spectral` with a dark `--ink` outline, so that it is visible on white slides.
+3.3 THE laser SHALL leave a soft trail of its recent positions that fades from the newest point to the oldest and disappears within 280 ms.
+3.4 THE trail SHALL hold at most 48 points and SHALL drop points older than its lifetime.
+3.5 WHERE the user prefers reduced motion, THE laser SHALL be drawn with no trail.
+3.6 WHEN a `point` event reports `onScreen: false`, or the mouse leaves the window, THE laser SHALL hide.
+3.7 WHEN the laser has not moved for 3 seconds, THE laser SHALL fade out, and SHALL return at full strength on the next movement.
+3.8 THE laser dot radius SHALL scale with the stage and stay between 6 and 16 CSS pixels.
+3.9 THE mapping from a stage point to stage pixels SHALL clamp its input to 0..1 and SHALL ignore values that are not finite numbers.
+
+## Requirement 4: Spotlight
+
+**User story:** As a presenter, I want to dim everything except where I point, so that one detail has the room's attention.
+
+4.1 WHILE the spotlight is on, THE view SHALL dim the whole stage except a soft-edged circle centred on the laser.
+4.2 THE spotlight SHALL be on WHILE the pad's `spotlight` zone is held, and SHALL toggle WHEN `S` is pressed or the Spotlight control is used.
+4.3 THE spotlight radius SHALL scale with the stage and with a user scale, and SHALL stay between 48 CSS pixels and half of the stage's shorter side.
+4.4 WHEN `[` or `]` is pressed, THE user scale SHALL step down or up and SHALL stay between 0.5 and 2.5.
+4.5 WHILE the spotlight is on and the laser is hidden, THE spotlight SHALL stay at the last laser position.
+
+## Requirement 5: Ink
+
+**User story:** As a presenter, I want to draw on the slide while I hold a button, so that I can circle or underline a point.
+
+5.1 WHILE the pad's `ink` zone is held or the primary mouse button is held on the stage, THE view SHALL add the laser's positions to an ink stroke on the current slide.
+5.2 WHEN the hold ends, THE view SHALL end the stroke and keep it.
+5.3 THE view SHALL convert each stage point to slide coordinates before it is stored, clamped so that it never lies outside the slide rectangle.
+5.4 THE view SHALL draw each slide's strokes over that slide only, with a dark under-stroke so that ink is visible on white and on dark slides.
+5.5 WHEN `C` is pressed or the "Clear ink" control is used, THE view SHALL remove the current slide's strokes.
+5.6 WHEN the slide changes while ink is held, THE view SHALL end the stroke on the old slide and continue on the new one.
+5.7 WHEN every hold source (zone, mouse) has been released, THE view SHALL NOT be inking, whatever order the press and release events arrived in.
+5.8 A press on the chrome or the notes panel SHALL NOT start a stroke.
+
+## Requirement 6: Phone as the remote
+
+**User story:** As a presenter, I want my phone to change slides, point, and show my notes, so that I can walk away from the laptop.
+
+6.1 WHEN the presenter view opens, THE app SHALL call `connect()` from `planchette` with `app: "Clicker"` and a portrait layout: `gestures: ['point']`, `theme: 'spectral'`, zones `prev` (left, tap), `next` (right, tap), `spotlight` (bottom, hold), `ink` (top, hold), `recenter` (center, tap); display `slide` (text), `timer` (text), `next` (image), `notes` (notes).
+6.2 WHEN a `zone` event arrives with phase `tap` for `prev`, `next` or `recenter`, THE app SHALL go to the previous slide, go to the next slide, or re-centre.
+6.3 WHEN a `zone` event arrives with phase `down` or `up` for `spotlight` or `ink`, THE app SHALL start or stop that hold.
+6.4 THE app SHALL ignore zone ids and phases it does not know.
+6.5 WHEN the slide changes or the pad connects, THE app SHALL send `slide` as `"<n> / <count>"` (1-based), `notes` as that slide's note, and `next` as a thumbnail data URL of the following slide, or an empty string on the last slide.
+6.6 WHILE the timer runs, THE app SHALL send `timer` as `mm:ss` whenever the text changes, and no more often.
+6.7 IF `connect()` rejects, throws, or never resolves, THEN THE presenter view SHALL keep working with the keyboard and mouse, SHALL NOT show an error dialog, and SHALL write at most one warning line prefixed `[planchette]`.
+6.8 WHEN the pad reports `reconnecting` or `closed`, THE chrome SHALL show the matching sentence from `design.md`, and holds started by the pad SHALL be released.
+6.9 WHILE no pad is connected, THE chrome SHALL offer a "Summon a phone" control that calls `connect()` again.
+6.10 WHEN `Esc` is pressed while the pairing layer is showing, THE app SHALL hide the pairing layer so the slide can be presented with the keyboard and mouse.
+6.11 THE app SHALL import the kit only from `planchette`.
+
+## Requirement 7: Re-centre and the first-time hint
+
+**User story:** As a presenter, I want to tell the pointer where straight ahead is, so that the dot lands where I aim.
+
+7.1 WHEN `R` is pressed, the `recenter` zone is tapped or the Re-centre control is used, THE app SHALL call `pad.recenter()` if a pad is connected and SHALL move the laser to the centre of the stage.
+7.2 WHEN the presenter view opens and no re-centre has ever been done in this browser, THE view SHALL show a small hint, "Aim at the centre and tap re-centre.", with a target mark at the centre of the stage.
+7.3 WHEN a re-centre happens or the hint is dismissed, THE hint SHALL go away and SHALL NOT be shown again in this browser.
+7.4 IF browser storage is unavailable, THEN THE hint SHALL still work for the session and SHALL NOT throw.
+
+## Requirement 8: Keyboard and mouse always work
+
+**User story:** As a judge at a desk with no phone, I want every feature from the keyboard and mouse, so that I can try Clicker anyway.
+
+8.1 THE keys SHALL be: `ArrowRight`, `ArrowDown`, `PageDown`, `Space`, `Enter` next; `ArrowLeft`, `ArrowUp`, `PageUp`, `Backspace` previous; `Home` first; `End` last; `F` fullscreen; `R` re-centre; `S` spotlight; `C` clear ink; `N` notes panel; `T` start or pause the timer; `[` and `]` spotlight size; `Esc` close the notes panel or the pairing layer.
+8.2 THE key mapping SHALL be a pure function. Keys pressed with `Ctrl`, `Alt` or `Meta`, and keys typed into a text field, SHALL map to nothing (except `Esc`).
+8.3 THE mouse SHALL move the laser and, while its primary button is held on the stage, draw ink.
+8.4 Every control in the chrome and on the start screen SHALL be reachable with `Tab`, SHALL have a text label or `aria-label`, and SHALL show a focus ring in `--spectral`.
+8.5 WHEN `F` is pressed or the Full screen control is used, THE stage SHALL enter or leave fullscreen. WHERE the browser has no fullscreen for elements, THE control SHALL be hidden and `F` SHALL do nothing.
+
+## Requirement 9: Notes and timer on the screen side
+
+**User story:** As a presenter, I want to paste my notes per slide and see how long I have talked.
+
+9.1 WHEN `N` is pressed or the Notes control is used, THE view SHALL open a panel with a text area for the current slide's note.
+9.2 WHEN the note text changes, THE app SHALL store it through the notes store, persist it with the deck's hash, and send it to the pad.
+9.3 WHEN a deck opens, THE app SHALL load the notes saved for that deck's hash.
+9.4 THE timer SHALL start when the presenter view opens, SHALL be shown in the chrome as `mm:ss` in `--font-mono`, and SHALL pause and resume with `T` or its control.
+
+## Requirement 10: Chrome that gets out of the way
+
+**User story:** As a presenter, I want the controls to disappear while I talk, so that nothing sits over my slides.
+
+10.1 THE chrome SHALL show for 4 seconds after the presenter view opens and after any key or control action, WHILE the pointer is in the bottom 14% of the stage, WHILE keyboard focus is inside it, and WHILE the notes panel is open; otherwise it SHALL be hidden.
+10.2 THE decision of 10.1 SHALL be a pure function of those inputs.
+10.3 THE chrome SHALL show the slide number as `n / count`, the timer, the phone status, and the controls of Requirements 4, 5, 7, 8 and 9.
+10.4 Text a presenter must read SHALL be at least 18 CSS pixels at 1280 × 720.
+10.5 WHERE the user prefers reduced motion, THE chrome, the hint and the panels SHALL appear and disappear with no transition.
+
+## Requirement 11: Look and voice
+
+11.1 Every colour and font SHALL come from `kit/styles/tokens.css` variables. Canvas code SHALL read them once through one module.
+11.2 All copy SHALL follow `design.md`: sentence case, no exclamation marks, no emoji, never blame the user, numbers and keys in mono.
+11.3 All art (the planchette mark, the laser, the target) SHALL be drawn in code.
+11.4 Animations SHALL change only `transform` and `opacity`.
+
+## Requirement 12: Structure
+
+12.1 The pure helpers (geometry, trail, spotlight, colour parsing, key and zone mapping, holds, chrome visibility, pad layout and display text, hint state) SHALL run in Node with no DOM and SHALL be covered by tests in `tests/unit/clicker-view*.test.ts` and `tests/property/clicker-view*.property.test.ts`.
+12.2 Every import from `apps/clicker/src/logic/` and `apps/clicker/src/pdf/` SHALL be in the single file `apps/clicker/src/view/adapter.ts`.
+12.3 WHILE issue #8 is not on `main`, THE adapter SHALL fall back to a clearly named stand-in inside `apps/clicker/src/view/stand-in/`, and THE stand-in SHALL be removed once the real modules are on `main`.
+12.4 THE code SHALL NOT use `any` in exported types, `@ts-ignore` or `console.log`.
+12.5 `apps/clicker/README.md` SHALL say what Clicker is, how to run it, its controls and how it uses the kit.
