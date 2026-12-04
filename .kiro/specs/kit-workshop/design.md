@@ -78,7 +78,7 @@ export function slugFor(label: string, taken: readonly string[], fallback: strin
 
 // codegen.ts
 export interface CodeOptions { kitImport?: string }  // default KIT_IMPORT
-export const KIT_IMPORT = 'planchette';
+export const KIT_IMPORT = 'hallowand';
 export function writeCode(design: Design, options?: CodeOptions): string;
 export function layoutLiteral(layout: PadLayout, indent?: string): string;     // a TS object literal
 export function readLayoutLiteral(code: string): string | null;               // for tests: the literal's text
@@ -176,5 +176,5 @@ Unit tests in `tests/unit/kit-workshop*.test.ts`, property tests in `tests/prope
 
 ## Assumptions
 
-- The `hallowand` import alias (#71) is not on `main` yet, so `KIT_IMPORT` is `'planchette'`. One constant changes it.
+- The `hallowand` import alias (#71) is on `main`, so `KIT_IMPORT` is `'hallowand'`. The older name `planchette` still resolves. One constant changes it.
 - `kit/src/pad/main.ts` runs on import, so `frame.ts` repeats its small loop (start, join, send, pointer, resize) instead of importing it. `frame.ts` reads motion from the page, never from sensors.
