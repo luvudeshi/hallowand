@@ -45,3 +45,12 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 31. The connect moment and the first-point pulse; tapered ink and an eased trail; press, hover and focus states on every button. _Requirements: 13.11, 13.12, 13.13_
 - [x] 31a. One laser source at a time (`pointAllowed` in `view/holds.ts`, with tests), and rings that can overlap. _Requirements: 13.11, 13.12_
 - [x] 32. Look at it at 1280 x 720 and 1920 x 1080 with the keyboard, the virtual phone and a second tab as the phone; fix what looks weak; list the hooks that changed. _Requirements: 13.14_
+
+## Look pass: cards and ghost phone off the slide (issue #75)
+
+- [ ] 33. Pure `cardToShow` in `view/coach.ts` (one card at a time, no re-centre hint for a virtual pad) and `putAwayLessons` for "Got it", with unit tests that fail without the change. _Requirements: 14.1, 14.3, 14.4_
+- [ ] 34. Cards in the bottom left above the bar, one row, shorter lesson copy. _Requirements: 14.2_
+- [ ] 35. A slide frame (`.ck-frame`) holding the slides, the overlay and the target; it ends left of the virtual phone while the phone shows; the stage size and mouse points come from the frame. _Requirements: 14.5_
+- [ ] 36. A soft moon with no hard edge. _Requirements: 14.6_
+- [ ] 37. Re-break the sample deck's second slide in `scripts/make-sample-deck.mjs` and commit the new `apps/clicker/public/sample-deck.pdf`. _Requirements: 14.7_
+- [ ] 38. Pictures at 1280 x 720: start screen, slides 1 to 6 with the virtual phone, slide 4 with it hidden; measure every card and panel against the drawn slide and its text. _Requirements: 14.2, 14.5_
