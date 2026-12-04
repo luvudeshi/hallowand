@@ -55,9 +55,9 @@ File triggers (`PostFileCreate`, `PostFileSave`) fire only for changes made by t
 export interface Rule {
   readonly id: string;              // e.g. 'aws-access-key-id'
   readonly description: string;
-  readonly pattern: RegExp;         // global flag set; one capture group not required
-  /** Optional extra test on the matched text. Returning false drops the match. */
-  readonly accept?: (match: string) => boolean;
+  readonly pattern: RegExp;         // global flag set. If it has a capture group, group 1 is the secret part
+  /** Optional extra test on the secret part. Returning false drops the match. */
+  readonly accept?: (secret: string) => boolean;
 }
 
 export interface Finding {

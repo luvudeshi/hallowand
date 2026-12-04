@@ -2,7 +2,7 @@
 
 Order matters: the scanner and its tests come first because three later tasks call it. After each task: tick it here, run `npm run typecheck` and `npm test`, then commit with a message ending `(#11)`.
 
-- [ ] 1. Scanner core: `.kiro/hooks/secret-scan.mjs` and `secret-scan.d.mts` with `RULES`, `ALLOW_MARKER`, `redact`, `scanText`, `formatFindings`. _Requirements 4.1, 4.6, 4.7, 4.9_
+- [x] 1. Scanner core: `.kiro/hooks/secret-scan.mjs` and `secret-scan.d.mts` with `RULES`, `ALLOW_MARKER`, `redact`, `scanText`, `formatFindings`. _Requirements 4.1, 4.6, 4.7, 4.9_
 - [ ] 2. Unit tests `tests/unit/secret-scan.test.ts` for task 1: one sample per rule built at run time, placeholders, allow marker, redaction, overlap between a specific rule and the generic rule. _Requirements 4.1, 4.6, 4.7_
 - [ ] 3. Property tests `tests/property/secret-scan.property.test.ts` for the text-level scanner:
   - [ ] 3.1 Property 1: seeded credentials are found. _Requirements 4.1_
