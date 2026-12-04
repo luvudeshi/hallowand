@@ -62,3 +62,26 @@
   - [x] 11.3 Replace `stand-in-race.ts` with the real race layer (issue #16): `createRace(seed, { lapLength: 550 })`, events from `RaceState.events`, `displaySpeed`, rival names, the results table. _Requirements: 12.4, 4.5_
   - [x] 11.4 Drawing smoke tests: the renderer draws every screen at three sizes and a whole race against a checking stand-in canvas. _Requirements: 1.1, 2.4, 8.5, 9.1, 10.1_
   - [ ] 11.5 Check by hand in the browser: three sizes, reduced motion, keyboard, ghost phone, real phone, sound, frame rate. Not done yet: nobody has seen this page in a browser. _Requirements: 8.6, 9.1, 10.1_
+
+## Round 2 (issue #47)
+
+- [x] 12. Pure logic for round 2
+  - [x] 12.1 `hud-hints.ts`: `newHints`, `stepHints`, `hintCopy`: which card shows, on the race clock. Property 22 (a card shows at most once in a race, never two at once, never longer than 4 s). _Requirements: 17.1, 17.2, 17.3, 17.4, 17.5, 17.6, 17.8_
+  - [x] 12.2 `hud-dial.ts`: `dialAngle`, `boostArcs`, `popScale`. Property 23 (dial angles stay inside the sweep and rise with speed; boost arcs are ordered, inside the sweep and fill with the charge). _Requirements: 16.1, 16.3, 16.4_
+  - [x] 12.3 `hud-strip.ts`: `stripMarks`. Property 24 (one mark per racer, all inside the strip, order along the lap kept, the player last). _Requirements: 16.5_
+  - [x] 12.4 `hud.ts`: the round 2 layout (dial, hint card, keep-clear boxes). Property 25 (at 1024 by 576, 1280 by 720, 1920 by 1080 and any size between: inside the screen, no overlap, centre block clear, hint card clear of the kart, text at or above the floor). _Requirements: 16.2, 16.6, 16.7, 17.7_
+  - [x] 12.5 `hud-loader.ts`: `loaderView` (pure) and `setLoaderProgress`, `finishLoader`. Property 26 (the ring is clamped and never runs backwards). _Requirements: 14.2, 14.3, 14.5_
+  - [x] 12.6 `screens.ts`: `resultLine` for first, podium, mid-pack and the back. Example tests for the copy rules. _Requirements: 19.2, 19.5_
+
+- [x] 13. Drawing and pages for round 2
+  - [x] 13.1 `draw-hud.ts`: place badge with pop, lap and time, candles, speed dial with the boost arc, racer strip, hint card. _Requirements: 16.1, 16.2, 16.3, 16.4, 16.5, 16.8, 16.9, 17.7_
+  - [x] 13.2 `draw-hud.ts`: the countdown with disc, ring, candles and "Go". _Requirements: 18.1, 18.2, 18.3_
+  - [x] 13.3 `index.html`, `last-ride.css`, `overlays.ts`: loader, title with one main button and the key strip, pause plaque with sound, results with the voice line. _Requirements: 14.1, 14.4, 15.1, 15.2, 15.3, 15.4, 15.5, 19.1, 19.2, 19.3, 19.4_
+  - [x] 13.4 Button states and panel transitions in `last-ride.css`. _Requirements: 20.1, 20.2, 20.3_
+  - [x] 13.5 The phone read-outs keep their ids and formats (example test stays green). _Requirements: 20.4_
+
+- [ ] 14. Round 2 checks
+  - [x] 14.1 `npx tsc --noEmit` and `npx vitest run tests/unit/last-ride tests/property/last-ride` pass. _Requirements: 12.3_
+  - [ ] 14.2 Looked at in a browser at 1280 by 720 and 1920 by 1080: title, countdown, race with a full boost, a hint card, pause, results. _Requirements: 15.3, 16.7_
+    - Seen so far: title, countdown and the drift hint card at 1280 by 720; race, pause, results and loader at both sizes. Results and loader were put up by hand, not by finishing a race.
+    - Still to see: a full boost with its glow, the boost, brake and pass cards, title and countdown at 1920 by 1080, a real finish, candles out.

@@ -23,6 +23,17 @@ export const COPY = {
   hintSteer: 'steer',
   hintShake: 'shake',
   hintAim: 'Mouse aims',
+
+  // Round 2 (requirement 11). Each step reads as one sentence: its name, then the rest.
+  steps: [
+    { name: 'Scan', does: "the code with your phone's camera." },
+    { name: 'Tilt', does: 'the phone in your hand.' },
+    { name: 'Done.', does: 'Nothing to install.' },
+  ],
+  stepsLabel: 'Three steps',
+  loading: 'Setting the table.',
+  qrFailed: ['No code to scan.', 'Type the room code.'],
+  droppedNext: 'Keep the phone page open.',
 } as const;
 
 /** The address a person can type, without the scheme: `host/kit/pad/`. */

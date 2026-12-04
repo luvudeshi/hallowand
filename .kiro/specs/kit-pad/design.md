@@ -372,3 +372,97 @@ Each is a fast-check test with `numRuns ≥ 200` in `tests/property/pad*.propert
 ## Copy that is not in the voice table
 
 The table has no line for these, so they were written in the same voice and need the owner's eye: the code screen ("Find your table.", "The five letters under the code", "Join the table"), the wait line ("Finding your table."), the `bye` line ("The table has gone quiet. Scan again to sit back down."), the retry button ("Call them again"), and the words `hold` and `tap` on zones.
+
+## Look and feel pass (issue #38)
+
+Implements requirements 13 to 16. No contract change and no wire change.
+
+### Design intent
+
+1. Reading this as: a game controller for a first-time player at a party, with a candle-lit séance language, leaning toward carved objects. The phone is a spirit-board tile in the hand, not a settings page.
+2. First reflex rejected: neon orange glow on black cards. Second reflex rejected: pumpkins and bats. What is left: dark slabs with engraved glyphs, one ember light that answers the thumb, bone paper for the notes.
+3. One hero per screen. Racing: the place, huge in Fraunces. Clicker: the cue card. Everything else is quiet rows with hairlines, no boxes.
+4. The accent is spent on what is live: the held pedal, the filling vial, the lit lanterns, the flame in the strip. Nothing else glows.
+5. Dials: variance 7, motion 5, density 4. Motion answers the hand (press, tilt, shake). Nothing loops except flames and a full vial.
+
+### reducer.ts (change)
+
+```ts
+export type PadEvent =
+  | { type: 'start'; room: string | null; canVibrate: boolean; viewport: Size; insets: Insets; needsTap?: boolean }
+  | /* … unchanged … */;
+```
+
+`start` with `needsTap: false` sets `tapped: true` and `motion: 'granted'` and adds a `wake-lock` effect. Everything after that is the old path: `hello` goes out when the link opens, sensors switch on when the layout asks. `main.ts` passes `needsTap: needsPermission()`.
+
+### dress.ts (new, pure)
+
+```ts
+export type Glyph = 'flame' | 'tomb' | 'next' | 'back' | 'eye' | 'quill' | 'planchette';
+export type ZoneShape = 'slab' | 'seal' | 'charm';
+export type ZoneWeight = 'lead' | 'plain' | 'quiet';
+export interface ZoneDress { glyph: Glyph | null; shape: ZoneShape; weight: ZoneWeight }
+export function zoneDress(zone: Pick<ZoneSpec, 'id' | 'label'>): ZoneDress;
+
+export type ReadoutRole = 'hero' | 'row' | 'line' | 'meter' | 'image' | 'notes';
+export function readoutRoles(display: readonly DisplaySpec[]): ReadoutRole[];
+export function splitHero(text: string): { head: string; tail: string };
+export function pipsOf(text: string): { lit: number; total: number } | null;
+/** SVG path data for each glyph, on a 48 × 48 grid. */
+export const GLYPH_PATHS: Readonly<Record<Glyph, readonly string[]>>;
+```
+
+### feel.ts (new, pure)
+
+```ts
+export interface FeelState { /* smoothed steer and aim, the aim's resting yaw and pitch, the shake state */ }
+export interface Feel {
+  /** -1..1, + = right side lower. */
+  steer: number;
+  /** -1..1 each, + = right and + = down. */
+  aimX: number;
+  aimY: number;
+  /** Counts shakes. The view jolts when it rises. */
+  jolts: number;
+}
+export function freshFeel(): FeelState;
+export function feelStep(state: FeelState, frame: MotionFrame, layout: Pick<PadLayout, 'orientation'>, side: Side): [FeelState, Feel];
+/** For ?demo= on a desktop: a mouse position (0..1 each) as a gentle feel. */
+export function feelFromPointer(x: number, y: number, jolts: number): Feel;
+```
+
+Steer uses the kit's `tiltAngles` and `rightAxis`, shake uses `shakeStep`, all through `kit-adapter.ts`. The aim is the change of yaw and pitch from a resting value that follows the phone slowly, so the wisp drifts and settles. It is a sign that the page feels the hand, not the pointer's place on the screen.
+
+### view.ts and main.ts (change)
+
+- `PadView` gains `feel(feel: Feel)`. It sets `--feel-x`, `--aim-x`, `--aim-y` on the stage and toggles `is-jolt` for 320 ms. `main.ts` keeps the latest `Feel` and hands it over in the same animation frame as `render`.
+- Zones get a face (glyph and plaque) and `data-glyph`, `data-shape`, `data-weight`. Hooks kept: `.pad-zone`, `data-zone`, `data-mode`, `role="button"`, `aria-label`, `aria-pressed`, `.is-down`, `--tx`, `--ty`, `--zw`, `.pad-zone__label`, `.pad-zone__name`, `.pad-zone__mode`.
+- The panel is: top row (read-out rows with the hero, vials, framed images), calm lines, the cue card, the horizon. Hooks kept: `.pad-readout`, `data-kind`, `data-display`, `.pad-readout__label`, `.pad-readout__value`, `.pad-meter` with `role="meter"`, `.pad-meter__fill` with `--fill`, `data-full`, `.pad-notes`.
+- The meter now fills upward (`scaleY`), because it is a vial.
+
+### Correctness properties (added)
+
+**Property 16: Feel stays in bounds.** For any sequence of frames (any numbers, including NaN and infinities), any orientation and side: `feelStep` does not throw, `steer`, `aimX` and `aimY` are finite and within -1..1, and `jolts` never falls. *Validates: 14.4.*
+
+**Property 17: Dress is total and keeps the label.** For any id and label, `zoneDress` returns one of the listed glyphs or null, with a seal only for `eye` and `quill` and a charm only for `planchette`; and it gives the same answer whatever the case, spaces or hyphens. *Validates: 15.1.*
+
+**Property 18: Hero and lanterns.** For any display list, `readoutRoles` has one role per read-out, at most one hero, and the hero is the first read-out and is never `notes` or `image`. For any text, `splitHero` gives back parts that join to the trimmed text; `pipsOf` is null or has `2 ≤ total ≤ 6` and `0 ≤ lit ≤ total`. *Validates: 16.1, 16.2.*
+
+**Property 19: No tap, same hello.** For any event sequence that begins with a `start` that says no tap is needed, no step shows the tap screen, and the first message on each open channel is still one `hello`. *Validates: 13.1, 13.4.*
+
+## Round 2 (issue #38)
+
+- `dress.ts` gains `waitStep(link, attempts): 'knock' | 'again' | 'heard'` (pure). `copy.ts` gains one line per step, written in the voice of the table: "Knocking.", "Knocking again.", "The table hears you."
+- `view.ts`: the wait card's altar holds `.pad-ring` (an SVG circle, `data-step` 1 or 2) around the mark, and a `.pad-card__step` line that `render` updates. When the pad is built for the first time and the link is live, the stage gets `.pad-arrive` ("It moves." on a plaque, `aria-hidden`, the strip already says it for screen readers); a timer removes it after 1600 ms.
+- `.pad-meter` gains `.pad-meter__lick`: a full-height wrapper moved by `translateY(calc((1 - var(--fill, 0)) * 100%))` with a small flame at its top edge.
+- `pad.css`: the ring turns, the cards rise in, the plaque swells and leaves, the flame flickers. All inside the motion block.
+
+**Property 20: Wait step is total.** For any link state and any attempt count (any number), `waitStep` returns one of the three steps; `heard` only when the link is open; `again` only when the link is not open and attempts is 1 or more. *Validates: 17.2.*
+
+### As built (round 2)
+
+- `--fill` is now set on the glass (`.pad-meter`), not on `.pad-meter__fill`, so the fill and the flame on its surface read the same value. `.pad-meter__fill` still takes it through `var(--fill, 0)`.
+- Zones also get `--zh` (the inner height). Glyphs, seals and the charm are sized from the smaller of the width and the height, so a 146 x 138 zone keeps its glyph and its label apart. The label may use the full width of the zone.
+- The faint planchette behind the dashboard leans with `--feel-x` too (up to 16 degrees), so the whole dashboard answers a tilt, not only the small one on the horizon.
+- Sensors stay driven by the reducer: they switch on when the welcomed layout asks for a gesture, as before. "On by default" means no tap stands in the way of that on phones that need no permission.
+- In this desktop browser no motion arrives, so the pad shows the "keeps its secrets" line. That is the honest state. In `?demo=` only, the mouse leans the horizon so the page can be looked at.

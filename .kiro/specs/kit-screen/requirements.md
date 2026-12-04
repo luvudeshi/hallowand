@@ -139,3 +139,26 @@ Glossary
 10.3 Tests SHALL run in Node with no DOM and no network, and SHALL fake every timer.
 10.4 Every property in `design.md` SHALL have a fast-check test with 200 runs or more that names the property and the requirement.
 10.5 All user-facing text SHALL live in `kit/src/screen/copy.ts` and SHALL match the Voice table in `design.md` where the table has a line for that moment.
+
+## Requirement 11: Round 2, look and feel (issue #45)
+
+**User story:** As a first-time person at the screen, I want to see at a glance what to do, and to see clearly the moment my phone joins.
+
+The owner asked on 4 December for a much stronger look on every screen. The tone in `design.md` and the public API do not change.
+
+11.1 THE pairing overlay SHALL list three steps, "Scan", "Tilt" and "Done", each with one short line. The step the person is on SHALL be marked by its shape and weight, not by colour alone.
+11.2 WHILE the QR code is not drawn yet, THE window of the frame SHALL show a loader: the planchette mark, a ring and the line "Setting the table." WHERE motion is allowed the ring SHALL turn, and the loader SHALL wait 300 ms before it shows, so a fast load does not flash.
+11.3 IF the QR code cannot be drawn, THEN THE window SHALL say so and point to the room code.
+11.4 WHEN the phone connects, THE window SHALL show "It moves." on `--spectral` within 200 ms. WHERE motion is allowed the planchette SHALL turn once and one ring SHALL leave the window. Step 1 SHALL show as done and step 2 as the next thing to do.
+11.5 THE overlay SHALL leave in 400 ms, using transform and opacity only.
+11.6 WHILE the user prefers reduced motion, every change of state SHALL be instant and complete. Nothing SHALL drift, turn or fade.
+11.7 THE overlay SHALL have depth: a warm light behind the planchette, slow fog, grain and a vignette. The QR code SHALL stay dark on light at its round 1 size (3.5 holds).
+11.8 THE reconnecting notice SHALL be a solid plaque with text of 18 px or more at 8:1 contrast or better, SHALL carry the loader mark, and SHALL say what to do: "Keep the phone page open."
+11.9 THE gave-up state SHALL show the frame with a dark window, the line from the Voice table, and the ways on as buttons with one main button.
+11.10 THE ghost phone SHALL look like a small phone: a bezel, a speaker slit and a soft glow from its screen. Its size SHALL stay 208 by 368 px (368 by 208 px in landscape).
+11.11 THE ghost phone SHALL teach its keys on its own screen: the steer keys, the shake key and the mouse, each only when the layout names that gesture. A steer key SHALL light while it is held.
+11.12 A zone that is pressed SHALL answer at once with the accent fill, a ring and a glow, and its key cap SHALL sink.
+11.13 THE card under the ghost phone SHALL show each key hint until that control is first used, then drop it. WHEN no hint is left the card SHALL go.
+11.14 Every button SHALL have a hover state, a pressed state (scale 0.97 in 80 ms where motion is allowed) and the 3 px focus ring.
+11.15 Every class name, every `data-pl-*` attribute and the `--pl-ghost-*` custom properties of round 1 SHALL stay as they are. A test SHALL check this from the source files.
+11.16 `kit.css` SHALL hold no colour of its own, SHALL animate only transform and opacity, and SHALL put every animation and transition inside `@media (prefers-reduced-motion: no-preference)`. A test SHALL check this from the file.

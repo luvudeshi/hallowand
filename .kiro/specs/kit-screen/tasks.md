@@ -55,3 +55,13 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 - [x] 16. `connect()` again on a mount whose pad gave up closes that pad first (`retireGaveUp`). Tests in `tests/unit/screen-connect.test.ts`, with a second `connect()` after `close()`. _Requirements: 4.12, 7.8_
 - [x] 17. Ghost phone: position from `--pl-ghost-right`, `--pl-ghost-bottom`, `--pl-ghost-left`, `--pl-ghost-top`; the hide control leaves a "Show the ghost phone" tab; zone labels 12 px or more, wrapping at a space or a hyphen (`longestPiece`, tested in `tests/unit/screen-virtual.test.ts`). _Requirements: 9.12, 9.13, 9.14_
 - [x] 18. Overlay: no arrival animation, so the room code and the words are in the first paint; the QR module is fetched when the overlay is built. No automated test (DOM). _Requirements: 3.10_
+
+## Round 2: look and feel (issue #45)
+
+- [x] 19. Add `tests/unit/screen-css.test.ts`: `kit.css` uses only tokens, moves only transform and opacity, keeps motion inside the no-preference query, meets 8:1 on the notice plaque, and every round 1 class, `data-pl-*` attribute and `--pl-ghost-*` property is still there. _Requirements: 11.8, 11.15, 11.16_
+- [x] 20. Copy for the steps, the loader, the QR failure and the reconnecting notice in `copy.ts`. Pure helpers `stepStates` (which step is done, current or waiting for each overlay state) and `hintsLeft` (which key hints are still unused), with unit tests. _Requirements: 11.1, 11.4, 11.13_
+- [x] 21. Overlay: three steps, depth (light, fog, grain, vignette), loader in the window, QR failure line. _Requirements: 11.1, 11.2, 11.3, 11.7_
+- [x] 22. Overlay: the connect moment inside 200 ms, the leave, the gave-up picture, button states, reduced motion instant. _Requirements: 11.4, 11.5, 11.6, 11.9, 11.14_
+- [x] 23. Reconnecting notice as a solid plaque with the mark and the next step. _Requirements: 11.8_
+- [x] 24. Ghost phone: bezel, speaker slit, screen glow, keys taught on the screen, pressed state, teach card that drops used hints. _Requirements: 11.10 to 11.13_
+- [x] 25. Look at every state at 1280x720 in both apps, fix what is weak, save pictures. _Requirements: 3.6, 11.1 to 11.14_

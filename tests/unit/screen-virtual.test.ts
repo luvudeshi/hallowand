@@ -14,10 +14,12 @@ import {
   ghostHints,
   ghostSent,
   ghostStep,
+  hintsLeft,
   keyForZone,
   longestPiece,
   neutralGhostFrame,
   zoneForKey,
+  type GhostControl,
   type GhostInput,
   type GhostState,
 } from '../../kit/src/screen/virtual-model';
@@ -149,9 +151,19 @@ describe('ghost phone model: shake and keys', () => {
   });
 
   it('lists the keys each layout listens to', () => {
-    expect(ghostHints(RIDE_LAYOUT)).toEqual([{ keys: ['←', '→'], does: 'steer' }]);
-    expect(ghostHints(CLICKER_LAYOUT)).toEqual([{ keys: [], does: 'Mouse aims' }]);
-    expect(ghostHints({ ...RIDE_LAYOUT, gestures: ['shake'] })).toEqual([{ keys: ['Space'], does: 'shake' }]);
+    expect(ghostHints(RIDE_LAYOUT)).toEqual([{ id: 'steer', keys: ['←', '→'], does: 'steer' }]);
+    expect(ghostHints(CLICKER_LAYOUT)).toEqual([{ id: 'aim', keys: [], does: 'Mouse aims' }]);
+    expect(ghostHints({ ...RIDE_LAYOUT, gestures: ['shake'] })).toEqual([{ id: 'shake', keys: ['Space'], does: 'shake' }]);
+  });
+
+  it('drops a hint from the card once its control has been used (kit-screen 11.13)', () => {
+    const all = ghostHints({ ...RIDE_LAYOUT, gestures: ['tilt', 'point', 'shake'] });
+    expect(all.map((hint) => hint.id)).toEqual(['steer', 'aim', 'shake']);
+    expect(hintsLeft(all, new Set())).toEqual(all);
+    expect(hintsLeft(all, new Set<GhostControl>(['steer'])).map((hint) => hint.id)).toEqual(['aim', 'shake']);
+    expect(hintsLeft(all, new Set<GhostControl>(['shake', 'steer', 'aim']))).toEqual([]);
+    // Using a control the layout does not have changes nothing.
+    expect(hintsLeft(ghostHints(RIDE_LAYOUT), new Set<GhostControl>(['aim']))).toEqual(ghostHints(RIDE_LAYOUT));
   });
 
   it('measures a zone label by its longest piece: it may wrap at a space and after a hyphen', () => {

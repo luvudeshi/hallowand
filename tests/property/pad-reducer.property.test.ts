@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { zoneKit as kit } from '../../kit/src/pad/kit-adapter';
-import { initialModel, reduce, safePattern, type PadEffect, type PadEvent, type PadModel } from '../../kit/src/pad/reducer';
+import { initialModel, reduce, safePattern, screenOf, type PadEffect, type PadEvent, type PadModel } from '../../kit/src/pad/reducer';
 import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from '../../kit/src/pad/sample-layouts';
 import { PROTOCOL_VERSION, decode, encode, type Message } from '../../kit/src/protocol';
 import type { DisplaySpec, MotionFrame, PadLayout, ZoneSpec } from '../../kit/src/types';
@@ -123,6 +123,16 @@ const startAt = (viewport: { w: number; h: number }): PadEvent => ({
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
 });
 
+/** A phone that needs no permission tap (kit-pad 13.1). */
+const startFree = (viewport: { w: number; h: number }, room: string | null = 'ABCDE'): PadEvent => ({
+  type: 'start',
+  room,
+  canVibrate: true,
+  viewport,
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+  needsTap: false,
+});
+
 /** Already playing: paired, tapped, welcomed. */
 const playingPrefix = (layout: PadLayout, viewport: { w: number; h: number }): PadEvent[] => [
   startAt(viewport),
@@ -139,6 +149,15 @@ const prefixArb: fc.Arbitrary<PadEvent[]> = fc.oneof(
   one(phoneArb.map((v): PadEvent[] => [startAt(v), { type: 'joined' }, { type: 'tap' }])),
   one(phoneArb.map((v): PadEvent[] => [startAt(v), { type: 'tap' }, { type: 'permission', result: 'denied' }])),
   one(fc.tuple(layoutArb, phoneArb).map(([layout, viewport]) => playingPrefix(layout, viewport)), 5),
+  one(phoneArb.map((v): PadEvent[] => [startFree(v), { type: 'joined' }])),
+  one(
+    fc.tuple(layoutArb, phoneArb).map(([layout, viewport]): PadEvent[] => [
+      startFree(viewport),
+      { type: 'joined' },
+      { type: 'message', msg: { k: 'welcome', v: PROTOCOL_VERSION, app: 'App', layout } },
+    ]),
+    2,
+  ),
 );
 
 const sequenceArb: fc.Arbitrary<PadEvent[]> = fc
@@ -229,6 +248,38 @@ describe('pad reducer properties', () => {
             }
             channel?.push(...kinds);
           }
+          if (channel !== null && channel.length > 0) {
+            expect(channel[0]).toBe('hello');
+            expect(channel.filter((k) => k === 'hello')).toHaveLength(1);
+          }
+          if (step.after.link !== 'open') channel = null;
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 19 (kit-pad 13.1, 13.4): no tap, same hello.
+  it('Property 19: after a start that needs no tap, no step shows the tap screen and each channel still opens with one hello', () => {
+    fc.assert(
+      fc.property(phoneArb, fc.boolean(), fc.array(eventArb, { maxLength: 40 }), (viewport, withRoom, rest) => {
+        let channel: string[] | null = null;
+        for (const step of play([startFree(viewport, withRoom ? 'ABCDE' : null), ...rest])) {
+          expect(screenOf(step.after)).not.toBe('tap');
+          expect(step.after.tapped).toBe(true);
+          if (step.after.link === 'open' && step.before.link !== 'open') {
+            channel = [];
+            // The hello goes out in the same step the link opens: nothing waits for a tap.
+            expect(sendsOf(step).map((send) => send.msg.k)).toEqual(['hello']);
+            const hello = sendsOf(step)[0]?.msg;
+            expect(hello).toEqual({
+              k: 'hello',
+              v: PROTOCOL_VERSION,
+              caps: { vibrate: step.after.canVibrate, motion: step.after.motion === 'granted' },
+            });
+          }
+          const kinds = sendsOf(step).map((send) => send.msg.k);
+          channel?.push(...kinds);
           if (channel !== null && channel.length > 0) {
             expect(channel[0]).toBe('hello');
             expect(channel.filter((k) => k === 'hello')).toHaveLength(1);
