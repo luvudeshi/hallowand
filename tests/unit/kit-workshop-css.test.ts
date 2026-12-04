@@ -162,6 +162,35 @@ describe('workshop.css: every focus ring shows whole', () => {
   });
 });
 
+// The Design column's rows put a name left of its control. Spec: .kiro/specs/kit-workshop/
+// (requirement 17.1).
+describe('workshop.css: the widest switch fits beside its name', () => {
+  const decl = (selector: string, prop: string): string | undefined => rules.find((r) => r.selector === selector && r.inside.length === 0)?.decls.find(([p]) => p === prop)?.[1];
+  const px = (value: string | undefined): number => Number.parseFloat(value ?? 'NaN');
+  // The Accent switch (Ember, Spectral) without its options' side padding and the space after
+  // each dot: two dots, two words, the box's border and the line between the options. Measured
+  // in Chrome with the page's own fonts (203 px with 10 px padding and a 7 px space).
+  const ACCENT_INK = 203 - 4 * 10 - 2 * 7;
+
+  it('the Design column leaves the Accent switch its whole width (17.1)', () => {
+    const column = px(decl('.ws', '--ws-design-w'));
+    // padding: top, sides, bottom.
+    const side = px(decl('.ws-col--design', 'padding')?.split(' ')[1]);
+    const border = px(decl('.ws-col--design, .ws-col--gets', 'border'));
+    const row = decl('.ws-group--basics .ws-field, .ws-pair__part', 'grid-template-columns') ?? '';
+    const name = px(row);
+    const gap = px(decl('.ws-group--basics .ws-field, .ws-pair__part', 'gap'));
+    expect(row).toBe(`${name}px minmax(0, 1fr)`);
+    for (const n of [column, side, border, name, gap]) expect(Number.isFinite(n)).toBe(true);
+    const optionSide = px(decl('.ws-seg__opt', 'padding')?.split(' ')[1]);
+    const afterDot = px(decl('.ws-seg__opt', 'gap'));
+    for (const n of [optionSide, afterDot]) expect(Number.isFinite(n)).toBe(true);
+    const room = column - 2 * border - 2 * side - name - gap;
+    const widestSwitch = ACCENT_INK + 4 * optionSide + 2 * afterDot;
+    expect(room).toBeGreaterThanOrEqual(widestSwitch);
+  });
+});
+
 // The controls under the preview phone. Spec: .kiro/specs/kit-workshop/ (requirement 13.1, 13.2).
 describe('workshop.css: the controls row with three motions', () => {
   const decl = (selector: string, prop: string): string | undefined => rules.find((r) => r.selector === selector && r.inside.length === 0)?.decls.find(([p]) => p === prop)?.[1];

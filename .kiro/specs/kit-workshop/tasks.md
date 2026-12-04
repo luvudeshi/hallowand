@@ -75,3 +75,8 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 - [x] 38. In `workshop.css`, draw the tab's focus ring inside the tab and give the Design column, the panels and the page `scroll-padding`, with unit tests. _Requirements: 16.1, 16.2_
 - [x] 39. Press Tab through the running Workshop in each state and size of 16.3, before and after, and count the cut rings. _Requirements: 16.3_
+
+## Issue #116: the Accent switch fits its row
+
+- [x] 40. In `workshop.css`, give the Design column 14 px side padding and the options of a two-way switch 8 px side padding with 5 px after the dot. A style test that adds up the room and the switch from the rules. _Requirements: 17.1, 17.3_
+- [x] 41. Measure every control in the Design column against the column's padding at the sizes of 17.2, before and after, and rerun the controls row and focus ring checks. _Requirements: 17.2, 17.3_

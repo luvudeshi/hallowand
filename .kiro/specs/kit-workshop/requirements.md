@@ -177,3 +177,11 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 1. THE focus ring of the two tabs SHALL show whole. The column they sit in SHALL NOT cut it.
 2. WHEN the Tab key scrolls the Design column, a panel or (in a narrow window) the page to a control, THE whole focus ring of that control SHALL be inside the scrolling area. A control taller than the window is left out.
 3. This SHALL hold on Racing wheel and Slide remote, with a button's editor open, a read-out's editor open, the code tab open and the real phone card open, at 1280 x 720, 1440 x 900, 1920 x 1080, 1024 x 768 and 390 x 844.
+
+## Requirement 17: Every control stays inside the Design column (issue #116)
+
+**User story:** As someone designing a controller, I want every control in the Design column to keep the same space from the column's edge, so that the tool looks finished.
+
+1. THE widest two-way switch beside a name (Accent: Ember, Spectral) SHALL fit the room its row gives it: the column's width, less its border, its side padding, the name and the space after the name.
+2. In the running Workshop, no control in the Design column SHALL end past the column's side padding. This SHALL hold on Racing wheel, Slide remote and Blank at 1280 x 720, 1366 x 768, 1440 x 900, 1920 x 1080, 1024 x 768 and 390 x 844.
+3. THE fix SHALL NOT change the width of the Design column, so the phone column keeps its size.
