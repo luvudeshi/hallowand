@@ -28,10 +28,8 @@ apps/clicker/
         ├── presence.ts         pure  when the chrome shows
         ├── hint.ts             pure  first-time hint flag (storage injected)
         ├── color.ts            pure  hex → rgba strings for canvas
+        ├── forget.ts           pure  "Forget my notes" (storage injected)
         ├── adapter.ts          the only file that touches ../logic and ../pdf
-        ├── stand-in/           used only while issue #8 is not on main
-        │   ├── stand-in-logic.ts
-        │   └── stand-in-deck.ts
         ├── tokens.ts           reads tokens.css variables once (getComputedStyle)
         ├── dom.ts              tiny element helper
         ├── start-screen.ts     DOM
@@ -210,69 +208,40 @@ export function markHintDone(storage: HintStorage | null): boolean;       // fal
 
 export interface Rgb { readonly r: number; readonly g: number; readonly b: number }
 export function parseHex(text: string): Rgb | null;                      // "#rgb" or "#rrggbb"
-export function rgba(colour: Rgb, alpha: number): string;                // "rgba(125, 255, 200, 0.5)"
+export function toRgba(colour: Rgb, alpha: number): string;              // "rgba(125, 255, 200, 0.5)"
+
+export interface KeyedStorage { readonly length: number; key(index: number): string | null; removeItem(key: string): void }
+export interface ForgetResult { readonly removed: number; readonly ok: boolean }
+export function forgetNotes(storage: KeyedStorage | null, prefix: string): ForgetResult;   // never throws; '' removes nothing
 ```
 
 ### `view/adapter.ts` (the only touch point with issue #8)
 
 ```ts
-// Types mirrored from .kiro/specs/clicker-logic/design.md
-export interface Deck { readonly pageCount: number; readonly index: number }
-export interface InkPoint { readonly x: number; readonly y: number }
-export interface Stroke { readonly points: readonly InkPoint[] }
-export interface InkState { readonly pageCount: number; readonly strokes: Readonly<Record<number, readonly Stroke[]>>; readonly open: number | null }
-export interface Timer { readonly running: boolean; readonly accumulatedMs: number; readonly startedAt: number | null }
-export interface Notes { readonly pageCount: number; readonly bySlide: Readonly<Record<number, string>> }
-export interface NotesStorage { getItem(key: string): string | null; setItem(key: string, value: string): void; removeItem(key: string): void }
-export interface RenderBox { width: number; height: number; pixelRatio?: number }
-export type DeckSource = File | Blob | ArrayBuffer | Uint8Array;
+export * as logic from '../logic';                         // deck, notes, notes storage, timer, clock, ink
+export type { Deck, InkPoint, InkState, Notes, NotesStorage, Stroke, Timer } from '../logic';
+export type LoadedDeck = LoadedPdf;                        // type-only import from '../pdf'
+export type DeckSource = PdfSource;
 
-export interface LoadedDeck {
-  readonly pageCount: number;
-  readonly hash: string;
-  renderPage(index: number, canvas: HTMLCanvasElement, box: RenderBox): Promise<void>;
-  renderThumbnail(index: number): Promise<string>;
-  destroy(): Promise<void>;
-}
-
-export interface LogicApi {
-  createDeck(pageCount: number): Deck;
-  next(deck: Deck): Deck;
-  prev(deck: Deck): Deck;
-  goTo(deck: Deck, n: number): Deck;
-  createNotes(pageCount: number): Notes;
-  setNote(notes: Notes, slide: number, text: string): Notes;
-  getNote(notes: Notes, slide: number): string;
-  loadNotes(storage: NotesStorage, hash: string, pageCount: number): Notes;
-  saveNotes(storage: NotesStorage, hash: string, notes: Notes): boolean;
-  createTimer(): Timer;
-  startTimer(timer: Timer, now: number): Timer;
-  pauseTimer(timer: Timer, now: number): Timer;
-  elapsedMs(timer: Timer, now: number): number;
-  formatClock(seconds: number): string;
-  createInk(pageCount: number): InkState;
-  beginStroke(ink: InkState, slide: number, x: number, y: number): InkState;
-  extendStroke(ink: InkState, slide: number, x: number, y: number): InkState;
-  endStroke(ink: InkState): InkState;
-  clearSlide(ink: InkState, slide: number): InkState;
-  strokesFor(ink: InkState, slide: number): readonly Stroke[];
-}
-
-export const logic: LogicApi;
-export const usingStandIn: { readonly logic: boolean; readonly pdf: boolean };
-export function openDeck(source: DeckSource): Promise<LoadedDeck>;
-export function openSampleDeck(): Promise<LoadedDeck>;
+export class DeckOpenError extends Error {}                // a message that is safe to show
+export const MESSAGE_NOT_A_PDF: string;
+export const MESSAGE_WOULD_NOT_OPEN: string;
+export const MESSAGE_NO_READER: string;                    // the lazy chunk did not load
+export function openDeck(source: DeckSource): Promise<LoadedDeck>;      // (await import('../pdf')).loadPdf
+export function openSampleDeck(): Promise<LoadedDeck>;                  // (await import('../pdf')).loadSampleDeck
 export function deckErrorMessage(error: unknown): string;
+export function looksLikePdf(file: { name: string; type: string }): boolean;
+export function phoneThumbnail(url: string): string;       // '' when longer than THUMBNAIL_MAX_CHARS
+export const NOTES_KEY_PREFIX: string;                     // notesKey('')
 ```
 
-How the adapter finds the real code while it lives on another branch:
+Issue #8 is on `main`, so the adapter uses plain imports and the compiler checks every call.
 
-- `import.meta.glob('../logic/index.ts', { eager: true })` and `import.meta.glob('../pdf/index.ts')` (lazy, so pdf.js is only downloaded when a deck is opened). Vite returns an empty object when the file does not exist, so this type-checks and builds on a branch that has no `logic/` or `pdf/` folder, and picks the real modules up with no edit the moment they are there.
-- The module found is checked at run time (every function in `LogicApi` must be a function; `loadPdf` must be a function) before it is used. If the check fails, or the file is absent, the adapter uses `stand-in/` and writes one `[planchette]` warning.
-- The sample deck is fetched from `new URL('../../public/sample-deck.pdf', import.meta.url)`, so Vite serves it in development and emits it in the build.
-- Task 17 replaces the lookup with plain `import` lines and deletes `stand-in/` once issue #8 is on `main`, so the compiler checks the calls.
-
-The stand-in is small and clearly named. `stand-in-logic.ts` implements `LogicApi` in the simplest way that meets the shapes above. `stand-in-deck.ts` is a `LoadedDeck` of six slides drawn in code (three light, three dark, so the laser's outline can be judged), used for "Try the sample deck" and returned with a notice for a dropped PDF, because reading PDFs is issue #8's job and is not copied here.
+- `../logic` is pure and small: it is imported directly and re-exported as `logic`.
+- The `../pdf` barrel pulls in pdf.js, so it is only reached through `await import('../pdf')`, when a deck is opened. Types come from it with `import type`, which leaves no code behind. A unit test reads `adapter.ts` and fails if a value import of the barrel appears.
+- `THUMBNAIL_MAX_CHARS` comes from `../pdf/thumbnail-ladder`, a pure file, so the import stays cheap.
+- The sample deck is opened with `loadSampleDeck()`. No path to the PDF is written here.
+- The stand-in that filled in while issue #8 was on another branch (`view/stand-in/`) has been deleted.
 
 ### `view/tokens.ts`
 
@@ -293,10 +262,11 @@ export interface SlideLayer {
   aspect(): number;                              // of the slide on screen
   destroy(): void;
 }
-export function createSlideLayer(deck: LoadedDeck, stage: () => Size & { pixelRatio: number }, reducedMotion: () => boolean): SlideLayer;
+export interface StageBox extends Size { readonly pixelRatio: number }
+export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reducedMotion: () => boolean): SlideLayer;
 ```
 
-Two stacked canvases. A request renders into the hidden canvas, then swaps the `is-shown` class; CSS fades opacity in 240 ms with `var(--ease)`. A request counter makes the last request win (2.6). `rerender` draws into the hidden canvas and swaps with no fade, so a resize never flashes an empty slide.
+Two stacked canvases. A request renders into the hidden canvas, then swaps the `is-shown` class; CSS fades opacity in 240 ms with `var(--ease)`. A request counter makes the last request win (2.6). `rerender` draws into the hidden canvas and swaps with no fade, so a resize never flashes an empty slide. The presenter passes `pixelRatio: min(devicePixelRatio, 2)` and redraws only when the stage's width, height or pixel ratio really changed.
 
 ### `view/overlay.ts`
 
@@ -325,7 +295,9 @@ One canvas over the whole stage, backing size = stage × device pixel ratio. Dra
 ### `view/phone.ts`
 
 ```ts
-export type PhoneStatus = 'none' | 'pairing' | 'connected' | 'reconnecting' | 'closed';
+// pairing: the kit's overlay is up. waiting: the presenter put it away; a phone can still join.
+// failed: connect() said no; summon() tries again.
+export type PhoneStatus = 'none' | 'pairing' | 'waiting' | 'failed' | 'connected' | 'reconnecting' | 'closed';
 export interface PhoneHandlers {
   onAction(action: Action): void;
   onPoint(point: UnitPoint | null): void;        // null when the phone points off screen
@@ -358,9 +330,9 @@ export function openStartScreen(options: StartScreenOptions): { close(): void };
 
 **Start screen** (checked at 1280 × 720, 1440 × 810, 1920 × 1080 and 390 × 844): a two-column grid that collapses to one column under 860 px. Left: the planchette mark (SVG drawn in code), the headline in `--font-display`, one paragraph, the key list in `--font-mono`. Right: the drop area on `--ink-2`, at least 320 px tall, with "Choose a PDF" (filled `--spectral`, `--ink` text), "Try the sample deck" (outlined), and the privacy line. Body text 18 px or more. No horizontal scroll at 320 px.
 
-**Presenter view**: the stage is `100dvh`. The chrome is one bar, 64 px tall, on `--ink` at 92% with a 1 px `--ink-3` top border; text 18 px, numbers in mono with tabular figures. Keep-clear rule: when hidden, the chrome covers nothing; when shown it covers at most the bottom 64 px. The hint card sits above the bar, at most 420 px wide; the target mark is 72 px at the stage centre. The notes panel is 380 px wide on the right edge (full width under 600 px).
+**Presenter view**: the stage is `100dvh`. The chrome is one bar, 64 px tall, on `--ink` at 92% with a 1 px `--ink-3` top border; text 18 px, numbers in mono with tabular figures. Keep-clear rule: when hidden, the chrome covers nothing; when shown it covers at most the bottom 64 px. The hint card sits above the bar, at most 420 px wide; the target mark is 72 px at the stage centre. The notes panel is 400 px wide on the right edge (full width on a narrower stage): the title with previous and next slide steps, the text area, one help line, a status line, then "Done" and "Forget my notes". "Forget my notes" swaps the two buttons for one question with "Forget them" and "Keep them"; focus lands on "Keep them".
 
-States drawn: start (idle, drag-over, opening, error), presenter (chrome shown, chrome hidden, spotlight, inking, notes open, hint, pairing layer, fullscreen), phone status (none, pairing, connected, reconnecting, closed), focus on every control.
+States drawn: start (idle, drag-over, opening, error), presenter (chrome shown, chrome hidden, spotlight, inking, notes open, hint, pairing layer, fullscreen), phone status (none, pairing, waiting, failed, connected, reconnecting, closed), notes (typing, not stored, forget asked, forgotten), focus on every control.
 
 ## Copy
 
@@ -374,10 +346,13 @@ States drawn: start (idle, drag-over, opening, error), presenter (chrome shown, 
 | Not a PDF | "That is not a PDF. Drop a .pdf file, or try the sample deck." |
 | Loader failed with its own message | the `PdfLoadError` message from `clicker-logic` |
 | Any other failure | "That file would not open. Try another PDF, or the sample deck." |
+| The PDF reader did not load | "The PDF reader did not load. Reload the page and try again." |
 | Hint | "Aim at the centre and tap re-centre." + small "(this tells the spirits which way is straight ahead)" + "No phone: press R." |
-| Phone status | none: "No phone" · pairing: "Scan to summon your phone." · connected: "It moves." · reconnecting: "The spirits wandered off. Hold on — calling them back." · closed: "No answer from the other side. Scan again, or use the virtual phone." (the last four are `design.md`'s own lines) |
-| Pairing layer | "Esc to present with the keyboard and mouse" |
-| Notes panel | "Notes for slide 3" · "Shown on your phone. Saved in this browser only." |
+| Phone status in the chrome | pairing: "Waiting for a phone" · connected: "Phone connected" · reconnecting: "Calling the phone back" · failed: "No phone found" · none, waiting, closed: nothing, only the "Summon a phone" control. The longer lines of `design.md` ("Scan to summon your phone.", "It moves.", "The spirits wandered off...", "No answer from the other side...") are the kit's to show in its overlay and toasts, so the chrome does not repeat them. |
+| Pairing layer | "Present with the keyboard and mouse" + key cap `Esc` |
+| Notes panel | "Notes for slide 3" · placeholder "Type or paste what you want to say on this slide." · "Shown on your phone. Saved in this browser only." |
+| Notes cannot be stored | "This browser will not store notes. They last until you close this deck." · "These notes could not be saved in this browser. They last until you close this deck." |
+| Forget my notes | "Forget my notes" · "Forget every note saved in this browser, for every deck?" · "Forget them" · "Keep them" · "Notes forgotten." · "The browser would not clear the notes. Remove the data for this site in the browser settings to be sure." |
 
 ## Correctness properties
 
@@ -395,27 +370,30 @@ Each is a fast-check test with `{ numRuns: 200 }` in `tests/property/clicker-vie
 - **Property 10: The slide label is always in range.** For any doubles `index` and `pageCount`, `slideLabel` matches `/^\d+ \/ \d+$/` with `1 <= n <= count`. For an integer index inside an integer count it is exactly `${index + 1} / ${count}`. *Validates: 6.5.*
 - **Property 11: Chrome visibility.** `chromeVisible` is true whenever focus is inside, a panel is open, the pointer is within `CHROME_EDGE` of the bottom, or less than `CHROME_AWAKE_MS` has passed since the last wake; it is false when none of those hold. *Validates: 10.1, 10.2.*
 - **Property 12: The hint goes away for good and never throws.** For any stored string `shouldShowHint` returns a boolean; after `markHintDone` on a working storage it returns false; with a storage that throws on every call both functions return without throwing. *Validates: 7.3, 7.4.*
-- **Property 13: Colour strings are well formed.** For any `r`, `g`, `b` in 0..255, `parseHex` of the six-digit hex gives the same numbers back, and for any double alpha `rgba` matches `/^rgba\(\d+, \d+, \d+, (0|1|0\.\d+)\)$/`. For any string `parseHex` does not throw. *Validates: 11.1.*
+- **Property 13: Colour strings are well formed.** For any `r`, `g`, `b` in 0..255, `parseHex` of the six-digit hex gives the same numbers back, and for any double alpha `toRgba` matches `/^rgba\(\d+, \d+, \d+, (0|1|0\.\d+)\)$/`. For any string `parseHex` does not throw. *Validates: 11.1.*
+- **Property 14: Forgetting removes the notes and nothing else.** For any non-empty prefix and any set of stored keys, after `forgetNotes` no key starts with the prefix, every other key and its value are unchanged and in the same order, `removed` is the number of keys that went, and a second call removes nothing. *Validates: 9.7, 9.8.*
 
 ## Error handling
 
 - Pure helpers never throw; bad numbers are clamped or ignored.
 - Opening a deck: a failure keeps the start screen, shows one sentence (`deckErrorMessage`), and re-enables the controls.
 - Rendering a slide: a failure keeps the last slide and writes one `[planchette]` warning (2.8).
-- `connect()`: any failure sets the status to `none`, removes the pairing layer and writes one `[planchette]` warning, once (6.7).
-- Storage: `localStorage` is reached through `try`; without it the hint shows each session and notes are kept in memory.
+- `connect()`: any failure sets the status to `failed` (the chrome says "No phone found" and keeps "Summon a phone"), removes the pairing layer and writes one `[planchette]` warning, once (6.7).
+- Storage: `localStorage` is reached through `try`; without it the hint shows each session and notes are kept in memory, and the notes panel says so (9.6). `saveNotes` returning false shows the same kind of line. `forgetNotes` never throws and reports a refusal (9.9).
+- A thumbnail that is too long for one message is not sent (6.5).
+- A file dropped on the presenter view is swallowed, so the browser does not open it in place of the app (1.10).
 - Fullscreen: `requestFullscreen` rejections are swallowed; the control hides where the API is missing.
 
-## Assumptions about code that has not landed
+## What this relies on in other issues
 
-About issue #8 (`origin/task/8-clicker-logic`, read on 4 December; spec, deck, notes, notes storage, timer, clock and ink were pushed, `logic/index.ts` and all of `pdf/` were not):
+Issue #8 (deck logic and PDF, on `main` since 895c819). Read from the code, not assumed:
 
-1. `apps/clicker/src/logic/index.ts` will re-export every function named in `LogicApi` with the signatures in that branch's `design.md`.
-2. `apps/clicker/src/pdf/index.ts` will export `loadPdf(source): Promise<LoadedPdf>` and `PdfLoadError`, and `renderPage` will set the canvas's backing size and CSS size to the fitted slide (their requirement 7.3), so the view can centre the canvas with CSS and read the aspect from it.
-3. The sample deck will be at `apps/clicker/public/sample-deck.pdf`.
-4. `extendStroke` on a slide with no open stroke begins one (their requirement 5.4), so the view only calls `extendStroke` and `endStroke`.
+1. `renderPage` sets the canvas's backing size and CSS size to the fitted slide, so the view centres the canvas with CSS and reads the aspect from it. It clears the canvas, which is why the new slide is drawn on the second canvas.
+2. `extendStroke` on a slide with no open stroke begins one, so the view only calls `extendStroke` and `endStroke`.
+3. `saveNotes` with no notes left removes the stored entry, and every key starts with `notesKey('')`; "Forget my notes" relies on that prefix.
+4. `renderThumbnail` rejects for an index outside the deck, so the view asks only when a next slide exists.
 
-About issue #4 (`connect()`, not pushed when this was written):
+Issue #4 (`connect()`), still assumed: its branch held only the spec when this was written, and `connect()` on `main` rejects.
 
 5. `connect()` draws its pairing overlay inside `mount` and removes it itself when a pad connects. The view gives it a dedicated, positioned element that covers the stage.
 6. Hiding that element (`hidden`) is enough to get the overlay out of the way when the presenter presses `Esc`; the pending promise is kept, so a phone that scans later still connects.
@@ -424,6 +402,6 @@ About issue #4 (`connect()`, not pushed when this was written):
 
 ## Testing strategy
 
-- Unit tests (`tests/unit/clicker-view.test.ts`): worked examples for every pure helper, the exact `CLICKER_LAYOUT` of issue #9, every key in Requirement 8.1, and a text scan of `apps/clicker/src/view/*.ts` and `clicker.css` that fails on a colour literal outside `tokens.ts`, on `console.log`, on `@ts-ignore`, and on an import of `../logic` or `../pdf` outside `adapter.ts`.
-- Property tests: Properties 1 to 13 above.
+- Unit tests (`tests/unit/clicker-view.test.ts`): worked examples for every pure helper, the exact `CLICKER_LAYOUT` of issue #9, every key in Requirement 8.1, and a text scan of `apps/clicker/src/view/*.ts` and `clicker.css` that fails on a colour literal outside `tokens.ts`, on `console.log`, on `@ts-ignore`, and on an import of `../logic` or `../pdf` outside `adapter.ts`. Also: `forgetNotes` against what `saveNotes` really wrote, the adapter's messages and thumbnail limit, and a scan that keeps the `pdf` barrel behind the lazy import.
+- Property tests: Properties 1 to 14 above.
 - Not unit-tested (DOM and canvas): `start-screen.ts`, `slides.ts`, `overlay.ts`, `presenter.ts`, `phone.ts`, `tokens.ts`. They are kept thin and are checked by hand in the browser, with pictures, before the pull request.

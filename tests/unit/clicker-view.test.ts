@@ -29,6 +29,18 @@ import { CLICKER_APP_NAME, CLICKER_LAYOUT, slideLabel, slidePatch } from '../../
 import { CHROME_AWAKE_MS, chromeVisible } from '../../apps/clicker/src/view/presence';
 import { HINT_KEY, markHintDone, shouldShowHint } from '../../apps/clicker/src/view/hint';
 import { parseHex, toRgba } from '../../apps/clicker/src/view/color';
+import { forgetNotes, type KeyedStorage } from '../../apps/clicker/src/view/forget';
+import {
+  MESSAGE_NO_READER,
+  MESSAGE_WOULD_NOT_OPEN,
+  NOTES_KEY_PREFIX,
+  DeckOpenError,
+  deckErrorMessage,
+  logic,
+  looksLikePdf,
+  phoneThumbnail,
+} from '../../apps/clicker/src/view/adapter';
+import { THUMBNAIL_MAX_CHARS } from '../../apps/clicker/src/pdf/thumbnail-ladder';
 
 describe('geometry', () => {
   it('clamps to 0..1 and treats NaN as 0', () => {
@@ -413,5 +425,117 @@ describe('view source rules', () => {
   it('has no console.log, no ts-ignore and no explicit any', () => {
     const ts = files.filter((f) => f.endsWith('.ts'));
     expect(offendingLines(ts, /console\.log|@ts-ignore|@ts-nocheck|:\s*any\b|<any>|\bas any\b/)).toEqual([]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Forget my notes (clicker-view 9.7 to 9.9)
+// ---------------------------------------------------------------------------
+
+function fakeStorage(entries: Record<string, string>): KeyedStorage & { readonly data: Map<string, string> } {
+  const data = new Map(Object.entries(entries));
+  return {
+    data,
+    get length() {
+      return data.size;
+    },
+    key: (index) => [...data.keys()][index] ?? null,
+    removeItem: (key) => {
+      data.delete(key);
+    },
+  };
+}
+
+describe('forgetNotes', () => {
+  it('removes every entry with the prefix and leaves the rest', () => {
+    const storage = fakeStorage({
+      'planchette.clicker.notes.a1': '{}',
+      'planchette.clicker.recentred': '1',
+      'planchette.clicker.notes.b2': '{}',
+      'someone.else': 'x',
+      'planchette.clicker.notes.c3': '{}',
+    });
+    expect(forgetNotes(storage, 'planchette.clicker.notes.')).toEqual({ removed: 3, ok: true });
+    expect([...storage.data.keys()]).toEqual(['planchette.clicker.recentred', 'someone.else']);
+  });
+
+  it('removes nothing for an empty prefix, so a mistake cannot wipe the store', () => {
+    const storage = fakeStorage({ a: '1', b: '2' });
+    expect(forgetNotes(storage, '')).toEqual({ removed: 0, ok: true });
+    expect(storage.data.size).toBe(2);
+  });
+
+  it('says so when there is no storage or the browser refuses', () => {
+    expect(forgetNotes(null, 'planchette.clicker.notes.')).toEqual({ removed: 0, ok: false });
+    const refusing: KeyedStorage = {
+      length: 1,
+      key: () => 'planchette.clicker.notes.a1',
+      removeItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    expect(forgetNotes(refusing, 'planchette.clicker.notes.')).toEqual({ removed: 0, ok: false });
+  });
+
+  it('clears what the deck logic saved', () => {
+    const data = new Map<string, string>();
+    const storage = {
+      get length() {
+        return data.size;
+      },
+      key: (index: number) => [...data.keys()][index] ?? null,
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        data.set(key, value);
+      },
+      removeItem: (key: string) => {
+        data.delete(key);
+      },
+    };
+    const notes = logic.setNote(logic.createNotes(3), 1, 'Say hello.');
+    expect(logic.saveNotes(storage, 'abc', notes)).toBe(true);
+    expect(logic.getNote(logic.loadNotes(storage, 'abc', 3), 1)).toBe('Say hello.');
+    expect(forgetNotes(storage, NOTES_KEY_PREFIX)).toEqual({ removed: 1, ok: true });
+    expect(logic.getNote(logic.loadNotes(storage, 'abc', 3), 1)).toBe('');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Adapter (clicker-view 1.5, 1.6, 6.5, 12.2)
+// ---------------------------------------------------------------------------
+
+describe('adapter', () => {
+  it('uses the key prefix of the deck logic', () => {
+    expect(NOTES_KEY_PREFIX).toBe('planchette.clicker.notes.');
+    expect(logic.notesKey('abc').startsWith(NOTES_KEY_PREFIX)).toBe(true);
+  });
+
+  it('keeps a thumbnail the phone can take and drops a longer one', () => {
+    const fits = 'x'.repeat(THUMBNAIL_MAX_CHARS);
+    expect(phoneThumbnail(fits)).toBe(fits);
+    expect(phoneThumbnail(`${fits}x`)).toBe('');
+    expect(phoneThumbnail('')).toBe('');
+  });
+
+  it("shows the loader's own sentence, and a general one for anything else", () => {
+    const fromLoader = new Error('This PDF is locked. Remove the password and drop it in again.');
+    fromLoader.name = 'PdfLoadError';
+    expect(deckErrorMessage(fromLoader)).toBe(fromLoader.message);
+    expect(deckErrorMessage(new DeckOpenError(MESSAGE_NO_READER))).toBe(MESSAGE_NO_READER);
+    expect(deckErrorMessage(new TypeError('x is undefined'))).toBe(MESSAGE_WOULD_NOT_OPEN);
+    expect(deckErrorMessage('nope')).toBe(MESSAGE_WOULD_NOT_OPEN);
+  });
+
+  it('recognises a PDF by its type or its name', () => {
+    expect(looksLikePdf({ name: 'talk', type: 'application/pdf' })).toBe(true);
+    expect(looksLikePdf({ name: 'Talk.PDF', type: '' })).toBe(true);
+    expect(looksLikePdf({ name: 'talk.pptx', type: 'application/vnd.ms-powerpoint' })).toBe(false);
+  });
+
+  it('keeps pdf.js behind a lazy import', () => {
+    const code = readFileSync(join(VIEW_DIR, 'adapter.ts'), 'utf8');
+    const eager = code.split('\n').filter((line) => /^(?:import|export)\s(?!type\b).*from\s+['"]\.\.\/pdf['"]/.test(line));
+    expect(eager).toEqual([]);
+    expect(code).toMatch(/await import\('\.\.\/pdf'\)/);
   });
 });

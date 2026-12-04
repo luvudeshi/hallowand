@@ -24,5 +24,9 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 14. Entry `apps/clicker/src/main.ts` and `apps/clicker/index.html`: boot the start screen, switch to the presenter and back. _Requirements: 1.2, 1.3, 2.9_
 - [ ] 15. `apps/clicker/README.md`: what it is, how to run it, controls, how it uses the kit. _Requirements: 12.5_
 - [ ] 16. Final check: `npx tsc --noEmit` and the narrow tests green; no `any` in exported types, no `@ts-ignore`, no `console.log`; every colour from tokens; only owned files changed. _Requirements: 11.1, 12.1 to 12.4_
-- [ ] 17. After issue #8 is on `main`: rebase, confirm the adapter picks up the real modules, replace the lookup with plain imports and delete `view/stand-in/`. _Requirements: 12.2, 12.3_
+- [x] 17. After issue #8 is on `main`: merge `main` (the branch is already pushed, so no rebase), replace the lookup in the adapter with plain imports, keep the `pdf` barrel behind a lazy `import()`, and delete `view/stand-in/`. _Requirements: 12.2, 12.3_
 - [ ] 18. After issue #4 is on `main`: check pairing, the virtual phone and the pairing layer by hand, and adjust `view/phone.ts` only if the overlay behaves differently from the assumptions in `design.md`. _Requirements: 6.1 to 6.10_
+- [x] 19. Notes before the talk: previous and next slide steps inside the notes panel that keep the text area focused, a status line for a browser that will not store or save notes, and focus back on the stage when the panel closes. _Requirements: 9.5, 9.6_
+- [x] 20. "Forget my notes": pure `forgetNotes` in `view/forget.ts` with unit tests, the control and its confirm step in the notes panel, the note on the pad cleared. _Requirements: 9.7, 9.8, 9.9_
+  - [x] 20.1 Property test: Property 14 (forgetting removes the notes and nothing else). _Requirements: 9.7, 9.8_
+- [x] 21. Read-through fixes: `failed` phone status with "No phone found", a thumbnail limit before `display`, device pixel ratio capped at 2, one redraw per real resize, focus on the stage after a click on the slide, a dropped file never leaves the page, room for `100:00` in the timer. _Requirements: 1.10, 2.2, 2.3, 6.5, 6.8, 8.3_

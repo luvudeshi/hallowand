@@ -34,6 +34,7 @@ import { slideLabel } from '../../apps/clicker/src/view/pad-layout';
 import { CHROME_AWAKE_MS, CHROME_EDGE, chromeVisible } from '../../apps/clicker/src/view/presence';
 import { HINT_KEY, markHintDone, shouldShowHint, type HintStorage } from '../../apps/clicker/src/view/hint';
 import { parseHex, toRgba } from '../../apps/clicker/src/view/color';
+import { forgetNotes, type KeyedStorage } from '../../apps/clicker/src/view/forget';
 
 const RUNS = { numRuns: 200 };
 const EPS = 1e-6;
@@ -477,6 +478,39 @@ describe('clicker-view chrome, hint and colour', () => {
           }
         }
         expect(toRgba({ r, g, b }, alpha)).toMatch(/^rgba\(\d+, \d+, \d+, (0|1|0\.\d+)\)$/);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 14 (clicker-view design.md), validates requirements 9.7 and 9.8.
+  it('Property 14: forgetting removes every key with the prefix and no other', () => {
+    const prefix = fc.string({ minLength: 1, maxLength: 6 });
+    const tail = fc.string({ maxLength: 8 });
+    fc.assert(
+      fc.property(prefix, fc.array(tail, { maxLength: 12 }), fc.array(fc.string({ maxLength: 12 }), { maxLength: 12 }), (pre, tails, others) => {
+        const data = new Map<string, string>();
+        for (const [i, other] of others.entries()) data.set(other, `other ${i}`);
+        for (const [i, t] of tails.entries()) data.set(pre + t, `note ${i}`);
+        const before = new Map(data);
+        const storage: KeyedStorage = {
+          get length() {
+            return data.size;
+          },
+          key: (index) => [...data.keys()][index] ?? null,
+          removeItem: (key) => {
+            data.delete(key);
+          },
+        };
+
+        const result = forgetNotes(storage, pre);
+
+        expect(result.ok).toBe(true);
+        const expected = [...before].filter(([key]) => !key.startsWith(pre));
+        expect([...data]).toEqual(expected);
+        expect(result.removed).toBe(before.size - expected.length);
+        // A second go finds nothing left to forget.
+        expect(forgetNotes(storage, pre)).toEqual({ removed: 0, ok: true });
       }),
       RUNS,
     );

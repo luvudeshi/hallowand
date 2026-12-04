@@ -26,13 +26,14 @@ Glossary
 1.7 IF a dropped file is not a PDF by type or name, THEN THE start screen SHALL show the message of 1.6 without calling the PDF loader.
 1.8 THE start screen SHALL list the keys of Requirement 8 so a first-time visitor can see them before presenting.
 1.9 THE app SHALL NOT send the file, its name or its contents over the network.
+1.10 IF a file is dropped on the page while the presenter view is showing, THEN THE browser SHALL NOT leave the page.
 
 ## Requirement 2: Presenter view and slides
 
 **User story:** As a presenter, I want the slide as large and sharp as the screen allows, so that the room can read it.
 
 2.1 WHEN the presenter view opens, THE stage SHALL fill the window and SHALL draw the current slide fitted inside it with its aspect ratio kept and centred.
-2.2 THE slide SHALL be rendered at the stage size multiplied by the device pixel ratio.
+2.2 THE slide SHALL be rendered at the stage size multiplied by the device pixel ratio, capped at 2.
 2.3 WHEN the stage changes size, the device pixel ratio changes, or fullscreen is entered or left, THE view SHALL re-render the current slide and resize the overlay to match.
 2.4 WHEN the current slide changes, THE view SHALL cross-fade from the old slide to the new one in 240 ms using opacity only.
 2.5 WHERE the user prefers reduced motion, THE view SHALL swap slides with no fade.
@@ -86,10 +87,10 @@ Glossary
 6.2 WHEN a `zone` event arrives with phase `tap` for `prev`, `next` or `recenter`, THE app SHALL go to the previous slide, go to the next slide, or re-centre.
 6.3 WHEN a `zone` event arrives with phase `down` or `up` for `spotlight` or `ink`, THE app SHALL start or stop that hold.
 6.4 THE app SHALL ignore zone ids and phases it does not know.
-6.5 WHEN the slide changes or the pad connects, THE app SHALL send `slide` as `"<n> / <count>"` (1-based), `notes` as that slide's note, and `next` as a thumbnail data URL of the following slide, or an empty string on the last slide.
+6.5 WHEN the slide changes or the pad connects, THE app SHALL send `slide` as `"<n> / <count>"` (1-based), `notes` as that slide's note, and `next` as a thumbnail data URL of the following slide, or an empty string on the last slide. A thumbnail longer than `THUMBNAIL_MAX_CHARS` SHALL be sent as an empty string, because one message that is too big closes the connection.
 6.6 WHILE the timer runs, THE app SHALL send `timer` as `mm:ss` whenever the text changes, and no more often.
 6.7 IF `connect()` rejects, throws, or never resolves, THEN THE presenter view SHALL keep working with the keyboard and mouse, SHALL NOT show an error dialog, and SHALL write at most one warning line prefixed `[planchette]`.
-6.8 WHEN the pad reports `reconnecting` or `closed`, THE chrome SHALL show the matching sentence from `design.md`, and holds started by the pad SHALL be released.
+6.8 THE chrome SHALL show a short phone status: "Waiting for a phone" while pairing, "Phone connected", "Calling the phone back" while reconnecting, and "No phone found" after `connect()` fails. The longer sentences of `design.md` belong to the kit's own overlay and toasts and are not repeated in the chrome. WHEN the pad reports `reconnecting` or `closed`, holds started by the pad SHALL be released.
 6.9 WHILE no pad is connected, THE chrome SHALL offer a "Summon a phone" control that calls `connect()` again.
 6.10 WHEN `Esc` is pressed while the pairing layer is showing, THE app SHALL hide the pairing layer so the slide can be presented with the keyboard and mouse.
 6.11 THE app SHALL import the kit only from `planchette`.
@@ -121,6 +122,11 @@ Glossary
 9.2 WHEN the note text changes, THE app SHALL store it through the notes store, persist it with the deck's hash, and send it to the pad.
 9.3 WHEN a deck opens, THE app SHALL load the notes saved for that deck's hash.
 9.4 THE timer SHALL start when the presenter view opens, SHALL be shown in the chrome as `mm:ss` in `--font-mono`, and SHALL pause and resume with `T` or its control.
+9.5 THE notes panel SHALL have previous and next slide controls that keep the text area focused, so notes for every slide can be typed or pasted before presenting without leaving the panel.
+9.6 IF the browser will not store notes, or refuses to save them, THEN THE panel SHALL say so in one sentence and SHALL keep the notes for as long as the deck is open.
+9.7 THE notes panel SHALL offer a "Forget my notes" control, because the presenter may be on someone else's computer. WHEN it is used and confirmed, THE app SHALL remove every set of notes it has stored in this browser (for every deck), SHALL clear the notes on screen and on the pad, and SHALL say "Notes forgotten."
+9.8 Forgetting SHALL remove only stored keys that start with the notes key prefix of `clicker-logic`, SHALL leave every other stored value alone, and SHALL NOT throw.
+9.9 IF the browser refuses to remove the notes, THEN THE panel SHALL say so and say what to do next.
 
 ## Requirement 10: Chrome that gets out of the way
 
@@ -141,8 +147,8 @@ Glossary
 
 ## Requirement 12: Structure
 
-12.1 The pure helpers (geometry, trail, spotlight, colour parsing, key and zone mapping, holds, chrome visibility, pad layout and display text, hint state) SHALL run in Node with no DOM and SHALL be covered by tests in `tests/unit/clicker-view*.test.ts` and `tests/property/clicker-view*.property.test.ts`.
+12.1 The pure helpers (geometry, trail, spotlight, colour parsing, key and zone mapping, holds, chrome visibility, pad layout and display text, hint state, forgetting notes) SHALL run in Node with no DOM and SHALL be covered by tests in `tests/unit/clicker-view*.test.ts` and `tests/property/clicker-view*.property.test.ts`.
 12.2 Every import from `apps/clicker/src/logic/` and `apps/clicker/src/pdf/` SHALL be in the single file `apps/clicker/src/view/adapter.ts`.
-12.3 WHILE issue #8 is not on `main`, THE adapter SHALL fall back to a clearly named stand-in inside `apps/clicker/src/view/stand-in/`, and THE stand-in SHALL be removed once the real modules are on `main`.
+12.3 THE adapter SHALL import the real `logic` and `pdf` modules of issue #8, and SHALL keep the `pdf` barrel (which pulls in pdf.js) behind a lazy `import()`. The stand-in that was used while issue #8 was not on `main` SHALL be gone.
 12.4 THE code SHALL NOT use `any` in exported types, `@ts-ignore` or `console.log`.
 12.5 `apps/clicker/README.md` SHALL say what Clicker is, how to run it, its controls and how it uses the kit.

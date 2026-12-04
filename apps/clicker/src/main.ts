@@ -25,4 +25,11 @@ function showStart(app: HTMLElement): void {
   });
 }
 
+// A file dropped anywhere but the start screen must not make the browser leave the page.
+for (const type of ['dragover', 'drop'] as const) {
+  window.addEventListener(type, (event) => {
+    if (event.dataTransfer?.types.includes('Files') === true) event.preventDefault();
+  });
+}
+
 if (root !== null) showStart(root);

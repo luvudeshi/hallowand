@@ -3,8 +3,9 @@
 // input (key, button, mouse, phone) into the same actions.
 
 import { keyAction, type Action } from './actions';
-import { logic, type Deck, type LoadedDeck } from './adapter';
+import { NOTES_KEY_PREFIX, logic, phoneThumbnail, type Deck, type LoadedDeck } from './adapter';
 import { el, keyCap, prefersReducedMotion, safeLocalStorage } from './dom';
+import { forgetNotes } from './forget';
 import { fitRect, stageUnitToSlideUnit, type Size, type UnitPoint } from './geometry';
 import { markHintDone, shouldShowHint } from './hint';
 import { NO_HOLDS, applyHold, isInking, isSpotlight, type HoldEvent, type Holds } from './holds';
@@ -33,11 +34,19 @@ interface WebkitElement extends HTMLElement {
 const RESIZE_SETTLE_MS = 120;
 const TICK_MS = 250;
 const CENTRE: UnitPoint = { x: 0.5, y: 0.5 };
+/** Sharper than this costs drawing time on big screens and shows nothing more from the back of a room. */
+const MAX_PIXEL_RATIO = 2;
+
+const NOTES_NOT_STORED = 'This browser will not store notes. They last until you close this deck.';
+const NOTES_NOT_SAVED = 'These notes could not be saved in this browser. They last until you close this deck.';
+const NOTES_FORGOTTEN = 'Notes forgotten.';
+const NOTES_NOT_FORGOTTEN = 'The browser would not clear the notes. Remove the data for this site in the browser settings to be sure.';
 
 const PHONE_TEXT: Readonly<Record<PhoneStatus, string>> = {
   none: '',
   pairing: 'Waiting for a phone',
   waiting: '',
+  failed: 'No phone found',
   connected: 'Phone connected',
   reconnecting: 'Calling the phone back',
   closed: '',
@@ -79,16 +88,17 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   let clockText = '';
   let closed = false;
   let resizeTimer = 0;
+  let drawnBox: StageBox = { width: 0, height: 0, pixelRatio: 0 };
   const thumbnails = new Map<number, Promise<string>>();
 
   // --- stage -----------------------------------------------------------------------
-  const stage = el('div', { class: 'ck-stage', attrs: { tabindex: '-1', 'aria-label': 'Presentation' } });
+  const stage = el('div', { class: 'ck-stage', attrs: { tabindex: '-1', role: 'region', 'aria-label': 'Presentation' } });
 
   function stageBox(): StageBox {
     return {
       width: Math.max(1, stage.clientWidth),
       height: Math.max(1, stage.clientHeight),
-      pixelRatio: window.devicePixelRatio || 1,
+      pixelRatio: Math.min(window.devicePixelRatio || 1, MAX_PIXEL_RATIO),
     };
   }
   function stageSize(): Size {
@@ -141,16 +151,30 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   // --- notes panel -----------------------------------------------------------------
   const notesTitle = el('h2', { class: 'ck-notes-title', attrs: { id: 'ck-notes-title' } });
+  const notesPrev = el('button', { class: 'ck-chrome-button ck-step', text: '←', attrs: { type: 'button', 'aria-label': 'Previous slide' } });
+  const notesNext = el('button', { class: 'ck-chrome-button ck-step', text: '→', attrs: { type: 'button', 'aria-label': 'Next slide' } });
   const notesArea = el('textarea', {
     class: 'ck-notes-area',
-    attrs: { 'aria-labelledby': 'ck-notes-title', rows: '10', placeholder: 'Paste what you want to say on this slide.' },
+    attrs: { 'aria-labelledby': 'ck-notes-title', rows: '10', placeholder: 'Type or paste what you want to say on this slide.' },
   });
+  const notesStatus = el('p', { class: 'ck-notes-status', attrs: { role: 'status' } });
   const notesClose = el('button', { class: 'ck-button ck-button-small', text: 'Done', attrs: { type: 'button' } });
+  const forgetButton = el('button', { class: 'ck-button ck-button-small', text: 'Forget my notes', attrs: { type: 'button' } });
+  const forgetYes = el('button', { class: 'ck-button ck-button-small', text: 'Forget them', attrs: { type: 'button' } });
+  const forgetNo = el('button', { class: 'ck-button ck-button-small', text: 'Keep them', attrs: { type: 'button' } });
+  const notesActions = el('div', { class: 'ck-notes-actions' }, [notesClose, forgetButton]);
+  const forgetConfirm = el('div', { class: 'ck-notes-confirm', attrs: { role: 'group', 'aria-label': 'Forget my notes' } }, [
+    el('p', { class: 'ck-notes-question', text: 'Forget every note saved in this browser, for every deck?' }),
+    el('div', { class: 'ck-notes-actions' }, [forgetYes, forgetNo]),
+  ]);
+  forgetConfirm.hidden = true;
   const notesPanel = el('aside', { class: 'ck-notes', attrs: { 'aria-labelledby': 'ck-notes-title' } }, [
-    notesTitle,
+    el('div', { class: 'ck-notes-head' }, [notesTitle, el('div', { class: 'ck-notes-steps' }, [notesPrev, notesNext])]),
     notesArea,
     el('p', { class: 'ck-notes-help', text: 'Shown on your phone. Saved in this browser only.' }),
-    notesClose,
+    notesStatus,
+    notesActions,
+    forgetConfirm,
   ]);
   notesPanel.hidden = true;
 
@@ -192,8 +216,12 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   function updateCounter(): void {
     const label = slideLabel(deckState.index, deckState.pageCount);
     counter.textContent = label;
-    prevButton.disabled = deckState.index === 0;
-    nextButton.disabled = deckState.index === deckState.pageCount - 1;
+    const atStart = deckState.index === 0;
+    const atEnd = deckState.index === deckState.pageCount - 1;
+    prevButton.disabled = atStart;
+    nextButton.disabled = atEnd;
+    notesPrev.disabled = atStart;
+    notesNext.disabled = atEnd;
     notesTitle.textContent = `Notes for slide ${deckState.index + 1}`;
     announcer.textContent = `Slide ${deckState.index + 1} of ${deckState.pageCount}`;
   }
@@ -212,7 +240,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     if (index >= deckState.pageCount) return Promise.resolve('');
     let pending = thumbnails.get(index);
     if (pending === undefined) {
-      pending = deck.renderThumbnail(index).catch(() => '');
+      pending = deck.renderThumbnail(index).then(phoneThumbnail, () => '');
       thumbnails.set(index, pending);
     }
     return pending;
@@ -285,18 +313,37 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     if (remember) markHintDone(storage);
   }
 
+  function setForgetAsking(asking: boolean): void {
+    forgetConfirm.hidden = !asking;
+    notesActions.hidden = asking;
+  }
+
   function setNotesOpen(open: boolean): void {
     if (notesOpen === open) return;
     notesOpen = open;
     notesPanel.hidden = !open;
     notesButton.button.setAttribute('aria-expanded', String(open));
+    setForgetAsking(false);
     if (open) {
       notesArea.value = logic.getNote(notes, deckState.index);
+      notesStatus.textContent = storage === null ? NOTES_NOT_STORED : '';
       notesArea.focus();
     } else {
-      notesButton.button.focus();
+      // Back to the stage, so the arrow keys and Space change slides again.
+      stage.focus({ preventScroll: true });
     }
     updateChrome();
+  }
+
+  /** Forget every note this app has stored in this browser, and the ones on screen. */
+  function forgetAllNotes(): void {
+    const result = forgetNotes(storage, NOTES_KEY_PREFIX);
+    notes = logic.createNotes(deck.pageCount);
+    notesArea.value = '';
+    phone.display({ notes: '' });
+    setForgetAsking(false);
+    notesStatus.textContent = result.ok || storage === null ? NOTES_FORGOTTEN : NOTES_NOT_FORGOTTEN;
+    notesArea.focus();
   }
 
   function fullscreenElement(): Element | null {
@@ -390,7 +437,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   function onPhoneStatus(status: PhoneStatus): void {
     phoneText.textContent = PHONE_TEXT[status];
     phoneText.hidden = PHONE_TEXT[status] === '';
-    summonButton.button.hidden = !(status === 'none' || status === 'waiting' || status === 'closed');
+    summonButton.button.hidden = !(status === 'none' || status === 'waiting' || status === 'failed' || status === 'closed');
     skipPairing.hidden = status !== 'pairing';
     if (status === 'connected') {
       sendSlide();
@@ -456,7 +503,9 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   function onPointerDown(event: PointerEvent): void {
     if (event.button !== 0 || overControls(event.target)) return;
+    // preventDefault stops text selection, and also the focus change, so move the focus by hand.
     event.preventDefault();
+    stage.focus({ preventScroll: true });
     stage.setPointerCapture(event.pointerId);
     setLaser(pointFromEvent(event));
     setHolds({ kind: 'mouse', down: true });
@@ -481,6 +530,9 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   function onResize(): void {
     const box = stageBox();
+    // The observer and the window both report; one change is one redraw.
+    if (box.width === drawnBox.width && box.height === drawnBox.height && box.pixelRatio === drawnBox.pixelRatio) return;
+    drawnBox = box;
     overlay.resize(box, box.pixelRatio);
     overlay.set({ slideRect: currentSlideRect() });
     window.clearTimeout(resizeTimer);
@@ -493,15 +545,17 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   function saveNote(): void {
     notes = logic.setNote(notes, deckState.index, notesArea.value);
-    if (storage !== null) logic.saveNotes(storage, deck.hash, notes);
+    if (storage === null) notesStatus.textContent = NOTES_NOT_STORED;
+    else notesStatus.textContent = logic.saveNotes(storage, deck.hash, notes) ? '' : NOTES_NOT_SAVED;
     phone.display({ notes: logic.getNote(notes, deckState.index) });
   }
 
   const click = (button: HTMLButtonElement, action: Action): void => {
     button.addEventListener('click', (event) => {
       // After a mouse click, hand the keyboard back to the stage, so Space means "next slide"
-      // again and not "press that button once more". Keyboard presses keep their focus.
-      if (event.detail > 0) stage.focus({ preventScroll: true });
+      // again and not "press that button once more". While notes are open it goes back to
+      // the notes instead, so typing carries on. Keyboard presses keep their focus.
+      if (event.detail > 0) (notesOpen ? notesArea : stage).focus({ preventScroll: true });
       dispatch(action);
     });
   };
@@ -516,6 +570,17 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   click(summonButton.button, { type: 'summon' });
   click(closeButton.button, { type: 'close' });
   click(skipPairing, { type: 'escape' });
+  click(notesPrev, { type: 'prev' });
+  click(notesNext, { type: 'next' });
+  forgetButton.addEventListener('click', () => {
+    setForgetAsking(true);
+    forgetNo.focus();
+  });
+  forgetNo.addEventListener('click', () => {
+    setForgetAsking(false);
+    forgetButton.focus();
+  });
+  forgetYes.addEventListener('click', forgetAllNotes);
   hintDismiss.addEventListener('click', () => dismissHint(true));
   notesClose.addEventListener('click', () => setNotesOpen(false));
   notesArea.addEventListener('input', saveNote);

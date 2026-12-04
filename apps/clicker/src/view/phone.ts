@@ -10,8 +10,9 @@ import { CLICKER_APP_NAME, CLICKER_LAYOUT } from './pad-layout';
 /**
  * none: no phone and nothing pending. pairing: the kit's pairing overlay is up.
  * waiting: the presenter put the overlay away; a phone can still scan and join.
+ * failed: connect() said no; summon() tries again.
  */
-export type PhoneStatus = 'none' | 'pairing' | 'waiting' | 'connected' | 'reconnecting' | 'closed';
+export type PhoneStatus = 'none' | 'pairing' | 'waiting' | 'failed' | 'connected' | 'reconnecting' | 'closed';
 
 export interface PhoneHandlers {
   onAction(action: Action): void;
@@ -64,7 +65,7 @@ export function createPhone(mount: HTMLElement, handlers: PhoneHandlers, connect
       console.warn(`[planchette] Clicker has no phone (${reason}). The keyboard and mouse still work.`);
     }
     mount.replaceChildren();
-    setStatus('none');
+    setStatus('failed');
   }
 
   function onPadStatus(next: PadStatus): void {

@@ -15,8 +15,6 @@ export interface StartScreenOptions {
   readonly root: HTMLElement;
   /** Called once, with the open deck. */
   readonly onDeck: (deck: LoadedDeck) => void;
-  /** A sentence to show straight away, for example after a deck failed in the presenter. */
-  readonly notice?: string;
 }
 
 const KEYS: ReadonlyArray<readonly [keys: readonly string[], does: string]> = [
@@ -27,7 +25,7 @@ const KEYS: ReadonlyArray<readonly [keys: readonly string[], does: string]> = [
   [['C'], 'clear the ink'],
   [['F'], 'full screen'],
   [['R'], 're-centre the pointer'],
-  [['N'], 'speaker notes'],
+  [['N'], 'write speaker notes'],
 ];
 
 export function openStartScreen(options: StartScreenOptions): { close(): void } {
@@ -167,8 +165,6 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
     input.value = '';
   });
   sample.addEventListener('click', () => void open(openSampleDeck));
-
-  if (options.notice !== undefined) showProblem(options.notice);
 
   return {
     close() {
