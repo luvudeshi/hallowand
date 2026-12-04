@@ -14,7 +14,7 @@ const KIT = 'https://hallowand.vercel.app/kit/hallowand.js';
 describe('read-out samples (12.1, 12.2)', () => {
   it('gives each preset text read-out its own short sample', () => {
     expect(sampleDisplay(presetDesign('wheel'))).toEqual({ place: '1st', lap: '1/3', speed: '88 km/h', boost: 0.5, status: 'Tilt to steer.' });
-    expect(sampleDisplay(presetDesign('remote'))).toEqual({ slide: '2/6', timer: '4:20', next: '', notes: 'Notes for this moment.' });
+    expect(sampleDisplay(presetDesign('remote'))).toEqual({ slide: '2', timer: '4:20', next: '', notes: 'Notes for this moment.' });
   });
 
   it('never repeats one text sample across the presets', () => {

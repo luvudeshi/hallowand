@@ -44,9 +44,9 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## Issue #95: first-look fixes
 
-- [ ] 21. Sample values per read-out id in `codegen.ts`, used by the code, the starter and the preview; a sample picture for picture read-outs on the preview. _Requirements: 12.1, 12.2_
-- [ ] 22. Drop stale lines from "Last events" when the layout changes (`log.ts`, `meters.ts`). _Requirements: 12.3_
-- [ ] 23. Build the key hint from the button count (`copy.ts`, `page.ts`). _Requirements: 12.4_
-- [ ] 24. One set of column widths for both tabs in `workshop.css`. _Requirements: 12.5_
-- [ ] 25. Stage height from the phone on narrow screens (`stage.ts`, `page.ts`). _Requirements: 12.6_
-- [ ] 26. Pictures at 1280 x 720 and 390 x 844 of wheel, remote and Blank; measure cut read-outs, the Phone heading on both tabs and the hint. _Requirements: 12_
+- [x] 21. Sample values per read-out id in `codegen.ts`, used by the code, the starter and the preview; a sample picture for picture read-outs on the preview. _Requirements: 12.1, 12.2_
+- [x] 22. Drop stale lines from "Last events" when the layout changes (`log.ts`, `meters.ts`). _Requirements: 12.3_
+- [x] 23. Build the key hint from the button count (`copy.ts`, `page.ts`). _Requirements: 12.4_
+- [x] 24. One set of column widths for both tabs in `workshop.css`. _Requirements: 12.5_
+- [x] 25. Stage height from the phone on narrow screens (`stage.ts`, `page.ts`). _Requirements: 12.6_
+- [x] 26. Pictures at 1280 x 720 and 390 x 844 of wheel, remote and Blank; measure cut read-outs, the Phone heading on both tabs and the hint. _Requirements: 12_

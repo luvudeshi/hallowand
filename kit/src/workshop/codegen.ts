@@ -91,7 +91,7 @@ export const TEXT_SAMPLES: ReadonlyMap<string, string> = new Map([
   ['lap', '1/3'],
   ['speed', '88 km/h'],
   ['status', 'Tilt to steer.'],
-  ['slide', '2/6'],
+  ['slide', '2'], // the remote's big box fits two digits at most
   ['timer', '4:20'],
 ]);
 

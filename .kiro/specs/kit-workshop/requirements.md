@@ -135,7 +135,7 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 
 **User story:** As a first-time visitor, I want the preview, the hint and the event list to match the design I chose, so that nothing looks stuck or wrong.
 
-1. EACH text read-out of a preset SHALL have its own short sample value (for example Place "1st", Lap "1/3", Slide "2/6", Time "4:20"), and no sample SHALL be cut off on the preview phone. A read-out the user adds SHALL keep a neutral sample. THE copied code and the starter page SHALL use the same values, from one function.
+1. EACH text read-out of a preset SHALL have its own short sample value (for example Place "1st", Lap "1/3", Slide "2", Time "4:20"), and no sample SHALL be cut off on the preview phone. A read-out the user adds SHALL keep a neutral sample. THE copied code and the starter page SHALL use the same values, from one function.
 2. A picture read-out SHALL show a sample picture on the preview phone, never a label with no value.
 3. WHEN the layout changes, "Last events" SHALL drop every line the new layout cannot send: a motion that is off, or a button that is gone.
 4. THE key hint under the phone SHALL follow the number of buttons: "press 1" for one, "press 1 or 2" for two, "press 1 to N" for more. With no buttons it SHALL have no key part.
