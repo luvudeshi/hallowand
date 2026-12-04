@@ -34,3 +34,10 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 14. Size the preview like a real phone, fit zone names in `pad.css`, shorter sample values, tighter Design column. _Requirements: 8.1 to 8.4_
 - [x] 15. Open on a preset from `?start=`, parsed by a pure function with a test. _Requirements: 8.5_
 - [x] 16. Build, serve `dist`, download the starter, open it from disk: pairing styles, QR address, ghost phone, a second tab as a phone. _Requirements: 9, 10_
+
+## Issue #92: code for any page
+
+- [ ] 17. Add `kitModuleUrl` to `starter.ts` and use it for the starter and the code tab. _Requirements: 11.2_
+- [ ] 18. Add `codeForm` and the "Any page" and "This repo" copy, with unit tests for both forms and property 7. _Requirements: 11.2 to 11.4_
+- [ ] 19. Add the choice to the code bar in `page.ts`, with Copy copying the shown code, and its styles in `workshop.css`. _Requirements: 11.1, 11.5, 11.6_
+- [ ] 20. Paste the "Any page" code from the running Workshop into an empty HTML file, open it from disk, and check pairing and the ghost phone. Pictures at 1280 x 720 and 390 x 844 of both choices. _Requirements: 11_

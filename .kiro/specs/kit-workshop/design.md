@@ -124,6 +124,14 @@ Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank 
 - `starter.ts` writes the page from the same `layoutLiteral` as the code tab. The Workshop passes its own origin plus `/kit/hallowand.js` (the source entry in development).
 - `startPreset(search)` reads `?start=wheel|remote|blank` from the address; anything else gives `wheel`.
 
+## Code for any page (issue #92)
+
+- `kitModuleUrl(origin, dev)` in `starter.ts` is the one place that works out the kit's address: `origin + '/kit/hallowand.js'`, or the source entry `/kit/src/standalone.ts` in development. The starter page and the "Any page" code both use it.
+- `writeCode(design, { kitImport })` already writes plain JavaScript: no types, no TypeScript-only syntax. "Any page" passes the kit's address as `kitImport`; "This repo" passes nothing and keeps `KIT_IMPORT`. So both forms share one writer, and the layout and handlers are the same.
+- `codeForm(form, design, kitUrl)` returns `{ code, file, where }` for the chosen form. It is pure, so tests cover both forms. `page.ts` keeps the chosen form, paints that code, and Copy copies it.
+- The choice is a `ws-seg` segmented control in the code bar, next to the file label. No new colours.
+- Property 7. **Both forms carry the same design.** For any reachable design, the "Any page" code parses as a module body, imports from the given address, and its layout reads back to exactly `toLayout(design)`; it differs from the "This repo" code only in the import line. _Validates 11.2, 11.4._
+
 ## Error handling
 
 - `reduceDesign` never throws; a bad action returns the design unchanged.

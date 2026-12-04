@@ -119,3 +119,14 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 3. THE starter SHALL hold the design's layout, a wisp that follows tilt or point and flares on shake, a lamp per button, and the last event as text.
 4. No label SHALL be able to end the script or the title early.
 5. THE starter's script SHALL be short (90 lines at most) and commented in plain sentences.
+
+## Requirement 11: Code for any page (issue #92)
+
+**User story:** As someone with my own page, I want the code tab to give me code that works there, so that I do not paste a broken import.
+
+1. THE code tab SHALL show a two-way choice above the code: "Any page" and "This repo". "Any page" SHALL be chosen when the page opens.
+2. WHEN "Any page" is chosen, THE code SHALL be plain JavaScript whose first line is `import { connect } from '<site>/kit/hallowand.js';`. `<site>` SHALL come from the same function the starter page uses.
+3. WHEN "Any page" is chosen, THE steps SHALL say to paste the code inside `<script type="module">` on any HTML page, open the page, and scan the code. The label above the code SHALL be `your-page.html`.
+4. WHEN "This repo" is chosen, THE code, the label (`main.ts`) and the three steps SHALL be as before.
+5. Copy SHALL copy the code that is shown. The "Download starter page" part SHALL stay as it is.
+6. THE choice SHALL use the existing segmented control style and tokens. Text SHALL be 16 px or more. Nothing SHALL scroll sideways at 1280 x 720 or 390 x 844, and at 1280 x 720 the Download button SHALL stay in view with the code tab open.
