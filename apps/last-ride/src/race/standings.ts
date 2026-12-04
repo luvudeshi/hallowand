@@ -105,6 +105,6 @@ export function standings(state: RaceState): readonly Standing[] {
     name: r.name,
     finishTime: r.finishTime,
   }));
-  rows.push({ place: state.position, racer: 'player', name: 'You', finishTime: state.finishTime });
+  rows.push({ place: state.position, racer: 'player', name: 'Kiro', finishTime: state.finishTime });
   return rows.sort((a, b) => a.place - b.place);
 }

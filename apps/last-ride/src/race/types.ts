@@ -48,6 +48,7 @@ export interface Rival {
   readonly finished: boolean;
   readonly finishTime: number | null; // race clock when it crossed the line
   readonly seat?: Seat; // set only on the other human in a two-player seat view
+  readonly spin?: number; // seconds left of a spin after a bump (#61); absent or 0 when not spinning
 }
 
 export interface DriftState {
@@ -84,7 +85,7 @@ export type RaceOwnEvent =
   | { readonly type: 'drift-start'; readonly direction: Side }
   | { readonly type: 'drift-end' }
   | { readonly type: 'charge'; readonly tier: 1 | 2 | 3 }
-  | { readonly type: 'boost'; readonly tier: 1 | 2 | 3; readonly source: 'drift' | 'shake' }
+  | { readonly type: 'boost'; readonly tier: 1 | 2 | 3; readonly source: 'drift' | 'shake' | 'lantern' }
   | { readonly type: 'boost-end' }
   | { readonly type: 'bump'; readonly rival: number; readonly side: Side } // side the rival is on
   | { readonly type: 'overtake'; readonly rival: number; readonly position: number }
@@ -133,7 +134,7 @@ export interface RaceState {
 export interface Standing {
   readonly place: number; // 1..racers
   readonly racer: 'player' | number; // 'player' or a rival id
-  readonly name: string; // rival name, or 'You'
+  readonly name: string; // rival name, or 'Kiro' for the player
   readonly finishTime: number | null;
 }
 

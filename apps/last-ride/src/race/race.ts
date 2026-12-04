@@ -1,4 +1,4 @@
-import { NO_BOOST, NO_DRIFT, addCharge, tickBoost, updateDrift, wantsDrift } from './boost';
+import { NO_BOOST, NO_DRIFT, addCharge, chargeGain, kick, tickBoost, updateDrift, wantsDrift } from './boost';
 import type { CleanInput } from './boost';
 import {
   BUMP_NUDGE,
@@ -17,6 +17,7 @@ import {
   RIVAL_X_LIMIT,
   SAFE_SECONDS,
   SPARE_LIVES,
+  SPIN_SECONDS,
   START_CHARGE,
 } from './constants';
 import { EMPTY_FIELD, kerbSteer, thinField } from './fair';
@@ -37,7 +38,7 @@ import type {
   Rival,
   Side,
 } from './types';
-import { CURVE_PUSH, HEARSE_HALF_LENGTH, HEARSE_HALF_WIDTH, LIVES, MAX_DT, createGame, stepGame } from './wrapped';
+import { CURVE_MAX, CURVE_PUSH, HEARSE_HALF_LENGTH, HEARSE_HALF_WIDTH, LIVES, MAX_DT, createGame, stepGame } from './wrapped';
 import type { GameState } from './wrapped';
 
 const EPS = 1e-9;
@@ -154,6 +155,12 @@ export interface Driven {
   readonly pace: number;
 }
 
+/** The pace share a bump leaves: BUMP_PACE right after it, easing back to 1 as `slow` runs out. */
+export function bumpTrim(slow: number): number {
+  if (!(slow > 0)) return 1;
+  return 1 - (1 - BUMP_PACE) * Math.min(1, slow / BUMP_SECONDS);
+}
+
 /**
  * The kart's own driving: drift and spending, the wrapped game with a scaled dt, lanterns,
  * hits and candles, a relit candle, the boost timer and the bump timers. Pushes events in order.
@@ -172,11 +179,14 @@ export function driveKart(
   const bend = before.curvature * before.speed * before.speed * CURVE_PUSH;
   const held = { ...input, steer: kerbSteer(input.steer, before.x, bend, dt) };
   const want = wantsDrift(before, held, autoDrift);
-  let { drift, boost } = updateDrift(kart.drift, kart.boost, want, input.shake, dt, events);
+  // How hard the road bends the way the kart drifts: a drift into a bend charges faster (#61).
+  const into = (before.curvature * want) / CURVE_MAX;
+  let { drift, boost } = updateDrift(kart.drift, kart.boost, want, input.shake, dt, events, chargeGain(into));
 
   // The wrapped game, stepped with a scaled dt: faster in a boost, slower just after a bump.
-  // The kerb trims the steer, so steering alone never takes the kart off the road.
-  const pace = boost.factor * (kart.bump.slow > 0 ? BUMP_PACE : 1);
+  // The bump's slow-down eases away as its timer runs out. The kerb trims the steer, so
+  // steering alone never takes the kart off the road.
+  const pace = boost.factor * bumpTrim(kart.bump.slow);
   const pushed = kart.bump.pushTime > 0 ? kart.bump.push * BUMP_STEER : 0;
   const steer = kerbSteer(Math.max(-1, Math.min(1, input.steer + pushed)), before.x, bend, dt * pace);
   // The game is lent spare lives for the step, so it never ends the race by itself.
@@ -192,7 +202,7 @@ export function driveKart(
     if (e.type === 'gameover') continue; // the race says when it is over
     if (e.type !== 'hit') {
       events.push(e);
-      if (e.type === 'lantern') boost = addCharge(boost, LANTERN_CHARGE, events);
+      if (e.type === 'lantern') boost = kick(addCharge(boost, LANTERN_CHARGE, events), events);
       continue;
     }
     if (candles <= 0) continue;
@@ -222,8 +232,9 @@ export function driveKart(
 }
 
 /**
- * A bump is a shove, never a crash: if the moved rival touches the kart, both are nudged apart
- * and lose a little pace. Returns null when they do not touch.
+ * A bump is a shove, never a crash: if the moved rival touches the kart, both are nudged apart.
+ * The kart loses a little pace; the rival spins once for SPIN_SECONDS and drops back (#61).
+ * The `bump` event marks the moment the spin starts. Returns null when they do not touch.
  */
 export function bumpKart(next: Rival, kart: GameState, events: RaceEvent[]): { rival: Rival; bump: BumpState } | null {
   const touching =
@@ -236,7 +247,7 @@ export function bumpKart(next: Rival, kart: GameState, events: RaceEvent[]): { r
   events.push({ type: 'bump', rival: next.id, side });
   const bump: BumpState = { slow: BUMP_SECONDS, push: side === 1 ? -1 : 1, pushTime: BUMP_PUSH_SECONDS };
   const x = Math.max(-RIVAL_X_LIMIT, Math.min(RIVAL_X_LIMIT, next.x + side * BUMP_NUDGE));
-  return { rival: { ...next, x, bump: BUMP_SECONDS }, bump };
+  return { rival: { ...next, x, bump: SPIN_SECONDS, spin: SPIN_SECONDS }, bump };
 }
 
 /** The line, or the last candle out. `time` is the race clock before the step. */

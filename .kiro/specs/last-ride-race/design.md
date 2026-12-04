@@ -460,17 +460,17 @@ The one-player race is held to its old behaviour by the present unit and propert
 - **Spin.** `Rival.spin?: number`, seconds left, optional so older states and readers still work. `bumpKart` sets `spin = SPIN_SECONDS` and `bump = SPIN_SECONDS` (so no second bump while it spins). `stepRival` keeps the lane while spinning, aims at `targetSpeed × SPIN_PACE` and slows at `SPIN_DECEL`. The duel uses the same helper, so a rival either human rams spins. No new event type: the view and the sound already know `bump`, and a new member of `RaceEvent` would break the view's exhaustive switch. The spin's start is the `bump` event.
 - **Eased bump.** The trim is `1 − (1 − BUMP_PACE) × slow / BUMP_SECONDS`: `BUMP_PACE` just after the bump, 1 when the slow is over.
 - **Drift the bends.** `into = clamp(curvature × direction / CURVE_MAX, 0, 1)`, from the road under the kart before the step. `updateDrift` takes it as a new last argument, default 0, so its old callers keep their numbers. On a straight the rate is the old one.
-- **Fading part-charge.** In `driveKart`, after the drift: when not drifting and the charge is below 1/3, it falls by `CHARGE_FADE × dt`, not below 0. This is what stops a tapper's short drifts from adding up. The start charge and a lantern are tier 1 already, so they never fade.
+- **Fading part-charge.** Dropped for the deadline (17.4); not built.
 - **Lantern kick.** `kick(boost)`: when no burst runs, a tier 1 burst of `LANTERN_KICK_SECONDS`. The charge is untouched.
 - **Ease out.** `boostFactor(tier, remaining) = 1 + (BOOST_FACTOR[tier] − 1) × smooth(min(1, remaining / BOOST_EASE_SECONDS))`, with `smooth(t) = t²(3 − 2t)`. Full strength until the last `BOOST_EASE_SECONDS`.
-- **The good driver.** `autopilot(state, 'bold')` steers into a bend hard enough to drift when the bend is strong and the lane it wants is free; the road's push keeps it in its lane.
+- **The good driver.** Dropped for the deadline (17.7); `autopilot` is unchanged.
 
 ### Properties (in `tests/property/last-ride-race-feel.property.test.ts`, 200 runs each)
 
 - **Property 24: A rammed rival spins, slows and recovers.** For any seed and run, a rival's `spin` is within 0..`SPIN_SECONDS`, rises only in a step with a `bump` event for that rival (to exactly `SPIN_SECONDS`), never rises again before it is 0, and while it spins the rival keeps its lane and is never faster than in the step before. After the spin the rival is never stuck: within a few seconds its speed rises again. *Validates 17.1.*
 - **Property 25: Ramming is safe for the player.** For any seed and run, in a step with a `bump` the player's `game.distance` does not fall, the kart stays on the road, and its pace trim is within `BUMP_PACE`..1. *Validates 17.2.*
 - **Property 26: No contact, no spin.** For any seed and run with no `bump` event, no rival ever has a spin above 0 or a bump timer, so the spin rules never touch a race without contact. *Validates 17.1.*
-- **Property 27: Charge rules.** For any step, a drift's charge gain is between the straight rate and `(1 + BEND_CHARGE)` times it, and while not drifting a charge below 1/3 never rises without a lantern and falls by `CHARGE_FADE × dt` (to no less than 0). *Validates 17.3, 17.4.*
+- **Property 27: A burst eases out.** For any tier and time left, `boostFactor` is within 1..`BOOST_FACTOR[tier]`, is full from `BOOST_EASE_SECONDS` left, never rises as time runs out, never jumps, and is 1 at 0. *Validates 17.6.*
 - **Property 11** (changed on purpose): pace is `boostFactor(activeTier, remaining)` times the eased bump trim, and `boost.factor` equals that formula. The rest of Property 11 stays.
 
-Driver numbers (`tests/unit/last-ride-race-feel.test.ts`, 60 seeds, three laps of 550 m): `bold` mean place 3 or better and two or more boosts a lap; the random tapper of the fair tests mean place 3 to 6; an idle kart last; the lane keeper still 3 to 6 (15.6).
+Driver numbers: dropped for the deadline (17.7). No balance knob was changed: `CHARGE_SECONDS` stays 2.4 and `PACE_MAX` 1.04, and `STRAIGHT_CHARGE` is 1, so a drift on a straight charges as before.

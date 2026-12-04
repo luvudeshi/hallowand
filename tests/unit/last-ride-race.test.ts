@@ -7,6 +7,7 @@ import {
   BUMP_SECONDS,
   GRID_FIRST,
   GRID_GAP,
+  SPIN_SECONDS,
   START_CHARGE,
   autopilot,
   createRace,
@@ -296,7 +297,9 @@ describe('bumps', () => {
     expect(s.events.filter((e) => e.type === 'bump')).toEqual([{ type: 'bump', rival: 0, side: 1 }]);
     const rival = s.rivals[0];
     expect(rival?.x).toBeGreaterThan(0.5 + BUMP_NUDGE - 0.1);
-    expect(rival?.bump).toBe(BUMP_SECONDS);
+    // #61: the rival spins, and cannot be bumped again, for SPIN_SECONDS (was BUMP_SECONDS).
+    expect(rival?.bump).toBe(SPIN_SECONDS);
+    expect(rival?.spin).toBe(SPIN_SECONDS);
     expect(s.bump).toEqual({ slow: BUMP_SECONDS, push: -1, pushTime: BUMP_PUSH_SECONDS });
   });
 
@@ -344,7 +347,7 @@ describe('rivals finishing', () => {
     }
     const table = standings(state);
     expect(table.map((row) => row.place)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(table[7]).toEqual({ place: 8, racer: 'player', name: 'You', finishTime: null });
+    expect(table[7]).toEqual({ place: 8, racer: 'player', name: 'Kiro', finishTime: null });
     const times = table.slice(0, 7).map((row) => row.finishTime as number);
     expect([...times].sort((a, b) => a - b)).toEqual(times);
   });

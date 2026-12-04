@@ -20,6 +20,8 @@ import {
   RIVAL_LATERAL,
   RIVAL_STEER_GAIN,
   RIVAL_X_LIMIT,
+  SPIN_DECEL,
+  SPIN_PACE,
 } from './constants';
 import { hash3 } from './rng';
 import { laneX } from './roster';
@@ -150,19 +152,22 @@ export function chooseLane(
 
 /** Move one rival by `dt` seconds. `all` is every rival as it was before this step. */
 export function stepRival(rival: Rival, all: readonly Rival[], ctx: RivalContext, dt: number): Rival {
+  // A spinning rival (#61) keeps its lane and its line, aims for a much lower speed and brakes hard.
+  const spinning = (rival.spin ?? 0) > 0;
+
   // Sideways: steer for the lane's line, which leans to the outside of a bend.
-  const lane = chooseLane(rival, all, ctx.game, ctx.playerSpeed, ctx.seed, ctx.others);
+  const lane = spinning ? rival.lane : chooseLane(rival, all, ctx.game, ctx.playerSpeed, ctx.seed, ctx.others);
   const lean = curvatureAt(ctx.seed, rival.z, ctx.curveScale) * CURVE_LEAN;
   const line = clamp(laneX(lane) - lean, -RIVAL_X_LIMIT, RIVAL_X_LIMIT);
-  const vx = clamp((line - rival.x) * RIVAL_STEER_GAIN, -RIVAL_LATERAL, RIVAL_LATERAL);
+  const vx = spinning ? 0 : clamp((line - rival.x) * RIVAL_STEER_GAIN, -RIVAL_LATERAL, RIVAL_LATERAL);
   const x = clamp(rival.x + vx * dt, -RIVAL_X_LIMIT, RIVAL_X_LIMIT);
 
   // Forwards: move towards the target speed.
-  const target = targetSpeed(rival, ctx.game.distance, ctx.rivalPace);
+  const target = targetSpeed(rival, ctx.game.distance, ctx.rivalPace) * (spinning ? SPIN_PACE : 1);
   const speed =
     target >= rival.speed
       ? Math.min(target, rival.speed + RIVAL_ACCEL * dt)
-      : Math.max(target, rival.speed - RIVAL_DECEL * dt);
+      : Math.max(target, rival.speed - (spinning ? SPIN_DECEL : RIVAL_DECEL) * dt);
   const z = rival.z + ((rival.speed + speed) / 2) * dt;
 
   // The line: note when it was crossed, inside this step.
@@ -181,6 +186,7 @@ export function stepRival(rival: Rival, all: readonly Rival[], ctx: RivalContext
     speed,
     lane,
     bump: Math.max(0, rival.bump - dt),
+    ...(rival.spin === undefined ? {} : { spin: Math.max(0, rival.spin - dt) }),
     finished: finishTime !== null,
     finishTime,
   };

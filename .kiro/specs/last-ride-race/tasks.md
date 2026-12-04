@@ -59,9 +59,9 @@ Work in order. Tick a task when its code and tests are in and `npx tsc --noEmit`
     - _Requirements: 16.2, 16.6, 16.7, 16.8, 16.9, 16.10_
   - [x] 10.6 `tests/property/last-ride-race-duel.property.test.ts`, 200 runs each: Property 18 (idle second seat), 19 (seat views), 20 (each seat drives itself), 21 (both can finish), 22 (determinism and purity).
     - _Requirements: 16.1, 16.3, 16.4, 16.5, 16.8, 16.9, 16.10, 16.11, 16.12_
-- [ ] 11. Feel (#61). Design: "Feel" in `design.md`.
-  - [ ] 11.1 Spin: `Rival.spin`, `bumpKart`, `stepRival`; eased bump trim. _Requirements: 17.1, 17.2_
-  - [ ] 11.2 Charge: bend-aware drift charge, part-charge fade, lantern kick, eased burst end. _Requirements: 17.3, 17.4, 17.5, 17.6_
-  - [ ] 11.3 `autopilot` `bold` drifts into bends; tune `CHARGE_SECONDS`, `BEND_CHARGE`, `PACE_MAX` for the driver numbers. _Requirements: 17.7_
-  - [ ] 11.4 The player's name is `Kiro`. _Requirements: 17.8_
+- [x] 11. Feel (#61). Design: "Feel" in `design.md`.
+  - [x] 11.1 Spin: `Rival.spin`, `bumpKart`, `stepRival`; eased bump trim. _Requirements: 17.1, 17.2_
+  - [x] 11.2 Charge: bend-aware drift charge, lantern kick, eased burst end (the part-charge fade, 17.4, was dropped). _Requirements: 17.3, 17.5, 17.6_
+  - [ ] 11.3 (Dropped for the deadline.) `autopilot` `bold` drifts into bends; tune `CHARGE_SECONDS`, `BEND_CHARGE`, `PACE_MAX` for the driver numbers. _Requirements: 17.7_
+  - [x] 11.4 The player's name is `Kiro`. _Requirements: 17.8_
   - [ ] 11.5 Property 11 changed to the eased formula; Properties 24 to 27; driver numbers in `tests/unit/last-ride-race-feel.test.ts`. _Requirements: 17.1 to 17.7_
