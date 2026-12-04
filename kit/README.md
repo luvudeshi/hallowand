@@ -25,6 +25,8 @@ The phone stays thin. It reads sensors, sends raw motion frames and touches, and
 
 ## Quick start
 
+The fastest start is the Workshop, at `/kit/workshop/` on the running site (https://hallowand.vercel.app/kit/workshop/). Pick the motions, buttons and read-outs, try them on a preview phone, and it writes the code below for you.
+
 ```ts
 import { connect } from 'hallowand';
 
@@ -44,6 +46,21 @@ pad.on('zone', ({ id, phase }) => id === 'fire' && phase === 'tap' && pad.displa
 ```
 
 `connect()` draws the pairing overlay (QR code, room code and a "No phone? Borrow a ghost one." button) and resolves with a `Pad` as soon as a phone, or the virtual phone, is paired. Run `npm run dev`, open the page and press the ghost-phone button to try it with the keyboard.
+
+## Use it from any page
+
+You do not need this repository or a build step. The kit is also served as one hosted module with the same exports, and it loads its own styles. Put this in any HTML file and open it:
+
+```html
+<script type="module">
+  import { connect } from 'https://hallowand.vercel.app/kit/hallowand.js';
+
+  const pad = await connect({ app: 'Hello', layout: { orientation: 'portrait', gestures: ['tilt'], zones: [] } });
+  pad.on('tilt', ({ steer }) => (document.body.style.rotate = `${steer * 20}deg`));
+</script>
+```
+
+The phone still pairs through the site that serves the module, so the QR code works from a file on your disk or from your own site. In the Workshop, the "Your code" tab writes this form for your design ("Any page"), and "Download starter page" gives you one HTML file with a small scene already wired up.
 
 ## Reference
 
