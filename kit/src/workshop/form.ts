@@ -13,6 +13,7 @@ import {
   MAX_READOUTS,
   MAX_ZONES,
   MOTIONS,
+  sidewaysAllowed,
   type Design,
   type DesignAction,
   type PresetId,
@@ -146,6 +147,7 @@ export function createDesignForm(dispatch: (action: DesignAction) => void, start
 
   // Held and accent
   const held = segmented('Held', ['portrait', 'landscape'] as const, COPY.heldOptions, (value) => {
+    if (value === 'landscape' && design && !sidewaysAllowed(design)) return; // the note under Motions says why
     preset = null;
     dispatch({ type: 'orientation', value });
   });
@@ -174,8 +176,14 @@ export function createDesignForm(dispatch: (action: DesignAction) => void, start
     motionRow.append(b);
     return b;
   });
+  // Says why Sideways is off while Point is on. The Sideways option points at it.
+  const motionNote = el('p', 'ws-note');
+  motionNote.id = 'ws-point-upright';
+  motionNote.setAttribute('role', 'status');
+  motionNote.hidden = true;
+  const sidewaysOption = held.element.querySelector<HTMLButtonElement>('[data-value="landscape"]');
   const motionGroup = el('section', 'ws-group');
-  motionGroup.append(sectionHead(COPY.motions), motionRow);
+  motionGroup.append(sectionHead(COPY.motions), motionRow, motionNote);
 
   const basics = el('section', 'ws-group ws-group--basics');
   basics.append(appRow, look);
@@ -335,6 +343,19 @@ export function createDesignForm(dispatch: (action: DesignAction) => void, start
       held.set(next.orientation);
       accent.set(next.theme);
       for (const b of motionButtons) b.setAttribute('aria-pressed', String(next.gestures.includes(b.dataset.motion as never)));
+      // Kept focusable, so a keyboard or screen reader user can find it and hear why it is off.
+      const sideways = sidewaysAllowed(next);
+      if (sidewaysOption) {
+        if (sideways) {
+          sidewaysOption.removeAttribute('aria-disabled');
+          sidewaysOption.removeAttribute('aria-describedby');
+        } else {
+          sidewaysOption.setAttribute('aria-disabled', 'true');
+          sidewaysOption.setAttribute('aria-describedby', motionNote.id);
+        }
+      }
+      motionNote.textContent = sideways ? '' : COPY.pointUpright;
+      motionNote.hidden = sideways;
 
       if (pick?.list === 'zone' && pick.index >= next.zones.length) pick = null;
       if (pick?.list === 'readout' && pick.index >= next.display.length) pick = null;

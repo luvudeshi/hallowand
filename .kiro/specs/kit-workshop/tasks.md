@@ -64,3 +64,9 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 32. In `page.ts`, start the count in `apply` when the hold changed and re-centre the preview pad from a `raw` listener. Leave the real pad alone. _Requirements: 14.1, 14.4_
 - [x] 33. In `hand.ts`, put the aim back in the middle when Point goes off. _Requirements: 14.3_
 - [x] 34. Read the meters at rest in the running Workshop for each click order, before and after, and check that the aim pad and the tilt track still move the readings. _Requirements: 14_
+
+## Issue #106: a design with Point is upright
+
+- [x] 35. In `model.ts`, add `sidewaysAllowed`, make Point switch the design upright and refuse Sideways while Point is on, with unit tests and property 10. _Requirements: 15.1, 15.2_
+- [x] 36. In `form.ts`, `copy.ts` and `workshop.css`, disable Sideways while Point is on and show the line that says why. Draw the focus ring of a two-way switch inside the option. _Requirements: 15.3, 15.5_
+- [x] 37. In the running Workshop, check Racing wheel then Point (upright pad, tilt track reads steer 1.00 and -1.00), the note, the disabled option and the keyboard, with pictures at 1280 x 720 and 1440 x 900. _Requirements: 15_

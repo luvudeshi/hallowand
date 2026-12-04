@@ -17,6 +17,7 @@ import {
   MOTIONS,
   presetDesign,
   reduceDesign,
+  sidewaysAllowed,
   toLayout,
   type Design,
   type DesignAction,
@@ -266,6 +267,40 @@ describe('Property 9: the hold names the pose, and the preview re-centres once p
           sinceChange++;
           expect(recenter).toBe(sinceChange === SETTLE_FRAMES);
         }
+      }),
+      RUNS,
+    );
+  });
+});
+
+// Property 10 (kit-workshop 15.1 to 15.3): no reachable design is sideways with Point.
+describe('Property 10: no reachable design is sideways with Point', () => {
+  const pointing = (d: Design): boolean => d.gestures.includes('point');
+
+  it('holds for every preset and every run of edits', () => {
+    fc.assert(
+      fc.property(preset, fc.array(action, { maxLength: 60 }), (start, actions) => {
+        let d = presetDesign(start);
+        for (const a of actions) {
+          d = reduceDesign(d, a);
+          expect(pointing(d) && d.orientation === 'landscape').toBe(false);
+          expect(sidewaysAllowed(d)).toBe(!pointing(d));
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it('Point on always gives an upright pad, and with Point off an orientation edit is applied as given', () => {
+    fc.assert(
+      fc.property(design, fc.constantFrom('portrait', 'landscape'), (d, value) => {
+        const on = reduceDesign(d, { type: 'motion', motion: 'point', on: true });
+        expect(on.orientation).toBe('portrait');
+        expect(on.zones).toEqual(d.zones);
+        expect(on.display).toEqual(d.display);
+        const off = reduceDesign(d, { type: 'motion', motion: 'point', on: false });
+        expect(off.orientation).toBe(d.orientation);
+        expect(reduceDesign(off, { type: 'orientation', value }).orientation).toBe(value);
       }),
       RUNS,
     );
