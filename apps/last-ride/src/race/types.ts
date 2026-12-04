@@ -12,6 +12,8 @@ export type RacePhase = 'countdown' | 'racing' | 'finished' | 'dnf';
 export type Tier = 0 | 1 | 2 | 3;
 /** -1 = left, 1 = right. */
 export type Side = -1 | 1;
+/** A human's seat in a two-player race: 0 drives with the first input, 1 with the second. */
+export type Seat = 0 | 1;
 
 export interface RaceConfig {
   laps: number; // 1..9, default 3
@@ -45,6 +47,7 @@ export interface Rival {
   readonly bump: number; // seconds left of the slow after a bump
   readonly finished: boolean;
   readonly finishTime: number | null; // race clock when it crossed the line
+  readonly seat?: Seat; // set only on the other human in a two-player seat view
 }
 
 export interface DriftState {
@@ -132,4 +135,58 @@ export interface Standing {
   readonly racer: 'player' | number; // 'player' or a rival id
   readonly name: string; // rival name, or 'You'
   readonly finishTime: number | null;
+}
+
+// ---- Two players (#53). See "Two players" in the spec's design.md. ---------------------------
+
+export type DuelPhase = 'countdown' | 'racing' | 'over';
+
+/** One input per human, in seat order. */
+export type DuelInputs = readonly [RaceInput, RaceInput];
+
+/** One human's own part of a two-player race. Each field means what the RaceState field of the same name means. */
+export interface DuelSeat {
+  readonly seat: Seat;
+  readonly name: string; // 'Player 1' or 'Player 2'
+  readonly game: GameState; // this seat's own wrapped game: same road and hazards, own hits
+  readonly phase: RacePhase; // this seat's phase
+  readonly time: number; // race clock; stops when this seat stops
+  readonly vx: number; // sideways speed in the last step, m/s (for a lean when drawn as a rival)
+  readonly position: number; // 1..racers among every kart
+  readonly lap: number;
+  readonly progress: number;
+  readonly finished: boolean;
+  readonly dnf: boolean;
+  readonly finishTime: number | null;
+  readonly finishPlace: number | null;
+  readonly drift: DriftState;
+  readonly boost: BoostState;
+  readonly bump: BumpState;
+  readonly field: FieldState;
+  readonly clean: number;
+  readonly pace: number;
+  readonly displaySpeed: number;
+  readonly events: readonly RaceEvent[]; // this seat's events in the last step only
+}
+
+export interface DuelState {
+  readonly seed: number;
+  readonly config: RaceConfig; // rivals clamped to 0..DUEL_RIVALS
+  readonly phase: DuelPhase; // 'over' once both seats have stopped
+  readonly countdown: number;
+  readonly count: number;
+  readonly time: number; // race clock since go
+  readonly rivals: readonly Rival[]; // the rivals only, in id order; places count every kart
+  readonly racers: number; // rivals + 2
+  readonly laps: number;
+  readonly lapLength: number;
+  readonly raceDistance: number;
+  /** The roster racer no rival uses. In a seat view the other human wears its id and kind. */
+  readonly guest: { readonly id: number; readonly kind: RivalKind };
+  readonly seats: readonly [DuelSeat, DuelSeat];
+}
+
+/** One line of the two-player results table. Human rows have racer 'player' and their seat. */
+export interface DuelStanding extends Standing {
+  readonly seat: Seat | null; // null for a rival
 }

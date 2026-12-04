@@ -50,6 +50,53 @@ export function withPlaces(
   };
 }
 
+/** A human kart, for placing. */
+export interface HumanPlace {
+  readonly distance: number;
+  readonly finishTime: number | null;
+}
+
+/**
+ * Two players: places for every kart, rivals and humans. Finishers first by time, then by
+ * distance along the road. A human against a rival keeps the rule of `isAhead` (ties go to the
+ * human); two humans level go to the lower index; two rivals level to the lower id.
+ * With one human this gives what `withPlaces` gives.
+ */
+export function placeAll(
+  rivals: readonly Rival[],
+  humans: readonly HumanPlace[],
+): { rivals: Rival[]; positions: number[] } {
+  type Entry = { readonly done: number; readonly key: number; readonly kind: number; readonly index: number };
+  const entry = (finishTime: number | null, distance: number, kind: number, index: number): Entry =>
+    finishTime !== null
+      ? { done: 0, key: finishTime, kind, index }
+      : { done: 1, key: -distance, kind, index };
+  const entries: Entry[] = [
+    ...humans.map((h, i) => entry(h.finishTime, h.distance, 0, i)),
+    ...rivals.map((r, i) => entry(r.finishTime, r.z, 1, i)),
+  ];
+  entries.sort((a, b) => {
+    if (a.done !== b.done) return a.done - b.done;
+    if (a.key !== b.key) return a.key - b.key;
+    if (a.kind !== b.kind) return a.kind - b.kind;
+    if (a.kind === 1) return (rivals[a.index] as Rival).id - (rivals[b.index] as Rival).id;
+    return a.index - b.index;
+  });
+  const positions = humans.map(() => 0);
+  const places = rivals.map(() => 0);
+  entries.forEach((e, n) => {
+    if (e.kind === 0) positions[e.index] = n + 1;
+    else places[e.index] = n + 1;
+  });
+  return {
+    rivals: rivals.map((r, i) => {
+      const place = places[i] as number;
+      return place === r.place ? r : { ...r, place };
+    }),
+    positions,
+  };
+}
+
 /** The results table: every racer in place order. */
 export function standings(state: RaceState): readonly Standing[] {
   const rows: Standing[] = state.rivals.map((r) => ({

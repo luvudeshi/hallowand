@@ -47,6 +47,14 @@ export interface RivalContext {
   readonly playerSpeed: number; // m/s, with the boost counted in
   readonly time: number; // race clock before this step
   readonly raceDistance: number;
+  readonly others?: readonly HumanAt[]; // two players: the other human still racing, if any
+}
+
+/** Where a human kart is, for a rival making room. */
+export interface HumanAt {
+  readonly distance: number;
+  readonly x: number;
+  readonly speed: number; // m/s, with the boost counted in
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -100,20 +108,25 @@ function slowerRivalAhead(rival: Rival, lane: Lane, all: readonly Rival[]): bool
   return false;
 }
 
-function playerInTheWay(rival: Rival, x: number, game: GameState, playerSpeed: number): boolean {
+function playerInTheWay(rival: Rival, x: number, game: HumanAt, playerSpeed: number): boolean {
   if (Math.abs(x - game.x) >= LANE_WIDTH * 0.75) return false;
   const playerAhead = game.distance - rival.z;
   const closing = playerAhead > 0 && playerAhead < CLOSING_RANGE && rival.speed > playerSpeed;
   return closing || Math.abs(playerAhead) < ALONGSIDE;
 }
 
-/** Pick the cheapest lane. Ties go to the current lane, then to the lower index. */
+/**
+ * Pick the cheapest lane. Ties go to the current lane, then to the lower index.
+ * `others` are more human karts to make room for (two players); a lane costs the same
+ * whichever human is in it.
+ */
 export function chooseLane(
   rival: Rival,
   all: readonly Rival[],
   game: GameState,
   playerSpeed: number,
   seed: number,
+  others: readonly HumanAt[] = [],
 ): Lane {
   const wished = wishedLane(seed, rival.id, rival.z);
   let best: Lane = rival.lane;
@@ -124,7 +137,9 @@ export function chooseLane(
     cost += Math.abs(lane - rival.lane) * COST_PER_LANE_MOVED;
     if (hazardAhead(rival, x, game)) cost += COST_HAZARD;
     if (slowerRivalAhead(rival, lane, all)) cost += COST_RIVAL;
-    if (playerInTheWay(rival, x, game, playerSpeed)) cost += COST_PLAYER;
+    if (playerInTheWay(rival, x, game, playerSpeed) || others.some((h) => playerInTheWay(rival, x, h, h.speed))) {
+      cost += COST_PLAYER;
+    }
     if (cost < bestCost - 1e-9 || (Math.abs(cost - bestCost) <= 1e-9 && lane === rival.lane)) {
       best = lane;
       bestCost = cost;
@@ -136,7 +151,7 @@ export function chooseLane(
 /** Move one rival by `dt` seconds. `all` is every rival as it was before this step. */
 export function stepRival(rival: Rival, all: readonly Rival[], ctx: RivalContext, dt: number): Rival {
   // Sideways: steer for the lane's line, which leans to the outside of a bend.
-  const lane = chooseLane(rival, all, ctx.game, ctx.playerSpeed, ctx.seed);
+  const lane = chooseLane(rival, all, ctx.game, ctx.playerSpeed, ctx.seed, ctx.others);
   const lean = curvatureAt(ctx.seed, rival.z, ctx.curveScale) * CURVE_LEAN;
   const line = clamp(laneX(lane) - lean, -RIVAL_X_LIMIT, RIVAL_X_LIMIT);
   const vx = clamp((line - rival.x) * RIVAL_STEER_GAIN, -RIVAL_LATERAL, RIVAL_LATERAL);

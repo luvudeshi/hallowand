@@ -58,4 +58,25 @@ for (const e of race.events) { /* sounds, sparks, haptics */ }
 
 `autopilot(state, 'steady' | 'bold')` returns an input from a state alone. The tests use it to drive whole races; the view can use it for a demo lap behind the title screen.
 
-Every tunable number is in `constants.ts`. Spec: `.kiro/specs/last-ride-race/`. Tests: `tests/unit/last-ride-race*.test.ts`, `tests/property/last-ride-race.property.test.ts`.
+## Two players
+
+Two humans and up to six rivals on one road, for a split screen (#53). The one-player functions above do not change.
+
+```ts
+import { createDuel, stepDuel, seatView, duelStandings } from './race';
+
+let duel = createDuel(seed);                          // same options as createRace; rivals at most 6
+duel = stepDuel(duel, [inputSeat0, inputSeat1], dt);  // one RaceInput per human, in seat order
+const left = seatView(duel, 0);                       // a one-player RaceState: draw it as today
+const right = seatView(duel, 1);
+for (const e of left.events) { /* seat 0's sounds and flashes */ }
+if (duel.phase === 'over') show(duelStandings(duel)); // one table, humans marked by `seat`
+```
+
+- Each seat has its own candles, boost, drift, lap, place, finish and events (`duel.seats[n]`).
+- Both seats meet the same hazards. Hits are each seat's own.
+- The humans start side by side at 0 m (seat 0 centre, seat 1 right lane) and drive through each other. Rivals make room for, bump and band to both alike.
+- In `seatView(duel, n)` the other human is one more `Rival`: the spare roster racer's `id` and `kind` (`duel.guest`), its own `name` (`Player 1` or `Player 2`) and `seat` set. Check `rival.seat !== undefined` to draw it as a human.
+- A seat that finishes or loses its last candle stops; the other races on. `duel.phase` is `'over'` when both have stopped.
+
+Every tunable number is in `constants.ts`. Spec: `.kiro/specs/last-ride-race/`. Tests: `tests/unit/last-ride-race*.test.ts`, `tests/property/last-ride-race*.property.test.ts`.
