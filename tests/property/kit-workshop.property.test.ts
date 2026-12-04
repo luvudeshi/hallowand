@@ -4,6 +4,9 @@ import { decode } from '../../kit/src/protocol';
 import { readLayoutLiteral, writeCode } from '../../kit/src/workshop/codegen';
 import { starterScript, writeStarter } from '../../kit/src/workshop/starter';
 import { EMPTY_LOG, LOG_SIZE, logEvent, type LoggedEvent } from '../../kit/src/workshop/log';
+import { SETTLED, SETTLE_FRAMES, holdChanged, settleStep, startSettle } from '../../kit/src/workshop/hold';
+import { NO_GHOST_INPUT, freshGhost, ghostFrame } from '../../kit/src/screen/virtual-model';
+import { DEFAULT_TUNING } from '../../kit/src/types';
 import {
   AREAS,
   KINDS,
@@ -226,6 +229,43 @@ describe('Property 8: pasted code never ends its own script tag', () => {
         const literal = readLayoutLiteral(code);
         expect(literal).not.toBeNull();
         expect(new Function(`return (${literal ?? ''});`)()).toEqual(toLayout(d));
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe('Property 9: the hold names the pose, and the preview re-centres once per change', () => {
+  it('two layouts give the same resting pose exactly when the hold did not change', () => {
+    fc.assert(
+      fc.property(design, design, (a, b) => {
+        const [la, lb] = [toLayout(a), toLayout(b)];
+        const rest = (layout: typeof la) => ghostFrame(freshGhost(), NO_GHOST_INPUT, layout, DEFAULT_TUNING, 0);
+        const [fa, fb] = [rest(la), rest(lb)];
+        const same = fa.alpha === fb.alpha && fa.beta === fb.beta && fa.gamma === fb.gamma;
+        expect(holdChanged(la, lb)).toBe(!same);
+      }),
+      RUNS,
+    );
+  });
+
+  it('says re-centre once for each change followed by three frames, on the third, and never otherwise', () => {
+    // true: the hold changed. false: a frame arrived.
+    fc.assert(
+      fc.property(fc.array(fc.boolean(), { maxLength: 60 }), (steps) => {
+        let state = SETTLED;
+        let sinceChange = Number.POSITIVE_INFINITY;
+        for (const changed of steps) {
+          if (changed) {
+            state = startSettle();
+            sinceChange = 0;
+            continue;
+          }
+          const [next, recenter] = settleStep(state);
+          state = next;
+          sinceChange++;
+          expect(recenter).toBe(sinceChange === SETTLE_FRAMES);
+        }
       }),
       RUNS,
     );

@@ -166,6 +166,11 @@ export function createHand(send: (frame: MotionFrame) => void, onTurn: (steer: n
         input = { ...input, left: false, right: false };
         onTurn(0);
       }
+      if (!has('point')) {
+        // Back to the middle, so the dot and the reading agree when Point comes back.
+        input = { ...input, aim: null };
+        aimDot.style.transform = '';
+      }
       if (next.gestures.length > 0) wake();
     },
     key(key, down, repeat) {
