@@ -14,6 +14,9 @@
     <link rel="stylesheet" href="/site/site.css" />
   </head>
   <body>
+    <!-- slow haze behind the page: two soft pools of light, clipped by their own fixed box -->
+    <div class="haze" aria-hidden="true"><span class="haze-a"></span><span class="haze-b"></span></div>
+
     <a class="skip" href="#apps">Skip to the apps</a>
 
     <header class="top wrap">
@@ -55,16 +58,34 @@
             id="seance-stage"
             role="img"
             aria-label="A phone tilts from side to side. On a spirit board, a planchette follows it from letter to letter and spells: it moves."
-          ></div>
+          >
+            <!-- shown until site/hero/render.ts has drawn the picture -->
+            <div class="stage-wait">
+              <svg viewBox="-50 -50 100 100" width="96" height="96" aria-hidden="true" focusable="false">
+                <circle class="wait-track" r="44" />
+                <circle class="wait-ring" r="44" />
+                <g transform="translate(0 5) scale(0.8)">
+                  <path class="mark-body" d="M0 -42 C8 -28 25 -12 25 4 A25 25 0 0 1 -25 4 C-25 -12 -8 -28 0 -42 Z" />
+                  <circle class="mark-window" cx="0" cy="2" r="9" />
+                </g>
+              </svg>
+              <p>Setting the table.</p>
+            </div>
+          </div>
           <figcaption>
             <span class="readout" id="seance-readout" aria-hidden="true"></span>
             <span class="caption">Tilt the phone. The planchette follows.</span>
+            <!-- shown only by browsers that hand out motion after a tap -->
+            <span class="motion-ask" hidden>
+              <button class="motion-button" type="button">Tap to let the spirits feel your hand.</button>
+              <span class="motion-note">(this lets the page read motion)</span>
+            </span>
           </figcaption>
         </figure>
       </section>
 
       <section class="section wrap" id="apps" aria-labelledby="apps-title">
-        <div class="section-head">
+        <div class="section-head reveal">
           <h2 id="apps-title">One skeleton, two apps.</h2>
           <p>
             The kit is the skeleton: pairing, motion and gestures in one small folder. A game and a work tool are built
@@ -72,10 +93,13 @@
           </p>
         </div>
 
-        <div class="cards">
+        <div class="cards reveal">
           <article class="card card-ember">
-            <svg class="card-art" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-              <rect class="v-sky" width="480" height="220" />
+            <!-- A picture of the running game goes here: one file, site/shots/last-ride.png (or .webp, .jpg),
+                 1280 x 720. site/main.ts swaps it in. Until then this drawing stays. -->
+            <div class="card-pic" id="last-ride-shot">
+            <svg class="card-art" viewBox="0 -50 480 270" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+              <rect class="v-sky" y="-50" width="480" height="270" />
               <defs>
                 <radialGradient id="card-moonlight">
                   <stop offset="0" class="g-bone" stop-opacity="0.24" />
@@ -96,6 +120,9 @@
                 </g>
                 <path id="card-bat" d="M0 -3 L2 -7 L3.5 -3.5 C7 -7 11 -6.5 14 -2.5 C12.5 -2.5 11 -1.5 10 0.5 C9 -1 7 -1 6 1 C5 0 2.5 1.5 0 5 C-2.5 1.5 -5 0 -6 1 C-7 -1 -9 -1 -10 0.5 C-11 -1.5 -12.5 -2.5 -14 -2.5 C-11 -6.5 -7 -7 -3.5 -3.5 L-2 -7 Z" />
               </defs>
+              <!-- a few stars in the taller sky: dots, big and small -->
+              <path class="v-star" d="M34 -28 h.01 M92 -6 h.01 M150 -36 h.01 M214 -14 h.01 M262 -38 h.01 M298 2 h.01 M446 -30 h.01 M462 12 h.01 M186 34 h.01 M22 40 h.01" />
+              <path class="v-star v-star-far" d="M64 14 h.01 M124 -24 h.01 M176 -2 h.01 M238 22 h.01 M318 -30 h.01 M408 -40 h.01 M470 -10 h.01 M40 70 h.01 M252 60 h.01" />
               <circle cx="372" cy="60" r="110" fill="url(#card-moonlight)" />
               <circle class="v-moon" cx="372" cy="60" r="28" />
               <circle class="v-crater" cx="358" cy="70" r="5" />
@@ -167,6 +194,7 @@
               <circle class="v-eye" cx="208" cy="150" r="1.8" />
               <circle class="v-eye" cx="216" cy="150" r="1.8" />
             </svg>
+            </div>
             <div class="card-body">
               <p class="card-kind">Play</p>
               <h3><a href="/apps/last-ride/">Last Ride</a></h3>
@@ -188,34 +216,18 @@
           </article>
 
           <article class="card card-spectral">
-            <svg class="card-art" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-              <rect class="v-sky" width="480" height="220" />
-              <!-- the slide on the wall -->
-              <rect class="v-slide" x="64" y="26" width="300" height="168" rx="6" />
-              <rect class="v-slide-title" x="88" y="50" width="136" height="12" rx="2" />
-              <rect class="v-slide-line" x="88" y="80" width="210" height="6" rx="2" />
-              <rect class="v-slide-line" x="88" y="98" width="188" height="6" rx="2" />
-              <rect class="v-slide-line" x="88" y="116" width="120" height="6" rx="2" />
-              <rect class="v-slide-line" x="88" y="160" width="60" height="6" rx="2" />
-              <!-- the laser: a trail, a soft glow and a dot with a dark outline -->
-              <path class="v-trail" d="M176 152 C204 160 236 150 262 128" />
-              <circle class="v-laser-glow" cx="262" cy="128" r="20" />
-              <circle class="v-laser" cx="262" cy="128" r="7" />
-              <!-- somebody doodled a ghost in the corner of the slide -->
-              <path class="v-doodle" d="M316 180 V160 a11 11 0 0 1 22 0 V180 l-3.7 -4 -3.7 4 -3.6 -4 -3.7 4 -3.6 -4 Z" />
-              <circle class="v-eye" cx="323" cy="160" r="1.6" />
-              <circle class="v-eye" cx="331" cy="160" r="1.6" />
-              <!-- the phone, aimed at the slide -->
-              <path class="v-aim" d="M398 132 L276 128" />
-              <g transform="translate(418 176) rotate(-16)">
-                <rect class="v-phone" x="-30" y="-56" width="60" height="118" rx="10" />
-                <rect class="v-phone-screen" x="-24" y="-48" width="48" height="102" rx="5" />
-                <rect class="v-phone-line" x="-17" y="-40" width="34" height="4" rx="2" />
-                <rect class="v-phone-line" x="-17" y="-30" width="26" height="4" rx="2" />
-                <rect class="v-phone-zone" x="-18" y="-14" width="15" height="30" rx="3" />
-                <rect class="v-phone-zone" x="3" y="-14" width="15" height="30" rx="3" />
-              </g>
-            </svg>
+            <!-- the running app, shot from the dev server: the sample deck in the presenter view -->
+            <div class="card-pic">
+              <img
+                class="card-shot"
+                src="/site/shots/clicker.png"
+                width="1280"
+                height="720"
+                loading="lazy"
+                decoding="async"
+                alt="Clicker showing a slide of its sample deck, with the laser dot on the slide."
+              />
+            </div>
             <div class="card-body">
               <p class="card-kind">Work</p>
               <h3><a href="/apps/clicker/">Clicker</a></h3>
@@ -237,15 +249,15 @@
           </article>
         </div>
 
-        <p class="aside aside-dry">One is for the graveyard shift. The other is for the Monday meeting.</p>
-        <p class="aside">
+        <p class="aside aside-dry reveal">One is for the graveyard shift. The other is for the Monday meeting.</p>
+        <p class="aside reveal">
           Every app works with no phone. The pairing screen lends you a virtual one, driven by the keyboard and the
           mouse.
         </p>
       </section>
 
       <section class="section wrap" id="build" aria-labelledby="build-title">
-        <div class="section-head">
+        <div class="section-head reveal">
           <h2 id="build-title">Build a third in ten lines.</h2>
           <p>
             <code>connect()</code> shows the code to scan, pairs the phone and hands you its motion as plain numbers.
@@ -253,9 +265,14 @@
           </p>
         </div>
 
-        <div class="build">
+        <div class="build reveal">
           <div class="code">
-            <p class="code-bar"><span class="code-dot" aria-hidden="true"></span>tilted-page.ts</p>
+            <div class="code-bar">
+              <span class="code-dot" aria-hidden="true"></span>
+              <span class="code-name">tilted-page.ts</span>
+              <!-- hidden until site/sample/copy.ts wires it -->
+              <button class="copy" id="sample-copy" type="button" aria-live="polite" hidden>Copy</button>
+            </div>
             <pre
               class="code-box"
               tabindex="0"

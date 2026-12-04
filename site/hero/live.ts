@@ -48,21 +48,29 @@ export function tiltFromDevice(beta: number | null, gamma: number | null, restBe
   };
 }
 
-// The rectangle the middle of the window may visit: the border, less the window's radius.
-const PAD = BOARD.inset + BOARD.windowRadius;
-const REACH_X = BOARD.width / 2 - PAD;
-// The letters sit in the middle band of the board, so a little less than the
-// whole height is used: the planchette stays where there is something to point at.
-const TOP = 130;
-const BOTTOM = BOARD.height - PAD;
+/** How far the planchette's outline reaches from the middle of its window (the shape drawn in render.ts). */
+export const PLANCHETTE_REACH = { up: 68, side: 40, down: 47 } as const;
+
+/**
+ * The rectangle the middle of the window may visit. The whole planchette,
+ * not only its window, stays inside the board's border. The top is a little
+ * lower than it could be: the letters sit in the middle band, so the
+ * planchette stays where there is something to point at.
+ */
+export const STEER_AREA = {
+  left: BOARD.inset + PLANCHETTE_REACH.side,
+  right: BOARD.width - BOARD.inset - PLANCHETTE_REACH.side,
+  top: 130,
+  bottom: BOARD.height - BOARD.inset - PLANCHETTE_REACH.down,
+} as const;
 
 /** Where on the board a tilt puts the planchette. Always inside the border. */
 export function targetPose(tilt: Tilt): Pose {
   const steer = unit(tilt.steer);
   const pitch = unit(tilt.pitch);
   return {
-    x: BOARD.width / 2 + steer * REACH_X,
-    y: TOP + ((pitch + 1) / 2) * (BOTTOM - TOP),
+    x: BOARD.width / 2 + (steer * (STEER_AREA.right - STEER_AREA.left)) / 2,
+    y: STEER_AREA.top + ((pitch + 1) / 2) * (STEER_AREA.bottom - STEER_AREA.top),
     rotate: steer * LEAN_DEG,
   };
 }

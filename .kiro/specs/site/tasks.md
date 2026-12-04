@@ -27,9 +27,9 @@ Polish round, after the first look at the running page:
 Round 2 (issue #44):
 
 - [x] 18. `site/hero/live.ts`: tilt from pointer and from device, target pose, follow step, letter under the window, dwell. Unit tests and Properties 9 to 11. _Requirements: 11.1, 11.2, 11.4, 11.5, 11.9_
-- [ ] 19. Live hero in `site/hero/render.ts`: pointer and device input, the frame loop, `is-live`, back to the loop after 6 s, the reduced-motion snap, the motion button, the caption, the loader in the stage. _Requirements: 11.1 to 11.8, 11.10_
-- [ ] 20. Depth: haze layer, a pool of light per section, hairlines, card and code box shadows. _Requirements: 12.1_
-- [ ] 21. Card pictures: the Clicker picture from the running app; the Last Ride slot that takes one file. _Requirements: 12.2 to 12.4_
-- [ ] 22. Copy button and gentle code colours. _Requirements: 12.5, 12.6_
-- [ ] 23. Section reveals and press states. _Requirements: 12.7, 12.8_
+- [x] 19. Live hero in `site/hero/render.ts`: pointer and device input, the frame loop, `is-live`, back to the loop after 6 s, the reduced-motion snap, the motion button, the caption, the loader in the stage. _Requirements: 11.1 to 11.8, 11.10_
+- [x] 20. Depth: haze layer, a pool of light per section, hairlines, card and code box shadows. _Requirements: 12.1_
+- [x] 21. Card pictures: the Clicker picture from the running app; the Last Ride slot that takes one file. _Requirements: 12.2 to 12.4_
+- [x] 22. Copy button and gentle code colours. _Requirements: 12.5, 12.6_
+- [x] 23. Section reveals and press states. _Requirements: 12.7, 12.8_
 - [ ] 24. Look at the running page at 1280 x 720, 1920 x 1080 and 375 x 812, with and without reduced motion; fix what looks weak; save pictures. _Requirements: 12.9, 1.6, 7.1 to 7.4_

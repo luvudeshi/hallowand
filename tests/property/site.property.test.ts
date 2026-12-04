@@ -15,6 +15,7 @@ import {
   DWELL_MS,
   READOUT_LENGTH,
   NO_DWELL,
+  PLANCHETTE_REACH,
   dwell,
   follow,
   targetPose,
@@ -242,8 +243,16 @@ describe('site: steering the hero', () => {
   const anyTilt = fc.record({ steer: anyNumber, pitch: anyNumber });
   // Smaller than any tilt a hand or a sensor can make.
   const EDGE = 1e-9;
+  // The window is inside the border, and so is the whole outline of the planchette around it.
   const inside = (p: { x: number; y: number }): boolean =>
-    p.x >= pad - 1e-9 && p.x <= BOARD.width - pad + 1e-9 && p.y >= pad - 1e-9 && p.y <= BOARD.height - pad + 1e-9;
+    p.x >= pad - 1e-9 &&
+    p.x <= BOARD.width - pad + 1e-9 &&
+    p.y >= pad - 1e-9 &&
+    p.y <= BOARD.height - pad + 1e-9 &&
+    p.x - PLANCHETTE_REACH.side >= BOARD.inset - 1e-9 &&
+    p.x + PLANCHETTE_REACH.side <= BOARD.width - BOARD.inset + 1e-9 &&
+    p.y - PLANCHETTE_REACH.up >= BOARD.inset - 1e-9 &&
+    p.y + PLANCHETTE_REACH.down <= BOARD.height - BOARD.inset + 1e-9;
 
   // Property 9 (site 11.4): steering keeps the window on the board.
   it('Property 9: steering keeps the window on the board', () => {

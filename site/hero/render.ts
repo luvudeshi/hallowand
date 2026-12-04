@@ -281,13 +281,15 @@ const IDLE_MS = 6000;
 const DEVICE_WAKE = 0.08;
 /** While steering, a real phone must move at least this much to count as still in use. */
 const DEVICE_STIR = 0.02;
+/** How long to wait for motion to come by itself before offering the button that asks for it. */
+const MOTION_WAIT_MS = 1000;
 
 const HINT_MOUSE = 'Move the mouse. The phone tilts and the planchette follows.';
 const HINT_TOUCH = 'Tilt this phone, or drag across the picture. The planchette follows.';
 const LIVE_LINE = 'It moves. Rest on a letter to write it down.';
 const MOTION_REFUSED = 'The page cannot read motion here. Drag across the picture instead.';
 
-/** Safari on a phone hands out motion only after a tap. Other browsers have no such function. */
+/** The function some browsers have for asking the visitor for motion. It must be called from a tap. */
 interface MotionGate {
   requestPermission?: () => Promise<string>;
 }
@@ -433,11 +435,19 @@ function steerable({ figure, picture, readout, home, still, onScreen }: Parts): 
   window.addEventListener('pointermove', onPointer, { passive: true });
   window.addEventListener('pointerdown', onPointer, { passive: true });
 
+  const ask = figure.querySelector<HTMLElement>('.motion-ask');
+  const button = ask?.querySelector<HTMLButtonElement>('.motion-button');
+  const note = ask?.querySelector<HTMLElement>('.motion-note');
+
   // A real phone. The first reading is how it is held; steering is measured from there.
   let restBeta: number | null = null;
   let anchor: Tilt | null = null;
+  let heard = false;
   const onDevice = (event: DeviceOrientationEvent): void => {
     if (event.beta === null && event.gamma === null) return;
+    // Motion is coming in, so there is nothing to ask for.
+    heard = true;
+    if (ask) ask.hidden = true;
     if (restBeta === null) restBeta = event.beta ?? 0;
     const tilt = tiltFromDevice(event.beta, event.gamma, restBeta);
     if (!anchor) {
@@ -454,29 +464,26 @@ function steerable({ figure, picture, readout, home, still, onScreen }: Parts): 
   };
 
   if (!('DeviceOrientationEvent' in window)) return;
-  const listen = (): void => window.addEventListener('deviceorientation', onDevice, { passive: true });
+  // Most browsers send motion with no question. Listen at once.
+  window.addEventListener('deviceorientation', onDevice, { passive: true });
+
+  // Some browsers on a phone hand out motion only after a tap. Others have the
+  // same function and need no tap. So the button is offered only on a touch
+  // screen, and only when no motion has come by itself after a moment.
   const gate = window.DeviceOrientationEvent as unknown as MotionGate;
-  const ask = figure.querySelector<HTMLElement>('.motion-ask');
-  const button = ask?.querySelector<HTMLButtonElement>('.motion-button');
-  const note = ask?.querySelector<HTMLElement>('.motion-note');
-  if (typeof gate.requestPermission !== 'function') {
-    listen();
-    return;
-  }
-  if (!ask || !button) return;
-  ask.hidden = false;
+  if (typeof gate.requestPermission !== 'function' || !ask || !button) return;
+  if (!window.matchMedia('(pointer: coarse)').matches) return;
+  window.setTimeout(() => {
+    if (!heard) ask.hidden = false;
+  }, MOTION_WAIT_MS);
   const refused = (): void => {
     button.hidden = true;
     if (note) note.textContent = MOTION_REFUSED;
   };
   button.addEventListener('click', () => {
     gate.requestPermission?.().then((answer) => {
-      if (answer !== 'granted') {
-        refused();
-        return;
-      }
-      ask.hidden = true;
-      listen();
+      if (answer === 'granted') ask.hidden = true;
+      else refused();
     }, refused);
   });
 }

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOARD, HOME, LETTERS, boardDigits, boardGlyphs, glyphFor } from '../../site/hero/board';
 import {
@@ -22,7 +23,9 @@ import {
   FOLLOW_MS,
   LEAN_DEG,
   NO_DWELL,
+  PLANCHETTE_REACH,
   READOUT_LENGTH,
+  STEER_AREA,
   arrived,
   dwell,
   follow,
@@ -339,10 +342,25 @@ describe('steering the hero by hand (11.1 to 11.5)', () => {
   it('puts a level phone on the middle line of the board and leans the planchette with the tilt', () => {
     expect(targetPose({ steer: 0, pitch: 0 }).x).toBe(BOARD.width / 2);
     expect(targetPose({ steer: 0, pitch: 0 }).rotate).toBe(0);
-    expect(targetPose({ steer: -1, pitch: 0 })).toMatchObject({ x: pad, rotate: -LEAN_DEG });
-    expect(targetPose({ steer: 1, pitch: 0 })).toMatchObject({ x: BOARD.width - pad, rotate: LEAN_DEG });
-    expect(targetPose({ steer: 0, pitch: 1 }).y).toBe(BOARD.height - pad);
-    expect(targetPose({ steer: 0, pitch: -1 }).y).toBeGreaterThanOrEqual(pad);
+    expect(targetPose({ steer: -1, pitch: 0 })).toMatchObject({ x: STEER_AREA.left, rotate: -LEAN_DEG });
+    expect(targetPose({ steer: 1, pitch: 0 })).toMatchObject({ x: STEER_AREA.right, rotate: LEAN_DEG });
+    expect(targetPose({ steer: 0, pitch: 1 }).y).toBe(STEER_AREA.bottom);
+    expect(targetPose({ steer: 0, pitch: -1 }).y).toBe(STEER_AREA.top);
+  });
+
+  it('keeps the whole planchette, not only its window, inside the border at every edge of its reach', () => {
+    const { up, side, down } = PLANCHETTE_REACH;
+    expect(STEER_AREA.left - side).toBeGreaterThanOrEqual(BOARD.inset);
+    expect(STEER_AREA.right + side).toBeLessThanOrEqual(BOARD.width - BOARD.inset);
+    expect(STEER_AREA.top - up).toBeGreaterThanOrEqual(BOARD.inset);
+    expect(STEER_AREA.bottom + down).toBeLessThanOrEqual(BOARD.height - BOARD.inset);
+    // The window is well inside too.
+    expect(STEER_AREA.left).toBeGreaterThanOrEqual(pad);
+    expect(STEER_AREA.bottom).toBeLessThanOrEqual(BOARD.height - pad);
+    // The outline the reach is measured from is the one render.ts draws.
+    const render = readFileSync('site/hero/render.ts', 'utf8');
+    expect(render).toContain(`'M0 -${up} C12 -45 ${side} -19 ${side} 7 A${side} ${side} 0 0 1 -${side} 7`);
+    expect(7 + side).toBe(down);
   });
 
   it('can reach every letter: some tilt puts the window right on it', () => {

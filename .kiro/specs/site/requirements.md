@@ -144,7 +144,7 @@ The owner asked for a much stronger look on every screen. The tone in `design.md
 11.3 THE page SHALL ask for motion access only where the browser needs a tap for it, with one quiet button in the words of `design.md`: "Tap to let the spirits feel your hand." and the small line "(this lets the page read motion)". IF access is refused, THEN the page SHALL say what still works.
 11.4 WHILE the visitor steers, THE planchette's window SHALL stay inside the board's border, THE phone SHALL never tilt past the maximum angle, and 2.14 SHALL still hold.
 11.5 WHEN the window rests on a letter for 350 ms, THE read-out SHALL add that letter. THE read-out SHALL keep the last eight letters.
-11.6 WHEN the visitor first steers, THE caption SHALL say "It moves." within 200 ms.
+11.6 WHEN the visitor first steers, THE caption SHALL say "It moves." within 200 ms, and then how to write a letter down. BEFORE that, THE caption SHALL say how to steer with what the visitor has: a mouse, or a phone and a finger.
 11.7 WHEN nobody has steered for 6 seconds, THE planchette SHALL glide home and the loop of 2.3 SHALL start again.
 11.8 IF the visitor prefers reduced motion, THEN steering SHALL place the planchette on the nearest letter at once, with no glide, and with no input the still version SHALL show.
 11.9 THE steering maths (pointer to tilt, device tilt to tilt, tilt to board position, the follow step, the letter under the window, the read-out) SHALL be pure modules with no DOM.
@@ -160,7 +160,7 @@ The owner asked for a much stronger look on every screen. The tone in `design.md
 12.4 EACH card SHALL have one clear button-like line that opens the app, and the whole card SHALL still be one link (3.6).
 12.5 THE code box SHALL have a "Copy" button. WHEN it is pressed, THE ten lines SHALL go to the clipboard and the button SHALL say "Copied" for 2 seconds. IF the clipboard is not available, THEN THE page SHALL select the code and say "Press Ctrl+C to copy".
 12.6 THE sample's colours SHALL be gentle: tints of the token colours mixed towards `--bone`, no full-strength ember in the code.
-12.7 WHILE motion is allowed and the script has run, EACH section SHALL fade and rise into place as it scrolls into view, in 400 ms or less, once. WITHOUT script, with reduced motion, or after 2.5 seconds at the latest, everything SHALL be visible.
+12.7 WHILE motion is allowed and the script has run, EACH section SHALL fade and rise into place as it scrolls into view, in 400 ms or less, once. WITHOUT script or with reduced motion, everything SHALL be visible from the start. IF the browser has not reported what is in view within 2.5 seconds, THEN everything SHALL be shown. NOTHING on the first screen SHALL wait for a reveal.
 12.8 EVERY link and button SHALL answer a press (scale 0.97 in 80 ms where motion is allowed), and SHALL have a hover state and the 3 px focus ring of 8.2.
 12.9 WHEN the page is 375 px or 320 px wide, IT SHALL NOT scroll sideways and every link or button SHALL be at least 44 px tall.
 12.10 THE ids, classes, labels and links that the round 1 tests use SHALL stay. Any that change SHALL be listed in the pull request.
