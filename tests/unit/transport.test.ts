@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createChannelCore, type ChannelWire } from '../../kit/src/transport/channel-core';
 import { TransportError, peerErrorCode, transportError } from '../../kit/src/transport/errors';
+import { loopbackPair, loopbackTransport } from '../../kit/src/transport/loopback';
 
 /** Let every pending microtask run. */
 async function flush(): Promise<void> {
@@ -232,5 +233,151 @@ describe('channel core', () => {
     core.receive('1');
     await flush();
     expect(got).toEqual([]);
+  });
+});
+
+describe('loopback pair', () => {
+  // Requirement 2.1
+  it('delivers to the other end and never to the sender', async () => {
+    const [a, b] = loopbackPair();
+    const atA: string[] = [];
+    const atB: string[] = [];
+    a.onMessage((d) => atA.push(d));
+    b.onMessage((d) => atB.push(d));
+    a.send('to-b');
+    b.send('to-a');
+    await flush();
+    expect(atA).toEqual(['to-a']);
+    expect(atB).toEqual(['to-b']);
+  });
+
+  // Requirement 2.2
+  it('delivers on a microtask, never inside send()', async () => {
+    const [a, b] = loopbackPair();
+    const got: string[] = [];
+    b.onMessage((d) => got.push(d));
+    a.send('x');
+    expect(got).toEqual([]);
+    await Promise.resolve();
+    expect(got).toEqual(['x']);
+  });
+
+  // Requirement 2.3
+  it('delivers every message in order, whatever the reliable flag says', async () => {
+    const [a, b] = loopbackPair();
+    const got: string[] = [];
+    b.onMessage((d) => got.push(d));
+    a.send('1');
+    a.send('2', { reliable: false });
+    a.send('3', { reliable: true });
+    await flush();
+    expect(got).toEqual(['1', '2', '3']);
+  });
+
+  // Requirement 1.4 (loopback side)
+  it('fires onClose on both ends after close() on either', async () => {
+    for (const closer of [0, 1]) {
+      const pair = loopbackPair();
+      const fired = [0, 0];
+      pair[0].onClose(() => fired[0]!++);
+      pair[1].onClose(() => fired[1]!++);
+      pair[closer]!.close();
+      await flush();
+      expect(fired).toEqual([1, 1]);
+    }
+  });
+
+  it('delivers messages sent before close() ahead of the remote onClose', async () => {
+    const [a, b] = loopbackPair();
+    const log: string[] = [];
+    b.onMessage((d) => log.push(d));
+    b.onClose(() => log.push('close'));
+    a.send('1');
+    a.send('2');
+    a.close();
+    await flush();
+    expect(log).toEqual(['1', '2', 'close']);
+  });
+
+  it('keeps messages sent before the receiver listens', async () => {
+    const [a, b] = loopbackPair();
+    a.send('early');
+    await flush();
+    const got: string[] = [];
+    b.onMessage((d) => got.push(d));
+    await flush();
+    expect(got).toEqual(['early']);
+  });
+});
+
+describe('loopback transport', () => {
+  // Requirement 2.4, 2.5
+  it('pairs host and join on the same room', async () => {
+    const t = loopbackTransport();
+    const hosting = t.host('ABCDE');
+    const joined = await t.join('ABCDE');
+    const hosted = await hosting;
+    const got: string[] = [];
+    hosted.onMessage((d) => got.push(d));
+    joined.send('hello');
+    await flush();
+    expect(got).toEqual(['hello']);
+  });
+
+  // Requirement 2.6
+  it('rejects join with peer-unavailable when nobody hosts', async () => {
+    const t = loopbackTransport();
+    await expect(t.join('ABCDE')).rejects.toMatchObject({ code: 'peer-unavailable' });
+  });
+
+  // Requirement 2.7
+  it('rejects a second host on a waiting room with unavailable-id', async () => {
+    const t = loopbackTransport();
+    void t.host('ABCDE');
+    const second = t.host('ABCDE');
+    await expect(second).rejects.toBeInstanceOf(TransportError);
+    await expect(second).rejects.toMatchObject({ code: 'unavailable-id' });
+  });
+
+  // Requirement 2.8
+  it('frees the room after pairing so the screen can host again', async () => {
+    const t = loopbackTransport();
+    const first = t.host('ABCDE');
+    await t.join('ABCDE');
+    await first;
+    await expect(t.join('ABCDE')).rejects.toMatchObject({ code: 'peer-unavailable' });
+    const again = t.host('ABCDE');
+    const phone = await t.join('ABCDE');
+    const screen = await again;
+    const got: string[] = [];
+    screen.onMessage((d) => got.push(d));
+    phone.send('back');
+    await flush();
+    expect(got).toEqual(['back']);
+  });
+
+  // Requirement 2.9
+  it('keeps rooms apart', async () => {
+    const t = loopbackTransport();
+    void t.host('AAAAA');
+    await expect(t.join('BBBBB')).rejects.toMatchObject({ code: 'peer-unavailable' });
+  });
+
+  // Requirement 2.10
+  it('close() rejects waiting hosts with closed, and later calls too', async () => {
+    const t = loopbackTransport();
+    const waiting = t.host('ABCDE');
+    t.close();
+    await expect(waiting).rejects.toMatchObject({ code: 'closed' });
+    await expect(t.host('FGHJK')).rejects.toMatchObject({ code: 'closed' });
+    await expect(t.join('ABCDE')).rejects.toMatchObject({ code: 'closed' });
+  });
+
+  // Requirement 5.4
+  it('never throws synchronously', () => {
+    const t = loopbackTransport();
+    expect(() => {
+      void t.join('ZZZZZ').catch(() => {});
+    }).not.toThrow();
   });
 });
