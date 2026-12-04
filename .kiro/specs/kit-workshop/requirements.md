@@ -150,3 +150,12 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 2. WITH one or two motions on, THE row SHALL look as it did before.
 3. THE shown code, in both forms, SHALL hold no `</script` (in any case) and no `<!--`, whatever the app name, button labels and read-out labels are. THE name and labels the phone shows SHALL be unchanged.
 4. THE shown code and the starter page SHALL use one function for this.
+
+## Requirement 14: The preview keeps a true neutral pose (issue #104)
+
+**User story:** As someone switching motions on and off, I want the readings at rest to be the same whatever order I clicked in, so that the meters never look stuck.
+
+1. WHEN a design change makes the ghost hand hold the preview phone differently (Point switched on or off, or the wheel turned between upright and sideways), THE preview SHALL take a new neutral pose from the new hold. At rest, tilt SHALL then read steer 0.00 and pitch 0.00, and point SHALL read x 0.50 y 0.50.
+2. THE result SHALL NOT depend on the order of the clicks.
+3. WHEN Point is switched off, THE aim SHALL go back to the middle, so the dot and the reading agree when Point comes back.
+4. A real phone joined with "Use your real phone" SHALL NOT be re-centred by this. Nothing in the kit's session or gesture code SHALL change.

@@ -19,6 +19,7 @@ import { COPY, pressHint } from './copy';
 import { kitModuleUrl, starterName, writeStarter } from './starter';
 import { createDesignForm, segmented } from './form';
 import { createHand } from './hand';
+import { SETTLED, holdChanged, settleStep, startSettle, type Settle } from './hold';
 import { createMeters } from './meters';
 import { presetDesign, reduceDesign, startPreset, toLayout, type Design, type DesignAction } from './model';
 import { stageFit } from './stage';
@@ -320,6 +321,8 @@ export function startPage(root: HTMLElement): void {
   let previewApp = '';
   let previewRun = 0;
   let renameTimer = 0;
+  /** The wait after the ghost hand changes its hold. When it ends, the preview re-centres. */
+  let settle: Settle = SETTLED;
 
   /** The Workshop's transport for the preview: hosting hands the other end to the frame. */
   function previewTransport(): Transport {
@@ -349,7 +352,17 @@ export function startPage(root: HTMLElement): void {
           return;
         }
         previewPad = pad;
-        previewOff = meters.listen(pad);
+        const offMeters = meters.listen(pad);
+        // After the hand changes its hold, take the neutral pose again from the new hold.
+        const offRaw = pad.on('raw', () => {
+          const [next, recenter] = settleStep(settle);
+          settle = next;
+          if (recenter) pad.recenter();
+        });
+        previewOff = () => {
+          offMeters();
+          offRaw();
+        };
         // The design may have moved on while the phone woke.
         pad.layout(layout);
         pad.display(shownValues());
@@ -470,6 +483,7 @@ export function startPage(root: HTMLElement): void {
     const before = layout;
     design = next;
     layout = toLayout(design);
+    if (holdChanged(before, layout)) settle = startSettle();
     draw();
     if (JSON.stringify(before) !== JSON.stringify(layout)) {
       for (const pad of [previewPad, realPad]) {
