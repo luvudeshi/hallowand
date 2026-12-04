@@ -1,0 +1,131 @@
+# Design: kit-workshop
+
+## Overview
+
+One page, `/kit/workshop/`, three columns at 1280 x 720:
+
+| Design (left) | Phone (middle) | What your page gets / Your code (right, two tabs) |
+|---|---|---|
+| presets, name, held, accent, motions, buttons, read-outs | the real pad in a phone-sized frame, hand controls under it, "Use your real phone" | meters, last 5 events, two senders / the code, Copy, three lines |
+
+The page is a workbench: a dark table, the phone lying in a pool of warm light in the middle, tools on the left, gauges on the right. Same tokens, type and grain as the landing page and the pairing overlay.
+
+## Architecture
+
+```
+kit/workshop/index.html            one entry; ?frame=phone runs the preview phone inside the frame
+kit/src/workshop/
+  model.ts      pure   Design, actions, reducer, presets, toLayout
+  codegen.ts    pure   Design → TypeScript text
+  log.ts        pure   event → short line, the thinned list of 5
+  copy.ts       pure   every visible word
+  bridge.ts     types  what the page and the frame say to each other
+  main.ts       DOM    reads ?frame and loads page.ts or frame.ts
+  page.ts       DOM    builds the page, holds the design, runs both pads
+  form.ts       DOM    the Design column
+  meters.ts     DOM    the meters, the event list, the senders
+  hand.ts       DOM    tilt, aim and shake controls; ghost pose maths → MotionFrames
+  frame.ts      DOM    inside the frame: the pad reducer + view loop, as kit/src/pad/main.ts does
+kit/styles/workshop.css
+```
+
+### How the preview phone is wired
+
+1. `page.ts` makes an iframe at `/kit/workshop/?frame=phone`. `frame.ts` runs there with `pad.css`, so the pad's own styles and viewport maths apply to a phone-sized box (portrait 300 x 600, landscape 600 x 300, scaled to fit the column with a CSS transform).
+2. `page.ts` calls the public `connect({ app, layout, mount: hiddenBox, virtual: false, transport })`. The `transport` is the Workshop's own: its `host(room)` makes a `loopbackPair()` and hands the phone end to the frame. Nothing else is special: the session, recognisers and Pad are the ones every app gets.
+3. In the frame, the pad reducer starts with that room and `needsTap: false`. Its `join` effect gets the phone end. It says hello, gets the layout, draws it, and sends zone events from real pointer events in the frame.
+4. `hand.ts` turns drags and keys into `GhostInput`, steps `ghostStep` / `ghostFrame` / `ghostSent` from `kit/src/screen/virtual-model.ts` each animation frame, and gives the frame to the pad reducer as a `frame` event. The reducer sends `motion` messages, and the pad's own "feel" (horizon, wisp) moves too.
+5. Each design change calls `pad.layout(toLayout(design))` on the preview pad and, when joined, on the real pad. A new app name reconnects the preview pad (the app name is only sent in `welcome`), after a short pause in typing.
+
+### The real phone
+
+"Use your real phone" calls `connect({ app, layout, mount: realBox, virtual: false })` with no transport, so the kit picks PeerJS, or the broadcast transport with `?dev=tabs`, exactly as for an app. The overlay draws inside `realBox`, which covers the phone and meter columns while pairing. A Cancel button closes that pad. Once joined, the real pad's events feed the same meters, and every edit is sent to it.
+
+## Components and interfaces
+
+```ts
+// model.ts
+export type Motion = 'tilt' | 'point' | 'shake';
+export type PresetId = 'wheel' | 'remote' | 'blank';
+export interface Design {
+  readonly app: string;
+  readonly orientation: PadLayout['orientation'];
+  readonly theme: 'ember' | 'spectral';
+  readonly gestures: readonly Motion[];
+  readonly zones: readonly ZoneSpec[];
+  readonly display: readonly DisplaySpec[];
+}
+export type DesignAction =
+  | { type: 'preset'; preset: PresetId }
+  | { type: 'app'; name: string }
+  | { type: 'orientation'; value: PadLayout['orientation'] }
+  | { type: 'theme'; value: 'ember' | 'spectral' }
+  | { type: 'motion'; motion: Motion; on: boolean }
+  | { type: 'add-zone' }
+  | { type: 'remove-zone'; index: number }
+  | { type: 'zone-label'; index: number; label: string }
+  | { type: 'zone-area'; index: number; area: ZoneSpec['area'] }
+  | { type: 'zone-mode'; index: number; mode: ZoneSpec['mode'] }
+  | { type: 'add-readout' }
+  | { type: 'remove-readout'; index: number }
+  | { type: 'readout-label'; index: number; label: string }
+  | { type: 'readout-kind'; index: number; kind: DisplaySpec['kind'] };
+export const MAX_ZONES = 6, MAX_READOUTS = 6, MAX_LABEL = 16, MAX_APP = 24;
+export function presetDesign(preset: PresetId): Design;
+export function reduceDesign(design: Design, action: DesignAction): Design;   // never throws
+export function toLayout(design: Design): PadLayout;
+export function slugFor(label: string, taken: readonly string[], fallback: string): string;
+
+// codegen.ts
+export interface CodeOptions { kitImport?: string }  // default KIT_IMPORT
+export const KIT_IMPORT = 'planchette';
+export function writeCode(design: Design, options?: CodeOptions): string;
+export function layoutLiteral(layout: PadLayout, indent?: string): string;     // a TS object literal
+export function readLayoutLiteral(code: string): unknown;                     // for tests: the literal back as data
+
+// log.ts
+export type LoggedEvent =
+  | { event: 'tilt'; payload: PadEvents['tilt'] } | { event: 'point'; payload: PadEvents['point'] }
+  | { event: 'shake'; payload: PadEvents['shake'] } | { event: 'zone'; payload: PadEvents['zone'] }
+  | { event: 'status'; payload: PadStatus };
+export function eventLine(e: LoggedEvent): string;                 // "tilt { steer: 0.42, pitch: -0.10 }"
+export interface EventLog { readonly lines: readonly { id: number; text: string }[]; readonly lastAt: Record<string, number>; readonly next: number }
+export function logEvent(log: EventLog, e: LoggedEvent, now: number): EventLog; // tilt and point at most every 250 ms
+export const LOG_SIZE = 5;
+
+// bridge.ts
+export interface FrameApi { attach(channel: Channel, room: string): void; frame(frame: MotionFrame): void; press(index: number, down: boolean): void }
+export interface PageApi { ready(api: FrameApi): void; key(event: { key: string; down: boolean; repeat: boolean }): void }
+export const BRIDGE_KEY = '__hallowandWorkshop';
+```
+
+## Data models
+
+`Design` is the whole state of the left column. `toLayout` always returns `{ orientation, gestures, title: app, theme, zones, display }` (`display` left out when empty), so the presets compare equal to the sample layouts with `toEqual`.
+
+Ids: a new button is "Button" / `button`, then `button-2` and so on. A label edit re-derives the id from the label: lowercase letters and digits, other runs become `-`, trimmed, at most 16 characters; empty becomes the fallback; a clash gets `-2`, `-3`. Read-outs work the same with "Read-out" / `readout`.
+
+## Correctness properties
+
+1. **Always a valid layout.** For any start preset and any sequence of actions (including bad indexes, long, empty or odd labels), `toLayout` passes the protocol's layout check (`decode` of a `layout` message gives the same layout back), ids are unique and match `/^[a-z0-9]+(-[a-z0-9]+)*$/`, labels are 1 to 16 characters, there are at most 6 buttons and 6 read-outs, and motions are a subsequence of tilt, point, shake. _Validates 2.4, 2.5, 2.6, 2.7._
+2. **The code holds the layout.** For any reachable design, the layout literal inside `writeCode(design)` reads back to exactly `toLayout(design)`. _Validates 6.1, 6.2._
+3. **Handlers match the design.** For any reachable design, the code has `pad.on('tilt'` / `'point'` / `'shake'` exactly for the chosen motions, `pad.on('zone'` exactly when there is a button, and a `case '<id>'` for every button id and no other. _Validates 6.3._
+4. **Edits stay local.** For any design and any edit to one button or read-out, every other button and read-out is unchanged. _Validates 2.2, 2.3._
+5. **The event list stays short and in order.** For any sequence of events and times, the log holds at most 5 lines, newest first, and ids rise. _Validates 5.3._
+
+Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank preset; limits; `eventLine` for each event; the code for each preset type-checks with the TypeScript compiler against `kit/src/index.ts`; `workshop.css` uses tokens only and animates only transform and opacity.
+
+## Error handling
+
+- `reduceDesign` never throws; a bad action returns the design unchanged.
+- `connect()` rejecting: the preview shows "The phone would not wake. Reload to try again." and the form keeps working. A real phone that drops: the kit's own overlay and toast speak; the Workshop shows "Real phone: away" and keeps the preview.
+- Clipboard refused: the code is selected instead and the button says "Press Ctrl+C".
+
+## Testing strategy
+
+Unit tests in `tests/unit/kit-workshop*.test.ts`, property tests in `tests/property/kit-workshop*.property.test.ts`, fast-check with `numRuns: 200` or more. No test touches the DOM or the network. The DOM files are checked by pictures at 1280 x 720 and 1440 x 900.
+
+## Assumptions
+
+- The `hallowand` import alias (#71) is not on `main` yet, so `KIT_IMPORT` is `'planchette'`. One constant changes it.
+- `kit/src/pad/main.ts` runs on import, so `frame.ts` repeats its small loop (start, join, send, pointer, resize) instead of importing it. `frame.ts` reads motion from the page, never from sensors.
