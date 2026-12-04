@@ -1,10 +1,11 @@
 import { describe, it } from 'vitest';
 import fc from 'fast-check';
-import { DEFAULT_TUNING, type MotionFrame, type PadLayout, type Tuning } from '../../kit/src/types';
+import { DEFAULT_TUNING, type MotionFrame, type PadLayout, type Tuning, type ZoneSpec } from '../../kit/src/types';
 import { upVector, type Vec3 } from '../../kit/src/sensors/up-vector';
 import { calibrate } from '../../kit/src/gestures/calibrate';
 import { tiltStep } from '../../kit/src/gestures/tilt';
 import { freshPointState, pointStep, type PointState } from '../../kit/src/gestures/point';
+import { emptyZoneState, releaseAll, zoneStep, type ZoneEvent, type ZoneTouch } from '../../kit/src/gestures/zones';
 import { freshShakeState, shakeStep, type ShakeState } from '../../kit/src/gestures/shake';
 import { wrap180 } from '../../kit/src/filters/angle';
 
@@ -306,6 +307,118 @@ describe('shake properties', () => {
           return ev === null && next === state;
         },
       ),
+      RUNS,
+    );
+  });
+});
+
+// ---- zones ----
+
+const zoneLayout: ZoneSpec[] = [
+  { id: 'a', label: 'A', area: 'left', mode: 'tap' },
+  { id: 'b', label: 'B', area: 'right', mode: 'tap' },
+  { id: 'gas', label: 'Gas', area: 'right', mode: 'hold' },
+  { id: 'brake', label: 'Brake', area: 'left', mode: 'hold' },
+];
+const zoneIds = ['a', 'b', 'gas', 'brake', 'ghost']; // 'ghost' is not in the layout
+
+const touchKind = fc.constantFrom('down', 'down', 'move-in', 'move-out', 'up', 'up', 'cancel');
+const touchScript = fc
+  .array(fc.record({ kind: touchKind, pointer: fc.integer({ min: 0, max: 3 }), zone: fc.constantFrom(...zoneIds), gap: fc.oneof(num(0, 100), num(0, 600)) }), { minLength: 0, maxLength: 80 })
+  .map((steps) => {
+    let t = 0;
+    return steps.map(({ kind, pointer, zone, gap }): ZoneTouch => {
+      t += gap;
+      if (kind === 'down') return { phase: 'down', pointer, zone, t };
+      if (kind === 'move-in') return { phase: 'move', pointer, inside: true, t };
+      if (kind === 'move-out') return { phase: 'move', pointer, inside: false, t };
+      return { phase: kind, pointer, t };
+    });
+  });
+
+function runTouches(touches: ZoneTouch[]) {
+  let state = emptyZoneState();
+  const events: ZoneEvent[] = [];
+  for (const touch of touches) {
+    let ev: ZoneEvent[];
+    [state, ev] = zoneStep(state, touch, zoneLayout);
+    events.push(...ev);
+  }
+  return { state, events };
+}
+
+describe('zone properties', () => {
+  // Property 22 (kit-gestures 7.5, 7.6): a tap is exactly: released in time, never left, not cancelled
+  it('a tap zone emits a tap if and only if released within 250 ms without leaving', () => {
+    const move = fc.record({ inside: fc.boolean(), gap: num(0, 120) });
+    fc.assert(
+      fc.property(
+        fc.constantFrom('a', 'b'),
+        num(0, 1e6),
+        fc.array(move, { maxLength: 5 }),
+        fc.oneof(num(0, 400), fc.constantFrom(0, 249, 250, 251)),
+        fc.constantFrom<'up' | 'cancel'>('up', 'up', 'cancel'),
+        (zone, t0, moves, total, end) => {
+          // moves happen before the release; the release is `total` ms after the touch began
+          const touches: ZoneTouch[] = [{ phase: 'down', pointer: 1, zone, t: t0 }];
+          let t = t0;
+          let left = false;
+          for (const m of moves) {
+            t = Math.min(t + m.gap, t0 + total);
+            touches.push({ phase: 'move', pointer: 1, inside: m.inside, t });
+            if (!m.inside) left = true;
+          }
+          const tEnd = t0 + total;
+          touches.push({ phase: end, pointer: 1, t: tEnd });
+          const { events, state } = runTouches(touches);
+          const expectTap = end === 'up' && !left && tEnd - t0 <= 250; // the literal from requirement 7.5, not the constant under test
+          const ok = expectTap ? events.length === 1 && events[0]?.phase === 'tap' && events[0].id === zone && events[0].t === tEnd : events.length === 0;
+          return ok && Object.keys(state.touches).length === 0;
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  // Property 23 (kit-gestures 7.4, 7.9, 7.10): nothing is left pressed after releaseAll,
+  // and down/up always alternate per hold zone
+  it('downs and ups match per hold zone, alternate, and releaseAll leaves nothing held', () => {
+    fc.assert(
+      fc.property(touchScript, num(0, 1e6), (touches, tEnd) => {
+        let state = emptyZoneState();
+        const events: ZoneEvent[] = [];
+        for (const touch of touches) {
+          let ev: ZoneEvent[];
+          [state, ev] = zoneStep(state, touch, zoneLayout);
+          events.push(...ev);
+        }
+        let last: ZoneEvent[];
+        [state, last] = releaseAll(state, zoneLayout, tEnd);
+        events.push(...last);
+
+        if (Object.keys(state.touches).length !== 0) return false;
+        for (const id of ['gas', 'brake']) {
+          const phases = events.filter((e) => e.id === id).map((e) => e.phase);
+          // strictly alternating down, up, down, up ... ending on up
+          if (!phases.every((p, i) => p === (i % 2 === 0 ? 'down' : 'up'))) return false;
+          if (phases.length % 2 !== 0) return false;
+        }
+        return true;
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 24 (kit-gestures 7.7): tap zones only ever tap; hold zones never tap
+  it('tap zones emit only tap and hold zones emit only down and up', () => {
+    fc.assert(
+      fc.property(touchScript, (touches) => {
+        const { events } = runTouches(touches);
+        return events.every((e) => {
+          const mode = zoneLayout.find((z) => z.id === e.id)?.mode;
+          return mode === 'tap' ? e.phase === 'tap' : mode === 'hold' && e.phase !== 'tap';
+        });
+      }),
       RUNS,
     );
   });
