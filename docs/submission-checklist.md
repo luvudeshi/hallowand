@@ -28,7 +28,11 @@ If a direction is reversed, tell the agent exactly which check failed (e.g. "clo
 
 Script and shot list: [`docs/video.md`](video.md). Under 3:00. Public on YouTube. Start the upload as early as possible — uploads and processing can take a long time.
 
-## 3. Make the repository public **(you)**
+## 3. Tools disclosure — 5 minutes **(you and your teammate)**
+
+The Kiroween FAQ says work done in another AI coding tool does not count as Kiro use and should be disclosed. Fill in the "Tools used besides Kiro" section of [`docs/kiro.md`](kiro.md) in your own words: which issues each of you built through which Kiro surface (IDE, CLI, Web), and anything else used. Your teammate asked to write their side themselves (comment on issue #13). Then delete the "To be completed" note.
+
+## 3a. Make the repository public **(you)**
 
 GitHub → `luvudeshi/planchette` → Settings → General → Danger zone → Change visibility → Public. Then check the repo page's **About** box shows **MIT license**. The agents keep the repo free of secrets (CI checks every push), but glance at the latest CI run before flipping.
 
