@@ -43,7 +43,7 @@ Voice from `design.md`: short, dry, kind, a little mischief, sentence case, no e
 | 3 | How it works | Walk the three steps; mention the tap is the only permission. |
 | 4 | What the phone does | Name the four things; point at the laser dot. |
 | 5 | Privacy | Say where each thing travels; the broker only introduces. |
-| 6 | Close | The one allowed exclamation-free "It moves."; thank, point at the repo. |
+| 6 | Close | Say "It moves." and wait a beat; thank them and mention the repository. |
 
 ## Testing
 
