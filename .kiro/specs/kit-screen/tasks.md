@@ -4,10 +4,10 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 
 ## Ground work
 
-- [ ] 1. Add the adapter `kit/src/screen/deps.ts` and the stand-ins in `kit/src/screen/standin/` (gestures by the `sensors.md` formulas; loopback transport; peer and broadcast rejecting `unsupported`). _Requirements: 1.5_
-- [ ] 2. Add `copy.ts`, `emitter.ts` and `reconnect.ts` with example tests in `tests/unit/screen-emitter.test.ts`. _Requirements: 7.1, 7.2, 8.2, 8.3, 10.5_
-  - [ ] 2.1 Property 10: unsubscribe is exact. _Requirements: 7.1, 7.9_
-  - [ ] 2.2 Property 14: the retry schedule. _Requirements: 8.2, 8.3_
+- [x] 1. Add the adapter `kit/src/screen/deps.ts`. The transports (#2) and gestures (#3) reached `origin/main` before this task was committed, so the adapter points at the real `kit/src/gestures`, `kit/src/sensors` and `kit/src/transport` from the start and no stand-in is committed. _Requirements: 1.5_
+- [x] 2. Add `copy.ts`, `emitter.ts` and `reconnect.ts` with example tests in `tests/unit/screen-emitter.test.ts`. _Requirements: 7.1, 7.2, 8.2, 8.3, 10.5_
+  - [x] 2.1 Property 10: unsubscribe is exact. _Requirements: 7.1, 7.9_
+  - [x] 2.2 Property 14: the retry schedule. _Requirements: 8.2, 8.3_
 
 ## Pure core
 
@@ -47,5 +47,5 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 
 ## Wrap-up
 
-- [ ] 14. Swap `deps.ts` to the real `kit/src/gestures` and `kit/src/transport` once they are on `origin/main`, delete `kit/src/screen/standin/`, and run every screen test again. _Requirements: 1.5, 2.2_
+- [x] 14. Point `deps.ts` at the real `kit/src/gestures` and `kit/src/transport` and run every screen test against them. Done as part of task 1: the stand-ins written while those issues were open were deleted before the first commit. _Requirements: 1.5, 2.2_
 - [ ] 15. Final check: `npx tsc --noEmit` and the screen tests green; every property has a test with 200 runs or more; no `any` in exported types, no `@ts-ignore`, no `console.log`; no colour outside `tokens.css`; only owned files changed. _Requirements: 10.1 to 10.5_
