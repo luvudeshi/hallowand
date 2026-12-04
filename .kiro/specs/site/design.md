@@ -40,7 +40,7 @@ tests/property/site.property.test.ts
 |---|---|---|
 | Skip link | `a.skip` | "Skip to the apps" (8.3) |
 | Top bar | `header` | wordmark "Planchette" on the left; "GitHub" link on the right |
-| Hero | `section.hero` | `h1`, lede, ember button "Drive the hearse", quiet link "Present with Clicker", note "No phone? Borrow a ghost one."; the illustration in a `figure` |
+| Hero | `section.hero` | `h1`, lede, ember button "Play Last Ride", quiet link "Present with Clicker", note "No phone? Borrow a ghost one."; the illustration in a `figure` |
 | Apps | `section#apps` | `h2` "One skeleton, two apps", the Skeleton Crew paragraph, two cards |
 | Build | `section#build` | `h2` "Build a third in ten lines", two sentences, the code box, a link to the kit folder |
 | Footer | `footer` | GitHub, MIT licence, phone page, "Nothing leaves the room." |
