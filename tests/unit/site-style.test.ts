@@ -543,7 +543,7 @@ describe('site: the first minute (requirement 13)', () => {
 });
 
 describe('site: boundaries (9.2, 9.3)', () => {
-  const allowed = /^(\.\.?\/|@fontsource(-variable)?\/|planchette$)/;
+  const allowed = /^(\.\.?\/|@fontsource(-variable)?\/|(planchette|hallowand)$)/;
 
   it.each(siteTs)('%s imports only its own files, the fonts and the kit entry', (path) => {
     const text = read(path);
@@ -552,7 +552,10 @@ describe('site: boundaries (9.2, 9.3)', () => {
       expect(spec).toMatch(allowed);
       expect(spec).not.toMatch(/kit\/src|apps\//);
     }
-    if (!path.endsWith('sample/build-your-own.ts')) expect(specs).not.toContain('planchette');
+    if (!path.endsWith('sample/build-your-own.ts')) {
+      expect(specs).not.toContain('planchette');
+      expect(specs).not.toContain('hallowand');
+    }
   });
 
   it.each(siteTs)('%s has no console output, any, ts-ignore or innerHTML', (path) => {

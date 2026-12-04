@@ -26,7 +26,7 @@ The phone stays thin. It reads sensors, sends raw motion frames and touches, and
 ## Quick start
 
 ```ts
-import { connect } from 'planchette';
+import { connect } from 'hallowand';
 
 const pad = await connect({
   app: 'Hello',
@@ -47,7 +47,7 @@ pad.on('zone', ({ id, phase }) => id === 'fire' && phase === 'tap' && pad.displa
 
 ## Reference
 
-Everything below is exported from `planchette`. Apps import the kit only through that name and never reach into `kit/src/`.
+Everything below is exported from `hallowand`. Apps import the kit only through that name and never reach into `kit/src/`. The name `planchette` is an older name for the same module and still works.
 
 ### connect and ConnectOptions
 
@@ -206,7 +206,7 @@ The ghost phone prints its own keys next to the zones, so you do not need to rem
 **3. A scripted phone in a unit test.** `connect()` accepts `options.transport`. Give it a `loopbackTransport()`, which pairs a host and a joiner in memory, and a test can play the phone by sending the protocol's JSON messages (see "Protocol" in `tech.md`). This example runs in Node with no network and no DOM beyond what your app needs:
 
 ```ts
-import { connect, type PadLayout, type Transport } from 'planchette';
+import { connect, type PadLayout, type Transport } from 'hallowand';
 import { loopbackTransport } from '../../kit/src/transport';
 
 const layout: PadLayout = { orientation: 'portrait', gestures: [], zones: [{ id: 'fire', label: 'Fire', area: 'full', mode: 'tap' }] };
@@ -224,7 +224,7 @@ pad.on('zone', ({ id }) => taps.push(id));
 phone.send(JSON.stringify({ k: 'zone', id: 'fire', phase: 'tap', t: 1 })); // a tick later, taps is ['fire']
 ```
 
-`loopbackTransport` and `broadcastTransport` are not exported from `planchette`. The public API is `connect` and the types. Code under `tests/` imports the transports from `kit/src/transport`, as above, and apps do not import them at all. Messages the phone may send are `hello`, `motion`, `zone` and `pong`. `motion` frames are `MotionFrame`s, and the receiver drops any frame whose `seq` is not greater than the last one.
+`loopbackTransport` and `broadcastTransport` are not exported from `hallowand`. The public API is `connect` and the types. Code under `tests/` imports the transports from `kit/src/transport`, as above, and apps do not import them at all. Messages the phone may send are `hello`, `motion`, `zone` and `pong`. `motion` frames are `MotionFrame`s, and the receiver drops any frame whose `seq` is not greater than the last one.
 
 ## Limits
 
@@ -235,7 +235,7 @@ phone.send(JSON.stringify({ k: 'zone', id: 'fire', phase: 'tap', t: 1 })); // a 
 
 ## Worked examples
 
-Two apps are built on this kit and import it only through `planchette`. They never import each other.
+Two apps are built on this kit and import it only through `hallowand`. They never import each other.
 
 - [`apps/last-ride`](../apps/last-ride/) is a Halloween kart race. It shows `tilt` for steering, `shake` for the boost, hold zones for gas and brake, haptics, and the phone as a dashboard (place, lap, speed, boost).
 - [`apps/clicker`](../apps/clicker/) is a presentation remote for PDFs. It shows `point` for the laser, tap zones for next and previous, hold zones for spotlight and ink, and the phone as a speaker-notes screen.

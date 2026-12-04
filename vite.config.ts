@@ -9,7 +9,10 @@ export default defineConfig(({ mode }) => ({
   // can open the pad page (motion sensors need a secure context).
   plugins: mode === 'lan' ? [basicSsl()] : [],
   resolve: {
-    alias: { planchette: resolve(root, 'kit/src/index.ts') },
+    alias: {
+      planchette: resolve(root, 'kit/src/index.ts'),
+      hallowand: resolve(root, 'kit/src/index.ts'),
+    },
   },
   build: {
     target: 'es2022',
