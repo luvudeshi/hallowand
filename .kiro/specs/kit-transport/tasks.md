@@ -20,4 +20,4 @@ Tick a box when the task is done and `npm run typecheck` and `npm test` are gree
   - [x] 9.1 Property 8: peer routing
   - [x] 9.2 Property 9: error mapping is total and stable
   - [x] 9.3 Property 11: host id format
-- [ ] 10. Finish `kit/src/transport/index.ts` (exports per 6.5). Check that no module in `kit/src/transport/` uses `any`, `@ts-ignore` or console output other than `[planchette]` warnings, and that nothing outside `types.ts` and itself is imported. Run `npm run typecheck` and `npm test`. _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
+- [x] 10. Finish `kit/src/transport/index.ts` (exports per 6.5). Check that no module in `kit/src/transport/` uses `any`, `@ts-ignore` or console output other than `[planchette]` warnings, and that nothing outside `types.ts` and itself is imported. Run `npm run typecheck` and `npm test`. _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5_
