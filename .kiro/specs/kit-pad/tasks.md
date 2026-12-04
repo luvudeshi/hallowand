@@ -25,12 +25,12 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## The reducer
 
-- [ ] 7. Add `reducer.ts`: model, events, effects, `reduce`, `screenOf`, `safePattern`, `wantsStream`, `wantsSensors`, with an example test per row of the table in `design.md`. _Requirements: 1.3, 1.4, 2.5, 3.1 to 3.4, 5.1 to 5.7, 8.1 to 8.3, 9.1 to 9.6, 10.1 to 10.3_
-  - [ ] 7.1 Property 7: the reducer never throws. _Requirements: 9.1, 9.6_
-  - [ ] 7.2 Property 8: motion only when asked. _Requirements: 8.1, 8.2_
-  - [ ] 7.3 Property 9: hello first, once. _Requirements: 3.1, 3.2, 3.4_
-  - [ ] 7.4 Property 10: holds balance. _Requirements: 5.5, 5.6, 5.7_
-  - [ ] 7.5 Property 12: safe vibration. _Requirements: 9.3_
+- [x] 7. Add `reducer.ts`: model, events, effects, `reduce`, `screenOf`, `safePattern`, `wantsStream`, `wantsSensors`, with an example test per row of the table in `design.md`. _Requirements: 1.3, 1.4, 2.5, 3.1 to 3.4, 5.1 to 5.7, 8.1 to 8.3, 9.1 to 9.6, 10.1 to 10.3_
+  - [x] 7.1 Property 7: the reducer never throws. _Requirements: 9.1, 9.6_
+  - [x] 7.2 Property 8: motion only when asked. _Requirements: 8.1, 8.2_
+  - [x] 7.3 Property 9: hello first, once. _Requirements: 3.1, 3.2, 3.4_
+  - [x] 7.4 Property 10: holds balance. _Requirements: 5.5, 5.6, 5.7_
+  - [x] 7.5 Property 12: safe vibration. _Requirements: 9.3_
 
 ## The page
 
