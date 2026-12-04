@@ -57,3 +57,10 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 28. Move `safeScript` to `codegen.ts`, return `writeCode` through it, and re-export it from `starter.ts`. Unit tests for both forms and property 8. _Requirements: 13.3, 13.4_
 - [x] 29. Measure the row against its column with all three motions at 1280 x 720, 1366 x 768, 1440 x 810, 1920 x 1080, 1024 x 768 and 390 x 844, and with the wheel and remote presets, before and after. Pictures of the three-motion row. _Requirements: 13.1, 13.2_
 - [x] 30. Paste the "Any page" code for an app named with `</script>` into an empty HTML file, open it from disk, and check pairing and the ghost phone. _Requirements: 13.3_
+
+## Issue #104: a true neutral pose
+
+- [ ] 31. Add `hold.ts` with `holdFor`, `holdChanged`, `startSettle` and `settleStep`, with unit tests and property 9. _Requirements: 14.1, 14.2_
+- [ ] 32. In `page.ts`, start the count in `apply` when the hold changed and re-centre the preview pad from a `raw` listener. Leave the real pad alone. _Requirements: 14.1, 14.4_
+- [ ] 33. In `hand.ts`, put the aim back in the middle when Point goes off. _Requirements: 14.3_
+- [ ] 34. Read the meters at rest in the running Workshop for each click order, before and after, and check that the aim pad and the tilt track still move the readings. _Requirements: 14_

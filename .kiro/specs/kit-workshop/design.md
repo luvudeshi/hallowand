@@ -140,6 +140,14 @@ Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank 
 - `safeScript` moves from `starter.ts` to `codegen.ts`, and `writeCode` returns through it. `starter.ts` re-exports it, so the starter and the shown code share it. In a JavaScript string `<\/` reads as `</` and `<\!` as `<!`, so the layout still reads back exactly (properties 2 and 7 keep passing). A button label also lands in a line comment, where the extra backslash is harmless.
 - Property 8. **Pasted code never ends its own script tag.** For any reachable design, plus names and labels that hold `</script>`, `</SCRIPT` or `<!--`, neither form of the code matches `/<\/script/i` or holds `<!--`, the code still parses as a module body, and its layout reads back to exactly `toLayout(design)`. _Validates 13.3._
 
+## A true neutral pose after the hold changes (issue #104)
+
+- The ghost pose maths holds the phone flat when the layout has Point (the remote pose) and upright otherwise (the wheel pose, by orientation). The kit takes its neutral pose from the first frame and keeps it when only the motions change, which is right for a real phone. In the Workshop the hand jumps from one hold to the other, so the old neutral pose made pitch read 1.00 and the pointer sit at the edge.
+- `hold.ts` (pure): `holdFor(layout)` names the hold (`remote`, `wheel-portrait`, `wheel-landscape`), and `holdChanged(before, after)` compares two layouts. `startSettle()` and `settleStep()` count `SETTLE_FRAMES` (3) frames down and say, once, when to re-centre. The wait lets a frame from the old hold that is still on its way arrive first, so it cannot become the neutral pose.
+- `page.ts`: `apply` starts the count when the hold changed. A `raw` listener on the preview pad steps it and calls `pad.recenter()` on the frame that ends the wait. `recenter()` is the kit's public call, so nothing in the session changes. The real pad is left alone.
+- `hand.ts`: with Point off, the aim goes back to null (the middle) and the dot to the middle of its pad.
+- Property 9. **The hold names the pose, and the preview re-centres once per change.** For any two layouts, the ghost frames at rest have the same angles exactly when `holdChanged` is false. For any run of hold changes and frames, `settleStep` says "re-centre" once for each change that is followed by at least 3 frames, on the third frame, and never otherwise. _Validates 14.1, 14.2._
+
 ## Error handling
 
 - `reduceDesign` never throws; a bad action returns the design unchanged.
