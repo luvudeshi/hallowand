@@ -90,10 +90,44 @@ export function moonAndBats(): HTMLElement {
   ]);
 }
 
-/** What sits behind the whole start screen: a cobweb in the corner and fog along the floor. */
+/**
+ * A faint film grain over the dark. It is noise worked out by the browser, drawn once and
+ * never moved, so it costs nothing after the first paint. It names no colour.
+ */
+function grain(): SVGSVGElement {
+  const node = document.createElementNS(SVG_NS, 'svg');
+  node.setAttribute('class', 'ck-grain');
+  node.setAttribute('aria-hidden', 'true');
+  node.setAttribute('focusable', 'false');
+  const filter = document.createElementNS(SVG_NS, 'filter');
+  filter.setAttribute('id', 'ck-grain-noise');
+  const noise = document.createElementNS(SVG_NS, 'feTurbulence');
+  noise.setAttribute('type', 'fractalNoise');
+  noise.setAttribute('baseFrequency', '0.85');
+  noise.setAttribute('numOctaves', '2');
+  noise.setAttribute('stitchTiles', 'stitch');
+  const grey = document.createElementNS(SVG_NS, 'feColorMatrix');
+  grey.setAttribute('type', 'saturate');
+  grey.setAttribute('values', '0');
+  filter.append(noise, grey);
+  const sheet = document.createElementNS(SVG_NS, 'rect');
+  sheet.setAttribute('width', '100%');
+  sheet.setAttribute('height', '100%');
+  sheet.setAttribute('filter', 'url(#ck-grain-noise)');
+  node.append(filter, sheet);
+  return node;
+}
+
+/**
+ * What sits behind the whole start screen: light pooled on the table, a cobweb in the
+ * corner, fog along the floor, then grain and a vignette over all of it.
+ */
 export function startScreenDecor(): HTMLElement {
   return el('div', { class: 'ck-decor', attrs: { 'aria-hidden': 'true' } }, [
+    el('div', { class: 'ck-table-light' }),
     cobweb(),
     el('div', { class: 'ck-fog' }, [el('div', { class: 'ck-fog-layer ck-fog-near' }), el('div', { class: 'ck-fog-layer ck-fog-far' })]),
+    grain(),
+    el('div', { class: 'ck-vignette' }),
   ]);
 }

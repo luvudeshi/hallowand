@@ -1,5 +1,5 @@
 // The canvas palette. These nine values mirror kit/styles/tokens.css, which is
-// the only place Planchette's colours are defined. Every other colour in the
+// the only place Hallowand's colours are defined. Every other colour in the
 // view is a mix of two of them, or one of them with an opacity.
 
 export const TOKENS = {

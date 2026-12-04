@@ -68,3 +68,13 @@ describe('tokenise', () => {
     expect(tokenise(sample).map((t) => t.text).join('')).toBe(sample);
   });
 });
+
+describe('the copy button (12.5)', () => {
+  it('says what it will do, then what it did', async () => {
+    const { COPY_ANSWER_MS, copyLabel } = await import('../../site/sample/copy');
+    expect(copyLabel('idle')).toBe('Copy');
+    expect(copyLabel('done')).toBe('Copied');
+    expect(copyLabel('manual')).toBe('Press Ctrl+C to copy');
+    expect(COPY_ANSWER_MS).toBe(2000);
+  });
+});

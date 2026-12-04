@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -116,7 +116,7 @@ describe('site: motion (2.9, 2.10)', () => {
   });
 
   it('animates only transform and opacity', () => {
-    const transitions = [...motion.matchAll(/transition:\s*([^;]+);/g)].map((m) => m[1] ?? '');
+    const transitions = [...motion.matchAll(/transition:\s*([^;]+);/g)].flatMap((m) => (m[1] ?? '').split(/,\s*(?![^(]*\))/));
     expect(transitions.length).toBeGreaterThan(0);
     for (const value of transitions) expect(value).toMatch(/^(transform|opacity)\s/);
 
@@ -129,14 +129,61 @@ describe('site: motion (2.9, 2.10)', () => {
     }
   });
 
-  it('uses the curve and the 240 to 400 ms range from design.md for controls', () => {
-    const transitions = [...motion.matchAll(/transition:\s*[\w-]+\s+(\d+)ms\s+([^;]+);/g)];
-    expect(transitions.length).toBeGreaterThan(0);
-    for (const [, ms, curve] of transitions) {
-      expect(Number(ms)).toBeGreaterThanOrEqual(240);
-      expect(Number(ms)).toBeLessThanOrEqual(400);
-      expect(curve).toBe('var(--ease)');
+  // Every transition in the block, one entry per property, with the selector it belongs to.
+  const transitionParts = [...motion.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap((rule) => {
+    const selector = (rule[1] ?? '').trim();
+    const value = /transition:\s*([^;]+);/.exec(rule[2] ?? '')?.[1];
+    if (value === undefined) return [];
+    return value.split(/,\s*(?![^(]*\))/).map((part) => ({ selector, part: part.trim() }));
+  });
+
+  it('uses the curve and the 240 to 400 ms range from design.md for controls, and 80 ms for a press (12.8)', () => {
+    expect(transitionParts.length).toBeGreaterThan(4);
+    for (const { selector, part } of transitionParts) {
+      const read = /^(transform|opacity) (\d+)ms (.+)$/.exec(part);
+      expect(read, `${selector}: ${part}`).not.toBeNull();
+      const ms = Number(read?.[2]);
+      expect(read?.[3]).toBe('var(--ease)');
+      if (selector.includes(':active')) {
+        expect(ms).toBe(80);
+      } else {
+        expect(ms).toBeGreaterThanOrEqual(240);
+        expect(ms).toBeLessThanOrEqual(400);
+      }
     }
+  });
+
+  it('answers every press: links and buttons sink to 0.97, the large cards to 0.99 (12.8)', () => {
+    const pressed = (css: string, selector: string): string | undefined =>
+      [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter((rule) => (rule[1] ?? '').split(',').some((one) => one.trim() === `${selector}:active`))
+        .map((rule) => /transform:\s*([^;]+);/.exec(rule[2] ?? '')?.[1])
+        .find((value) => value !== undefined);
+    for (const selector of ['.button', '.quiet', '.wordmark', '.top-nav a', '.foot-links a', '.copy', '.motion-button', '.try-go']) {
+      // Once with no motion (it answers at once) and once in the motion block (it answers in 80 ms).
+      expect(pressed(before, selector), selector).toBe('scale(0.97)');
+      expect(pressed(motion, selector), selector).toBe('scale(0.97)');
+    }
+    expect(pressed(before, '.card')).toBe('scale(0.99)');
+    expect(pressed(motion, '.card')).toBe('scale(0.99)');
+  });
+
+  it('hides a section before its reveal only when the script asked for it (12.7)', () => {
+    // Outside keyframes, the only rule that makes anything see-through is the reveal, under reveal-on.
+    const withoutKeyframes = siteCss.replace(/@keyframes\s+[\w-]+\s*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    const hidden = [...withoutKeyframes.matchAll(/([^{}]+)\{[^{}]*opacity:\s*0;/g)].map((m) => (m[1] ?? '').trim());
+    expect(hidden).toEqual(['.reveal-on .reveal']);
+    expect(before).not.toContain('.reveal');
+    expect(motion).toMatch(/\.reveal-on \.reveal\.is-seen \{\s*opacity: 1;\s*transform: none;/);
+    // main.ts sets the class itself, and takes it off again if the browser never reports what is in view.
+    const main = read('site/main.ts');
+    expect(html).not.toContain('reveal-on');
+    expect(main).toContain("root.classList.add('reveal-on')");
+    expect(main).toContain("root.classList.remove('reveal-on')");
+    expect((html.match(/class="[^"]*\breveal\b[^"]*"/g) ?? []).length).toBeGreaterThanOrEqual(5);
+    // Nothing on the first screen waits for a reveal.
+    const hero = html.slice(html.indexOf('<section class="hero'), html.indexOf('<section class="section'));
+    expect(hero).not.toMatch(/\breveal\b/);
   });
 });
 
@@ -248,8 +295,9 @@ describe('site: the page itself', () => {
     .replace(/<[^>]+>/g, ' ')}\n${labels}`;
 
   it('links to both apps, the repository, the licence and the phone page (1.4, 1.5, 3.2, 5.1 to 5.3)', () => {
-    expect(hrefs.filter((h) => h === '/apps/last-ride/')).toHaveLength(2);
-    expect(hrefs.filter((h) => h === '/apps/clicker/')).toHaveLength(2);
+    // Each app three times: the hero, the first-minute steps and its card.
+    expect(hrefs.filter((h) => h === '/apps/last-ride/')).toHaveLength(3);
+    expect(hrefs.filter((h) => h === '/apps/clicker/')).toHaveLength(3);
     expect(hrefs).toContain('https://github.com/luvudeshi/planchette');
     expect(hrefs).toContain('https://github.com/luvudeshi/planchette/blob/main/LICENSE');
     expect(hrefs).toContain('/kit/pad/');
@@ -264,11 +312,11 @@ describe('site: the page itself', () => {
     expect(emberBackgrounds).toEqual(['.button']);
   });
 
-  it('says what Planchette is in one h1 (1.1) and keeps the landmarks (8.4)', () => {
+  it('says what Hallowand is in one h1 (1.1) and keeps the landmarks (8.4)', () => {
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1]?.trim());
     expect(h1).toEqual(['Turn any phone into a motion controller for any web page.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
-    expect((body.match(/<h2\b/g) ?? []).length).toBe(2);
+    expect((body.match(/<h2\b/g) ?? []).length).toBe(3);
     expect(html).toMatch(/<html lang="en">/);
   });
 
@@ -302,12 +350,12 @@ describe('site: the page itself', () => {
   it('has every mount point main.ts looks for', () => {
     const main = read('site/main.ts');
     const ids = [...main.matchAll(/byId\('([\w-]+)'\)/g)].map((m) => m[1]);
-    expect(ids).toEqual(['seance', 'seance-stage', 'seance-readout', 'sample']);
+    expect(ids).toEqual(['seance', 'seance-stage', 'seance-readout', 'sample', 'sample-copy', 'last-ride-shot']);
     for (const id of ids) expect(body).toContain(`id="${id}"`);
   });
 
   it('dresses the page for Halloween in code (10.6 to 10.9)', () => {
-    const [lastRide = '', clicker = ''] = [...body.matchAll(/<svg class="card-art"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+    const [lastRide = ''] = [...body.matchAll(/<svg class="card-art"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
     // Last Ride: three rivals ahead, lanterns down both kerbs, a mansion with lit windows, bats on the moon.
     expect((lastRide.match(/class="v-rival"/g) ?? []).length).toBe(3);
     const lanterns = lastRide.match(/<use href="#card-lantern"/g) ?? [];
@@ -315,9 +363,10 @@ describe('site: the page itself', () => {
     expect(lanterns.length % 2).toBe(0);
     expect(lastRide).toContain('class="v-window"');
     expect((lastRide.match(/href="#card-bat"/g) ?? []).length).toBeGreaterThanOrEqual(2);
-    // Clicker stays calm: one doodle.
-    expect((clicker.match(/class="v-doodle"/g) ?? []).length).toBe(1);
-    expect(clicker).not.toMatch(/card-lantern|card-bat/);
+    // Clicker stays calm: its card is a picture of the running app (12.2), with no lantern or bat near it.
+    const clickerCard = body.slice(body.indexOf('<article class="card card-spectral">'), body.indexOf('</article>', body.indexOf('card-spectral')));
+    expect(clickerCard).toContain('<img');
+    expect(clickerCard).not.toMatch(/card-lantern|card-bat/);
     // The footer: three candles, hidden from screen readers.
     const candles = /<svg class="candles"[^>]*>[\s\S]*?<\/svg>/.exec(body)?.[0] ?? '';
     expect(candles).toContain('aria-hidden="true"');
@@ -332,10 +381,164 @@ describe('site: the page itself', () => {
     expect(used.filter((name) => !styled.has(name))).toEqual([]);
   });
 
-  it('draws its pictures in code and loads no image file (2.2, 3.4)', () => {
-    expect(html).not.toMatch(/<img\b|\.(png|jpe?g|gif|webp|avif)\b/i);
+  it('draws the hero in code; the only image file is the picture of the running Clicker (2.2, 12.2)', () => {
+    const images = [...body.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
+    expect(images).toHaveLength(1);
+    const [clicker = ''] = images;
+    expect(clicker).toContain('src="/site/shots/clicker.png"');
+    expect(clicker).toContain('width="1280"');
+    expect(clicker).toContain('height="720"');
+    expect(clicker).toMatch(/alt="[^"]{20,}"/);
     expect(siteCss).not.toMatch(/\.(png|jpe?g|gif|webp|avif)\b/i);
-    expect((body.match(/<svg class="card-art"/g) ?? []).length).toBe(2);
+    // The file is there, it is a PNG, and it is 1280 x 720: its header says so.
+    const png = readFileSync('site/shots/clicker.png');
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(1280);
+    expect(png.readUInt32BE(20)).toBe(720);
+  });
+
+  it('keeps a slot for the Last Ride picture and shows the drawing until the file is there (12.3)', () => {
+    const main = read('site/main.ts');
+    expect(main).toContain("import.meta.glob<string>('./shots/last-ride.{png,webp,jpg}'");
+    const slot = /<div class="card-pic" id="last-ride-shot">([\s\S]*?)<\/div>\s*<div class="card-body">/.exec(body)?.[1] ?? '';
+    expect((slot.match(/<svg class="card-art"/g) ?? []).length).toBe(1);
+    expect((body.match(/<svg class="card-art"/g) ?? []).length).toBe(1);
+    // No markup pretends to be the running game: until a file is given, the slot holds the drawing and nothing else.
+    expect(slot).not.toContain('<img');
+    const given = ['png', 'webp', 'jpg'].filter((ext) => existsSync(`site/shots/last-ride.${ext}`));
+    expect(given.length).toBeLessThanOrEqual(1);
+    // Both pictures are 16 to 9.
+    expect(siteCss).toMatch(/\.card-pic \{[^}]*aspect-ratio: 16 \/ 9;/);
+    expect(slot).toContain('viewBox="0 -50 480 270"');
+  });
+
+  it('shows a loader in the stage until the picture is drawn (11.10)', () => {
+    const stage = /id="seance-stage"[\s\S]*?<\/figure>/.exec(body)?.[0] ?? '';
+    expect(stage).toContain('class="stage-wait"');
+    expect(stage).toContain('class="wait-ring"');
+    expect(stage).toContain('class="mark-body"');
+    expect(stage).toMatch(/<p>Setting the table\.<\/p>/);
+    // render.ts replaces everything in the stage, the loader included.
+    expect(read('site/hero/render.ts')).toContain('stage.replaceChildren(style, picture)');
+  });
+
+  it('asks for motion only with the hidden button, in the words of design.md (11.3)', () => {
+    const ask = /<span class="motion-ask" hidden>[\s\S]*?<\/span>\s*<\/figcaption>/.exec(body)?.[0] ?? '';
+    expect(ask).toMatch(/<button class="motion-button" type="button">Tap to let the spirits feel your hand\.<\/button>/);
+    expect(ask).toContain('<span class="motion-note">(this lets the page read motion)</span>');
+    expect(siteCss).toMatch(/\[hidden\] \{\s*display: none !important;/);
+    const render = read('site/hero/render.ts');
+    // Motion is listened for at once. The button is offered only where the browser has the function that
+    // asks, on a touch screen, and only if no motion came by itself. A refusal is answered.
+    expect(render).toContain("window.addEventListener('deviceorientation', onDevice, { passive: true });");
+    expect(render).toMatch(/typeof gate\.requestPermission !== 'function' \|\| !ask \|\| !button\) return;/);
+    expect(render).toMatch(/if \(!window\.matchMedia\('\(pointer: coarse\)'\)\.matches\) return;/);
+    expect(render.match(/ask\.hidden = false/g)).toHaveLength(1);
+    expect(render).toMatch(/if \(!heard\) ask\.hidden = false;/);
+    expect(render).toContain("'The page cannot read motion here. Drag across the picture instead.'");
+    expect(render).toContain("'It moves. Rest on a letter to write it down.'");
+  });
+
+  it('has a copy button on the code box, hidden until the script wires it (12.5)', () => {
+    expect(body).toMatch(/<button class="copy" id="sample-copy" type="button" aria-live="polite" hidden>Copy<\/button>/);
+    expect(read('site/sample/copy.ts')).toContain('button.hidden = false');
+  });
+
+  it('colours the sample gently: token colours mixed towards bone, with the plain token first (12.6)', () => {
+    expect(siteCss).toMatch(/\.t-keyword \{\s*color: var\(--ember\);\s*color: color-mix\(in srgb, var\(--ember\) \d+%, var\(--bone\)\);/);
+    expect(siteCss).toMatch(/\.t-number \{\s*color: var\(--spectral\);\s*color: color-mix\(in srgb, var\(--spectral\) \d+%, var\(--bone\)\);/);
+  });
+
+  it('gives the page depth without widening it (12.1, 12.9)', () => {
+    expect(body).toContain('<div class="haze" aria-hidden="true">');
+    const haze = /\.haze \{([^}]*)\}/.exec(siteCss)?.[1] ?? '';
+    expect(haze).toContain('position: fixed;');
+    expect(haze).toContain('overflow: hidden;');
+    expect(haze).toContain('pointer-events: none;');
+    // No hard rule between sections any more: the hairlines are drawn and fade out.
+    expect(siteCss).not.toMatch(/border-top:/);
+    expect(siteCss).toMatch(/\.section::before,\s*\.foot::before \{/);
+  });
+});
+
+describe('site: the first minute (requirement 13)', () => {
+  const body = html.slice(html.indexOf('<body'));
+  const text = (markup: string): string =>
+    markup
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<svg[\s\S]*?<\/svg>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const section = /<section class="section wrap" id="try"[\s\S]*?<\/section>/.exec(body)?.[0] ?? '';
+
+  it('comes right after the hero and before the apps (13.1, 13.5)', () => {
+    const sections = [...body.matchAll(/<section class="([^"]+)"(?: id="([^"]+)")?/g)].map((m) => m[2] ?? m[1]);
+    expect(sections).toEqual(['hero wrap', 'try', 'apps', 'build']);
+    expect(section).toContain('<h2 id="try-title">Try it in one minute.</h2>');
+    expect(section).toContain('aria-labelledby="try-title"');
+  });
+
+  it('gives three numbered steps in order: open, scan, tilt (13.1)', () => {
+    const list = /<ol class="steps reveal" role="list">([\s\S]*?)<\/ol>/.exec(section)?.[1] ?? '';
+    const items = [...list.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? '');
+    expect(items).toHaveLength(3);
+    const numbers = items.map((item) => /<span class="step-n" aria-hidden="true">(\d)<\/span>/.exec(item)?.[1]);
+    expect(numbers).toEqual(['1', '2', '3']);
+    const steps = items.map((item) => text(/<p class="step-do">([\s\S]*?)<\/p>/.exec(item)?.[1] ?? ''));
+    expect(steps).toEqual(['Open Last Ride on a laptop.', 'Scan the code with your phone camera.', 'Tilt the phone to steer.']);
+    // Each step has one more line, and it is a sentence.
+    for (const item of items) expect(text(/<p class="step-more">([\s\S]*?)<\/p>/.exec(item)?.[1] ?? '')).toMatch(/^[A-Z].{12,}\.$/);
+  });
+
+  it('offers both apps again in the words of the hero, outlined, each with what to expect (13.2, 13.3)', () => {
+    const ways = [...section.matchAll(/<a class="try-go" href="([^"]+)">([\s\S]*?)<\/a>\s*<p>([\s\S]*?)<\/p>/g)].map((m) => [m[1], text(m[2] ?? ''), text(m[3] ?? '')]);
+    expect(ways).toEqual([
+      ['/apps/last-ride/', 'Play Last Ride', 'A three-lap kart race in 3D, against seven rivals.'],
+      ['/apps/clicker/', 'Present with Clicker', 'A slide remote with a laser pointer. A sample deck is ready to try.'],
+    ]);
+    // The same words as the hero's two ways in.
+    const hero = /<div class="actions">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '';
+    expect(text(hero)).toContain('Play Last Ride');
+    expect(text(hero)).toContain('Present with Clicker');
+    // Not a second filled button: the outline takes its colour from the app's accent.
+    expect(section).not.toContain('class="button"');
+    const go = /\.try-go \{([^}]*)\}/.exec(siteCss)?.[1] ?? '';
+    expect(go).toContain('min-height: 48px;');
+    expect(go).toMatch(/border: 1px solid color-mix\(in srgb, var\(--accent\) \d+%, transparent\);/);
+    expect(go).not.toContain('background-color');
+  });
+
+  it('tells people with no phone what to do, in one line (13.4)', () => {
+    expect(text(section)).toContain('No phone to hand? Each app lends you a ghost phone on the screen, and both also run from the keyboard.');
+  });
+
+  it('has a small link in the hero that jumps to the steps (13.5)', () => {
+    const hero = /<div class="actions">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '';
+    const how = /<a class="quiet how" href="#try">([\s\S]*?)<\/a>/.exec(hero)?.[1] ?? '';
+    expect(text(how)).toBe('How to try it');
+    // It is the third thing in the row, after the two apps.
+    expect(hero.indexOf('href="#try"')).toBeGreaterThan(hero.indexOf('href="/apps/clicker/"'));
+  });
+
+  it('draws each step number at 56 px or more at 1280 px wide (13.6)', () => {
+    const size = /\.step-n \{[^}]*font-size: clamp\(([\d.]+)rem, ([\d.]+)vw, ([\d.]+)rem\);/.exec(siteCss);
+    expect(size).not.toBeNull();
+    const [lo, vw, hi] = [Number(size?.[1]) * 16, (Number(size?.[2]) * 1280) / 100, Number(size?.[3]) * 16];
+    expect(lo).toBeGreaterThanOrEqual(56);
+    expect(Math.min(hi, Math.max(lo, vw))).toBeGreaterThanOrEqual(56);
+  });
+
+  it('reveals with the rest of the page: every block of the section is marked (13.9)', () => {
+    expect((section.match(/class="[^"]*\breveal\b[^"]*"/g) ?? []).length).toBe(3);
+  });
+
+  it('calls the phone on loan a ghost phone everywhere, and Last Ride a 3D race (13.8)', () => {
+    const visible = text(body);
+    expect(visible).not.toMatch(/virtual/i);
+    expect(visible).toMatch(/A Halloween kart race in 3D\./);
+    expect(visible).toMatch(/The pairing screen lends you a ghost phone/);
+    expect(visible).toMatch(/a ghost phone for desks with no phone/);
   });
 });
 

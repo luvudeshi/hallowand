@@ -122,7 +122,7 @@ Source: GitHub issue #8; `product.md` (principle 2: nothing leaves the room; pri
 
 1. WHEN `npm run deck` is run, THE script SHALL write `apps/clicker/public/sample-deck.pdf` using `pdf-lib` only.
 2. THE sample deck SHALL have exactly 6 pages, all 16:9.
-3. THE sample deck SHALL be about Planchette and SHALL follow `design.md`: `--ink` background, `--bone` text, `--ember` and `--spectral` accents, sentence case, no emoji, no exclamation mark except "It moves."
+3. THE sample deck SHALL be about Hallowand and SHALL follow `design.md`: `--ink` background, `--bone` text, `--ember` and `--spectral` accents, sentence case, no emoji, no exclamation mark except "It moves."
 4. THE script SHALL produce identical bytes on every run (fixed document dates and producer), so that the notes hash stays stable and the committed file shows no spurious diffs.
 5. THE generated PDF SHALL be committed.
 6. THE sample deck SHALL use only text that the standard PDF fonts can encode.

@@ -12,7 +12,7 @@ The test file holds its helpers. The issue owns one test file, so the helpers st
 ## Guide layout
 
 ```
-# Planchette kit
+# Hallowand kit
   pitch paragraph
   diagram (mermaid)
 ## Quick start             one ts block, about ten lines

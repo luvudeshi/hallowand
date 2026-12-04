@@ -1,7 +1,7 @@
 // Every tunable number of Last Ride's race layer. Units: metres and seconds.
 // Values and reasons are listed in .kiro/specs/last-ride-race/design.md.
 
-import { ROAD_HALF_WIDTH } from './wrapped';
+import { LANE_WIDTH, ROAD_HALF_WIDTH } from './wrapped';
 
 // Race shape
 export const MAX_RIVALS = 7;
@@ -70,3 +70,8 @@ export const BUMP_STEER = 0.6;
 export const BUMP_PUSH_SECONDS = 0.25;
 export const BUMP_PACE = 0.9;
 export const BUMP_SECONDS = 0.5;
+
+// Two players (#53)
+export const DUEL_RIVALS = 6; // rivals in a two-player race: eight karts in all
+export const SEAT_NAMES: readonly [string, string] = ['Player 1', 'Player 2'];
+export const SEAT_X: readonly [number, number] = [0, LANE_WIDTH]; // grid: seat 0 centre, seat 1 right lane, both at 0 m

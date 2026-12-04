@@ -352,7 +352,11 @@ export function seanceCss(timeline: Timeline): string {
     );
   });
 
-  rules.push('.seance.is-paused * { animation-play-state: paused; }');
+  rules.push(
+    '.seance.is-paused * { animation-play-state: paused; }',
+    // While the visitor steers, the loop lets go of the planchette and the phone (render.ts moves them).
+    '.seance.is-live .planchette, .seance.is-live .phone { animation: none; }',
+  );
 
   const indented = rules.join('\n').replace(/^/gm, '  ');
   return `@media (prefers-reduced-motion: no-preference) {\n${indented}\n}\n`;

@@ -5,7 +5,8 @@ import type { Stroke } from './adapter';
 import { toRgba } from './color';
 import { el } from './dom';
 import { slideUnitToStage, unitToStage, type Rect, type Size, type UnitPoint } from './geometry';
-import { spotlightRadius } from './spotlight';
+import { inkRuns } from './ink-shape';
+import { SPOTLIGHT_EASE_MS, spotlightAmount, spotlightRadius } from './spotlight';
 import type { CanvasTokens } from './tokens';
 import { laserOpacity, laserRadius, pruneTrail, pushTrail, trailSegments, type Trail } from './trail';
 
@@ -26,12 +27,23 @@ export interface Overlay {
   readonly canvas: HTMLCanvasElement;
   resize(stage: Size, pixelRatio: number): void;
   set(patch: Partial<OverlayState>): void;
-  /** One ring that opens out from the laser, to confirm a re-centre. */
-  pulse(): void;
+  /**
+   * Rings that open out, drawn on the canvas. 'tap' is one ring at the laser, to confirm a
+   * re-centre. 'land' is two wider rings at the laser, for the first point from a phone.
+   * 'join' is one large ring from the middle of the stage, for the moment a phone connects.
+   */
+  pulse(kind?: PulseKind): void;
   destroy(): void;
 }
 
-const PULSE_MS = 520;
+export type PulseKind = 'tap' | 'land' | 'join';
+
+/** How long each kind of ring lasts, and how far it opens (in laser dot radii; 'join' uses the stage). */
+const PULSE: Readonly<Record<PulseKind, { readonly ms: number; readonly reach: number; readonly rings: number }>> = {
+  tap: { ms: 520, reach: 5, rings: 1 },
+  land: { ms: 900, reach: 11, rings: 2 },
+  join: { ms: 1100, reach: 0, rings: 1 },
+};
 const SPOTLIGHT_DIM = 0.9;
 /** The spotlight's edge is soft: clear inside this share of the radius. */
 const SPOTLIGHT_CLEAR = 0.8;
@@ -55,7 +67,11 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
   let trail: Trail = [];
   /** Where the spotlight stays when the laser is hidden. */
   let lastAim: UnitPoint = { x: 0.5, y: 0.5 };
-  let pulseAt = -1;
+  /** Rings in flight. A phone can join and land its first point in the same moment. */
+  let pulses: { readonly kind: PulseKind; readonly at: number }[] = [];
+  /** The spotlight eases between off (0) and on (1). */
+  let spotFrom = 0;
+  let spotChangedAt = -Infinity;
   let paintedOpacity = 0;
   let frame = 0;
   let dirty = true;
@@ -71,41 +87,58 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     c.lineCap = 'round';
     c.lineJoin = 'round';
     // Twice: a dark under-stroke first, so ink reads on white slides and on dark ones.
+    // Each stroke is thin at its ends and full in the middle, like a brush.
     for (const pass of [
-      { style: toRgba(tokens.ink, 0.85), width: width + 3 },
-      { style: toRgba(tokens.spectral, 1), width },
+      { style: toRgba(tokens.ink, 1), extra: 3 },
+      { style: toRgba(tokens.spectral, 1), extra: 0 },
     ]) {
       c.strokeStyle = pass.style;
-      c.lineWidth = pass.width;
       for (const stroke of state.strokes) {
         const first = stroke.points[0];
         if (first === undefined) continue;
-        const start = slideUnitToStage(first, state.slideRect);
-        c.beginPath();
-        c.moveTo(start.x, start.y);
-        // A stroke with one point still shows, as a dot.
-        if (stroke.points.length === 1) c.lineTo(start.x + 0.01, start.y);
-        for (let i = 1; i < stroke.points.length; i++) {
-          const point = stroke.points[i];
-          if (point === undefined) continue;
-          const px = slideUnitToStage(point, state.slideRect);
-          c.lineTo(px.x, px.y);
+        if (stroke.points.length === 1) {
+          // A stroke with one point still shows, as a dot.
+          const start = slideUnitToStage(first, state.slideRect);
+          c.lineWidth = width + pass.extra;
+          c.beginPath();
+          c.moveTo(start.x, start.y);
+          c.lineTo(start.x + 0.01, start.y);
+          c.stroke();
+          continue;
         }
-        c.stroke();
+        for (const run of inkRuns(stroke.points.length)) {
+          c.lineWidth = width * run.width + pass.extra;
+          c.beginPath();
+          for (let i = run.from; i <= run.to; i++) {
+            const point = stroke.points[i];
+            if (point === undefined) continue;
+            const px = slideUnitToStage(point, state.slideRect);
+            if (i === run.from) c.moveTo(px.x, px.y);
+            else c.lineTo(px.x, px.y);
+          }
+          c.stroke();
+        }
       }
     }
   }
 
-  function drawSpotlight(c: CanvasRenderingContext2D): void {
+  /** 0 when the spotlight is off, 1 when it is fully on, in between while it closes in or opens out. */
+  function spotlightNow(now: number): number {
+    return spotlightAmount(spotFrom, state.spotlight ? 1 : 0, now - spotChangedAt);
+  }
+
+  function drawSpotlight(c: CanvasRenderingContext2D, amount: number): void {
+    if (amount <= 0) return;
     const centre = unitToStage(state.laser ?? lastAim, stage);
-    const radius = spotlightRadius(stage, state.spotlightScale);
+    // The dark closes in from a wide circle to the real one.
+    const radius = spotlightRadius(stage, state.spotlightScale) * (1 + (1 - amount) * 0.9);
     const dim = c.createRadialGradient(centre.x, centre.y, radius * SPOTLIGHT_CLEAR, centre.x, centre.y, radius);
     dim.addColorStop(0, toRgba(tokens.ink, 0));
-    dim.addColorStop(1, toRgba(tokens.ink, SPOTLIGHT_DIM));
+    dim.addColorStop(1, toRgba(tokens.ink, SPOTLIGHT_DIM * amount));
     c.fillStyle = dim;
     c.fillRect(0, 0, stage.width, stage.height);
     // A thin rim, so the lit circle reads on a dark slide too.
-    c.strokeStyle = toRgba(tokens.spectral, 0.35);
+    c.strokeStyle = toRgba(tokens.spectral, 0.35 * amount);
     c.lineWidth = 1.5;
     c.beginPath();
     c.arc(centre.x, centre.y, radius * 0.9, 0, TAU);
@@ -161,26 +194,34 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
   }
 
   function drawPulse(c: CanvasRenderingContext2D, now: number): boolean {
-    if (pulseAt < 0) return false;
-    const progress = (now - pulseAt) / PULSE_MS;
-    if (progress >= 1) {
-      pulseAt = -1;
-      return false;
+    pulses = pulses.filter((pulse) => now - pulse.at < PULSE[pulse.kind].ms);
+    const dot = laserRadius(stage);
+    for (const pulse of pulses) {
+      const kind = PULSE[pulse.kind];
+      const progress = Math.max(0, (now - pulse.at) / kind.ms);
+      const join = pulse.kind === 'join';
+      const centre = unitToStage(join ? { x: 0.5, y: 0.5 } : (state.laser ?? lastAim), stage);
+      const far = join ? Math.hypot(stage.width, stage.height) * 0.42 : dot * kind.reach;
+      for (let ring = 0; ring < kind.rings; ring++) {
+        // The second ring follows the first, a little behind.
+        const local = Math.min(1, Math.max(0, progress * 1.25 - ring * 0.25));
+        if (local <= 0 || local >= 1) continue;
+        const eased = 1 - (1 - local) * (1 - local) * (1 - local);
+        const radius = dot * 1.5 + eased * far;
+        const strength = (1 - local) * (join ? 0.8 : 1);
+        for (const pass of [
+          { style: toRgba(tokens.ink, 0.6 * strength), width: join ? 8 : 5 },
+          { style: toRgba(tokens.spectral, strength), width: join ? 3.5 : 2 },
+        ]) {
+          c.strokeStyle = pass.style;
+          c.lineWidth = pass.width;
+          c.beginPath();
+          c.arc(centre.x, centre.y, radius, 0, TAU);
+          c.stroke();
+        }
+      }
     }
-    const centre = unitToStage(state.laser ?? lastAim, stage);
-    const eased = 1 - (1 - progress) * (1 - progress);
-    const radius = laserRadius(stage) * (1.5 + eased * 5);
-    for (const pass of [
-      { style: toRgba(tokens.ink, 0.6 * (1 - progress)), width: 5 },
-      { style: toRgba(tokens.spectral, 1 - progress), width: 2 },
-    ]) {
-      c.strokeStyle = pass.style;
-      c.lineWidth = pass.width;
-      c.beginPath();
-      c.arc(centre.x, centre.y, radius, 0, TAU);
-      c.stroke();
-    }
-    return true;
+    return pulses.length > 0;
   }
 
   function tick(now: number): void {
@@ -192,7 +233,8 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     // The dot stays while it is doing a job (ink, spotlight); otherwise it fades when left alone.
     const working = state.inking || state.spotlight;
     const opacity = state.laser === null ? 0 : working ? 1 : laserOpacity(now - state.laserMovedAt);
-    const moving = hadTrail || opacity !== paintedOpacity || pulseAt >= 0;
+    const easing = now - spotChangedAt < SPOTLIGHT_EASE_MS;
+    const moving = hadTrail || opacity !== paintedOpacity || pulses.length > 0 || easing;
 
     if (dirty || moving) {
       dirty = false;
@@ -200,13 +242,13 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, stage.width, stage.height);
       drawInk(context);
-      if (state.spotlight) drawSpotlight(context);
+      drawSpotlight(context, spotlightNow(now));
       drawLaser(context, now, opacity);
       drawPulse(context, now);
     }
 
     // Keep ticking while something will change by itself: a trail, a pulse, or a dot waiting to fade.
-    if (trail.length > 0 || pulseAt >= 0 || (opacity > 0 && !working)) schedule();
+    if (trail.length > 0 || pulses.length > 0 || easing || (opacity > 0 && !working)) schedule();
   }
 
   return {
@@ -221,6 +263,13 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     },
     set(patch) {
       const before = state.laser;
+      const wasSpot = state.spotlight;
+      if (patch.spotlight !== undefined && patch.spotlight !== wasSpot) {
+        // Start from where the dark is now, so a quick second press does not jump.
+        const now = performance.now();
+        spotFrom = reducedMotion() ? (patch.spotlight ? 1 : 0) : spotlightNow(now);
+        spotChangedAt = reducedMotion() ? -Infinity : now;
+      }
       state = { ...state, ...patch };
       if (state.laser !== null && state.laser !== before) {
         lastAim = state.laser;
@@ -230,9 +279,10 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
       dirty = true;
       schedule();
     },
-    pulse() {
+    pulse(kind = 'tap') {
       if (reducedMotion()) return;
-      pulseAt = performance.now();
+      // One of each kind at most: a second tap starts its ring again.
+      pulses = [...pulses.filter((pulse) => pulse.kind !== kind), { kind, at: performance.now() }];
       schedule();
     },
     destroy() {

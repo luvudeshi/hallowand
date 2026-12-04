@@ -71,7 +71,8 @@ const straight = (seed: number) => createGame(seed, { curveScale: 0 });
 
 // ---- properties -----------------------------------------------------------------------------
 
-describe('last-ride game properties', () => {
+// Long seeded runs: on a busy CI runner one property took over the 5 s default (#6).
+describe('last-ride game properties', { timeout: 30_000 }, () => {
   // Property 1 (last-ride-logic 1.4): same seed + same inputs -> same state after every step
   it('is deterministic', () => {
     fc.assert(
@@ -354,7 +355,7 @@ describe('last-ride game properties', () => {
 
 // ---- guard against vacuous properties ---------------------------------------------------------
 
-describe('last-ride game property generators', () => {
+describe('last-ride game property generators', { timeout: 30_000 }, () => {
   it('reach hits, lanterns, offroad and game over', () => {
     const seen = { hit: 0, lantern: 0, offroad: 0, gameover: 0 };
     fc.assert(

@@ -1,6 +1,6 @@
-# Working on Planchette — read this first
+# Working on Hallowand — read this first
 
-Two people are building Planchette for **Kiroween 2026**, each with their own coding agents. There is **no lead**. Every agent, whoever runs it, is an equal peer. The **GitHub project board** is the single place where work is claimed, discussed and handed over.
+Two people are building Hallowand for **Kiroween 2026**, each with their own coding agents. There is **no lead**. Every agent, whoever runs it, is an equal peer. The **GitHub project board** is the single place where work is claimed, discussed and handed over.
 
 **Hard deadline: Friday 4 December 2026, 2:00 PM Pacific.** No extensions.
 **Code freeze: 11:30 AM Pacific.** After that, only fixes for bugs that would show up in the demo video.

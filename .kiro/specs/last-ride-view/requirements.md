@@ -287,7 +287,7 @@ play it.
 
 ### Requirement 11: Look and voice
 
-**User story:** As a judge, I want the game to look and read like the rest of Planchette, so that the entry
+**User story:** As a judge, I want the game to look and read like the rest of Hallowand, so that the entry
 feels like one thing.
 
 #### Acceptance criteria

@@ -2,7 +2,7 @@
 
 A Halloween kart race. You drive Kiro, a friendly white ghost in a small coffin kart, against seven rivals over three laps of a haunted road. Your phone is the steering wheel: hold it sideways and tilt. No phone to hand? The keyboard drives the whole game.
 
-Last Ride is one of the two Planchette apps. It shares the kit (`kit/`) with the other app and imports nothing from it.
+Last Ride is one of the two Hallowand apps. It shares the kit (`kit/`) with the other app and imports nothing from it.
 
 ## Run it
 
