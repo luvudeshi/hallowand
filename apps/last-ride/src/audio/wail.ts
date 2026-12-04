@@ -29,16 +29,16 @@ type Range = readonly [number, number];
 export const WAIL_RANGES = {
   seconds: [0.6, 0.9],
   baseHz: [330, 440],
-  peakRatio: [1.3, 1.6],
+  peakRatio: [1.5, 1.9],
   endRatio: [0.55, 0.75],
   riseShare: [0.3, 0.45],
   detune: [-14, 14],
-  vibratoHz: [4.5, 6.5],
-  vibratoCents: [18, 40],
+  vibratoHz: [5, 7],
+  vibratoCents: [35, 70],
   formant1: [320, 420],
   formant2: [700, 900],
   breath: [0.15, 0.3],
-  peak: [0.5, 0.65],
+  peak: [0.8, 0.95],
 } as const satisfies Record<string, Range>;
 
 /** The shortest time between two wails. A bump inside it gets no new wail. */

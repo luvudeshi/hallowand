@@ -227,22 +227,33 @@ export function due(
   return { steps, next: k };
 }
 
+/** The bar the music starts from on wake and jumps to on "go": the first phrase with the theremin, so the hook comes at once. */
+export const HOOK_BAR = 4;
+
+/** Where to put the loop so that bar `bar` starts `lead` seconds after `now`. */
+export function jumpTo(bar: number, now: number, lead = 0.1): { readonly origin: number; readonly next: number } {
+  const b = Number.isFinite(bar) ? ((Math.floor(bar) % BARS) + BARS) % BARS : 0;
+  const next = b * STEPS_PER_BAR;
+  const t = Number.isFinite(now) ? now : 0;
+  return { origin: t + lead - next * STEP_SECONDS, next };
+}
+
 // ---------- levels ----------
 
 export const LEVELS: Readonly<Record<MusicState, Readonly<Record<Layer, number>>>> = {
-  title: { drone: 0.8, box: 0.6, organ: 0, pulse: 0, lead: 0, tick: 0 },
-  race: { drone: 0.7, box: 0.8, organ: 0.6, pulse: 0.7, lead: 0.7, tick: 0 },
-  last: { drone: 0.7, box: 0.9, organ: 0.7, pulse: 0.9, lead: 0.9, tick: 0.6 },
+  title: { drone: 0.8, box: 0.8, organ: 0, pulse: 0, lead: 0.45, tick: 0 },
+  race: { drone: 0.6, box: 0.85, organ: 0.6, pulse: 0.7, lead: 0.7, tick: 0 },
+  last: { drone: 0.6, box: 0.95, organ: 0.7, pulse: 0.9, lead: 0.9, tick: 0.6 },
   end: { drone: 0.5, box: 0, organ: 0, pulse: 0, lead: 0, tick: 0 },
 };
 
 /** The gain of one voice of a layer at velocity 1, before the layer level. */
 export const LAYER_PEAK: Readonly<Record<Layer, number>> = {
-  drone: 0.1,
-  box: 0.08,
+  drone: 0.06,
+  box: 0.09,
   organ: 0.035,
   pulse: 0.12,
-  lead: 0.08,
+  lead: 0.09,
   tick: 0.04,
 };
 

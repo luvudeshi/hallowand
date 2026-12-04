@@ -148,7 +148,7 @@ describe('Last Ride audio properties', () => {
         expect(worstCase(state)).toBeLessThanOrEqual(1);
         expect(worstCase(state) * MUSIC_LEVEL).toBeLessThanOrEqual(MUSIC_CEILING);
         expect(MUSIC_CEILING).toBeLessThan(MASTER_LEVEL);
-        if (state === 'title') expect(LEVELS.title[layer] > 0).toBe(layer === 'drone' || layer === 'box');
+        if (state === 'title') expect(LEVELS.title[layer] > 0).toBe(layer === 'drone' || layer === 'box' || layer === 'lead');
       }),
       RUNS,
     );
@@ -179,7 +179,7 @@ describe('Last Ride audio properties', () => {
         for (const d of w.detune) within(d, WAIL_RANGES.detune);
         expect(w.peakRatio).toBeGreaterThan(1);
         expect(w.endRatio).toBeLessThan(1);
-        expect(w.baseHz * w.peakRatio * Math.pow(2, 54 / 1200)).toBeLessThan(MAX_HZ);
+        expect(w.baseHz * w.peakRatio * Math.pow(2, 84 / 1200)).toBeLessThan(MAX_HZ);
       }),
       RUNS,
     );

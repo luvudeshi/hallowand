@@ -21,7 +21,7 @@ Design: `design.md`. Requirements: `requirements.md`.
 - [x] 5. The synth
   - `synth.ts`: compressor on the master, music joined in `wake()`, signals from `engine()` and `play()`, the wail on `bump`, mute for the music, `finish` in D major.
   - _Requirements: 2.1, 4.3, 4.4, 5.1, 5.3, 5.4, 6.1, 6.2, 6.3, 6.6_
-- [ ] 6. Checks in a browser
+- [x] 6. Checks in a browser
   - `render.ts`: offline renders of the title music, the race music and one wail.
   - Measure RMS on the title, in the race and muted; peak, RMS and bands of the offline renders; no console errors.
   - _Requirements: 4.2, 4.3, 6.3_

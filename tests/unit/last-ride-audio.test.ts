@@ -4,6 +4,7 @@ import {
   BPM,
   FINISH_PHRASE,
   GAMEOVER_PHRASE,
+  HOOK_BAR,
   LOOP_STEPS,
   MUSIC_CEILING,
   MUSIC_LEVEL,
@@ -17,6 +18,7 @@ import {
   follow,
   hz,
   inScale,
+  jumpTo,
   loopNotes,
   louder,
   notesAt,
@@ -70,6 +72,20 @@ describe('the loop (Req 1)', () => {
       expect(hz(n.midi)).toBeLessThan(2000);
     }
     expect(FINISH_PHRASE.some((n) => n.midi === 66)).toBe(true);
+  });
+});
+
+describe('the hook (Req 2.1, 2.3)', () => {
+  it('starts on wake and after go with the theremin within 3 s', () => {
+    for (const now of [0, 0.4, 123.45]) {
+      const { origin, next } = jumpTo(HOOK_BAR, now);
+      expect(origin + next * STEP_SECONDS).toBeCloseTo(now + 0.1, 9);
+      const first = due(next, origin, now, 0.3).steps[0] ?? -1;
+      expect(first).toBe(next);
+      const lead = notesAt(next).find((n) => n.layer === 'lead');
+      expect(lead).toBeDefined();
+      expect(origin + next * STEP_SECONDS - now).toBeLessThan(3);
+    }
   });
 });
 

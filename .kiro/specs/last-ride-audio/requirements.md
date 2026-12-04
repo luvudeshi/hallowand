@@ -39,9 +39,9 @@ Words used below:
 
 **User story:** As a player, I want the music to change with the race, so that the title is calm and the race has drive.
 
-2.1 WHEN `wake()` is first called THE synth SHALL start the music in the title state.
-2.2 WHILE in the title state THE music SHALL play only the drone and the music box.
-2.3 WHEN `engine()` is called with `on` true, or a `go` event is played, THE music SHALL move to the race state, which adds the organ, the pulse and the lead.
+2.1 WHEN `wake()` is first called THE synth SHALL start the music in the title state, from the first phrase that has the lead, so the hook is heard within about 3 seconds.
+2.2 WHILE in the title state THE music SHALL play only the drone, the music box and a quiet lead.
+2.3 WHEN `engine()` is called with `on` true, or a `go` event is played, THE music SHALL move to the race state, which adds the organ and the pulse and lifts the lead. WHEN a `go` event is played THE music SHALL jump to the start of the lead phrase.
 2.4 WHEN a `lap` event with `lap` 3 or more is played during the race THE music SHALL move to the last-lap state, which adds the tick layer and lifts the other layers a little.
 2.5 WHEN a `countdown` event is played THE music SHALL return to the title state and forget the last lap.
 2.6 WHEN a `finish` event is played THE music SHALL play a short resolving phrase, then return to the title state.

@@ -12,10 +12,12 @@ import {
   LEVELS,
   MUSIC_LEVEL,
   START,
+  HOOK_BAR,
   STEP_SECONDS,
   due,
   follow,
   hz,
+  jumpTo,
   louder,
   notesAt,
 } from './score';
@@ -332,6 +334,7 @@ function build(ctx: AudioContext, out: AudioNode, noise: AudioBuffer, muted: boo
   ducker.connect(bus);
   const voices = makeVoices(ctx, ducker, noise);
   voices.setLevels('title', ctx.currentTime, 0);
+  const start = jumpTo(HOOK_BAR, ctx.currentTime);
   const p: Player = {
     ctx,
     voices,
@@ -339,8 +342,8 @@ function build(ctx: AudioContext, out: AudioNode, noise: AudioBuffer, muted: boo
     ducker,
     follows: new Map(),
     state: 'title',
-    origin: ctx.currentTime + 0.1,
-    next: 0,
+    origin: start.origin,
+    next: start.next,
     timer: null,
     muted,
     hidden,
@@ -373,6 +376,12 @@ export function joinMusic(ctx: AudioContext, out: AudioNode, noise: AudioBuffer,
         const before = p.follows.get(id) ?? START;
         const after = follow(before, signal, now);
         if (after !== before) p.follows.set(id, after);
+        if (signal.kind === 'event' && signal.type === 'go') {
+          // Right after "go", jump to the theremin phrase so the race opens on the hook.
+          const jump = jumpTo(HOOK_BAR, now, 0.05);
+          p.origin = jump.origin;
+          p.next = jump.next;
+        }
         if (signal.kind === 'event' && (signal.type === 'finish' || signal.type === 'gameover')) {
           p.voices.phrase(signal.type === 'finish' ? FINISH_PHRASE : GAMEOVER_PHRASE, now + 0.35);
         }

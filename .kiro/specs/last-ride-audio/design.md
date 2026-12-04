@@ -78,6 +78,8 @@ export function loopNotes(): readonly Note[];              // every note of one 
 export function due(next: number, origin: number, now: number, horizon: number, grace?: number):
   { readonly steps: readonly number[]; readonly next: number };
 export function worstCase(state: MusicState): number;      // sum of layer peak x voices x level
+export const HOOK_BAR = 4;                                 // the first bar with the lead
+export function jumpTo(bar: number, now: number, lead?: number): { readonly origin: number; readonly next: number };
 
 export type Signal =
   | { readonly kind: 'wake' }
@@ -133,6 +135,8 @@ export function musicDebug(): { running: boolean; state: MusicState; steps: numb
 context; later synths get a handle to the same player (Req 6.5). Each handle keeps its own `Follow`; the
 player plays the loudest state of all handles (`louder`), and the `end` state of any handle wins while it lasts.
 
+The demo is short (a few seconds of title, 20 to 30 s of race), so the player starts the loop at `HOOK_BAR` on wake and jumps back to it on `go`: the theremin hook is heard within about 3 s both times.
+
 The look-ahead timer is one `setInterval` of 50 ms. Each tick calls `due(next, origin, ctx.currentTime, 0.3)`
 and schedules every returned step on the audio clock (Req 3.1).
 
@@ -187,11 +191,11 @@ and the loop is 32 bars, about 91 s. A three-lap race of about a minute hears ea
 
 | Layer | title | race | last | end | peak | voices |
 |---|---|---|---|---|---|---|
-| drone | 0.8 | 0.7 | 0.7 | 0.5 | 0.10 | 2 |
-| box | 0.6 | 0.8 | 0.9 | 0 | 0.08 | 3 |
+| drone | 0.8 | 0.6 | 0.6 | 0.5 | 0.06 | 2 |
+| box | 0.8 | 0.85 | 0.95 | 0 | 0.09 | 3 |
 | organ | 0 | 0.6 | 0.7 | 0 | 0.035 | 6 |
 | pulse | 0 | 0.7 | 0.9 | 0 | 0.12 | 1 |
-| lead | 0 | 0.7 | 0.9 | 0 | 0.08 | 2 |
+| lead | 0.45 | 0.7 | 0.9 | 0 | 0.09 | 2 |
 | tick | 0 | 0 | 0.6 | 0 | 0.04 | 1 |
 
 `MUSIC_LEVEL` 0.3 and `MUSIC_CEILING` 0.3, against a master level of 0.7. Voices counts the notes of a
