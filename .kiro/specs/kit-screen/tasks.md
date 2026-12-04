@@ -11,7 +11,7 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 
 ## Pure core
 
-- [ ] 3. Add `pipeline.ts` (`freshPipeline`, `calibratePipeline`, `pipelineStep`) with example tests in `tests/unit/screen-pipeline.test.ts`. _Requirements: 5.3 to 5.7_
+- [x] 3. Add `pipeline.ts` (`freshPipeline`, `calibratePipeline`, `pipelineStep`) with example tests in `tests/unit/screen-pipeline.test.ts`. _Requirements: 5.3 to 5.7_
 - [ ] 4. Add `session.ts` (`createSession`, `sessionStep`, `padStatus`) with one example test per row of the design's rule table in `tests/unit/screen-session.test.ts`. _Requirements: 4.1, 4.5 to 4.7, 4.9 to 4.11, 5.1, 5.2, 6.1 to 6.4, 7.3 to 7.9, 8.4, 8.5_
 - [ ] 5. Property tests for the session in `tests/property/screen-session.property.test.ts`. _Requirements: 4.x, 5.x, 6.x, 7.x_
   - [ ] 5.1 Property 1: the session never throws
@@ -34,8 +34,8 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 
 ## Driver
 
-- [ ] 8. Add `connect.ts` (`openPad`, `connect`, the headless UI) and export `connect` from `kit/src/index.ts`. Example tests in `tests/unit/screen-connect.test.ts` with a fake transport and `joinGhost` as the scripted phone: resolve, payloads, unsubscribe, close, out-of-order frames, vibrate cap, `unavailable-id`. _Requirements: 1.1 to 1.4, 2.1 to 2.5, 4.1, 4.2, 7.1 to 7.10_
-- [ ] 9. Reconnect and liveness in the driver, tested with fake timers: attempts at 1 s, 3 s, 7 s; give-up at 20 s; `hello` during reconnect; rescan and ghost after give-up; hang-up after three unanswered pings. _Requirements: 4.5 to 4.8, 8.1 to 8.6_
+- [x] 8. Add `connect.ts` (`openPad`, `connect`, the headless UI) and export `connect` from `kit/src/index.ts`. Example tests in `tests/unit/screen-connect.test.ts` with a fake transport and `joinGhost` as the scripted phone: resolve, payloads, unsubscribe, close, out-of-order frames, vibrate cap, `unavailable-id`. _Requirements: 1.1 to 1.4, 2.1 to 2.5, 4.1, 4.2, 7.1 to 7.10_
+- [x] 9. Reconnect and liveness in the driver, tested with fake timers: attempts at 1 s, 3 s, 7 s; give-up at 20 s; `hello` during reconnect; rescan and ghost after give-up; hang-up after three unanswered pings. _Requirements: 4.5 to 4.8, 8.1 to 8.6_
 - [ ] 10. Property 6, driver half: no handler is called after `Pad.close()` returns, in `tests/property/screen-connect.property.test.ts`. _Requirements: 7.8, 7.9_
 
 ## What a person sees
