@@ -30,7 +30,7 @@ Glossary
 2.1 WHEN `connect` is called, THE system SHALL make a room code with `newRoomCode()` and call `host(room)` on the transport.
 2.2 WHERE `options.transport` is given, THE system SHALL use it. Otherwise it SHALL use the broadcast transport WHEN the page address has `?dev=tabs`, and the peer transport in every other case.
 2.3 IF `host()` rejects with the code `unavailable-id` before any phone has paired, THEN THE system SHALL make a new room code, show it and host again.
-2.4 IF `host()` rejects for any other reason before any phone has paired, THEN THE system SHALL retry on the schedule in 8.3 and, WHEN the schedule gives up, SHALL show the gave-up state in 4.6.
+2.4 IF `host()` rejects for any other reason before any phone has paired, THEN THE system SHALL retry on the schedule in 8.3 and, WHEN the schedule gives up, SHALL show the gave-up state in 4.6. Only failures in a row count: a `host()` call that waited 10 s or more before it failed starts a new count.
 2.5 THE system SHALL pair one phone at a time. WHEN a newer channel replaces an older one, THE system SHALL close the older one and ignore anything it delivers afterwards.
 
 ## Requirement 3: Pairing overlay
@@ -39,7 +39,7 @@ Glossary
 
 3.1 WHEN `connect` is called in a browser, THE system SHALL draw the pairing overlay inside `options.mount`, or inside `document.body` when no mount is given.
 3.2 THE overlay SHALL show a QR code of `pairUrl(origin, room)` inside a planchette-shaped frame: a rounded teardrop with a circular window.
-3.3 THE overlay SHALL show the room code in the mono font under the frame, and the line "Scan to summon your phone."
+3.3 THE overlay SHALL show the room code in the mono font, beside the frame on a wide mount and under it on a narrow one, and the line "Scan to summon your phone."
 3.4 WHERE `options.virtual` is not `false`, THE overlay SHALL show a button with the text "No phone? Borrow a ghost one."
 3.5 THE QR code SHALL be dark modules on a light ground with a quiet zone of at least 2 modules, and SHALL fit wholly inside the circular window.
 3.6 THE overlay SHALL be usable at 1280x720 and at 1024x600 without scrolling, with text of 18 px or more at 1280x720.

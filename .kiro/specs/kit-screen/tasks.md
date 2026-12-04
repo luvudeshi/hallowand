@@ -48,4 +48,4 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 ## Wrap-up
 
 - [x] 14. Point `deps.ts` at the real `kit/src/gestures` and `kit/src/transport` and run every screen test against them. Done as part of task 1: the stand-ins written while those issues were open were deleted before the first commit. _Requirements: 1.5, 2.2_
-- [ ] 15. Final check: `npx tsc --noEmit` and the screen tests green; every property has a test with 200 runs or more; no `any` in exported types, no `@ts-ignore`, no `console.log`; no colour outside `tokens.css`; only owned files changed. _Requirements: 10.1 to 10.5_
+- [x] 15. Final check: `npx tsc --noEmit` and the screen tests green; every property has a test with 200 runs or more; no `any` in exported types, no `@ts-ignore`, no `console.log`; no colour outside `tokens.css`; only owned files changed. _Requirements: 10.1 to 10.5_

@@ -13,7 +13,7 @@ Implements `requirements.md` in this folder against the contract in `kit/src/typ
             │   accepted frames
         pipeline (pipeline.ts)     pure: calibrate, tilt, point, shake
             │
-        deps.ts ── the only file that imports kit/src/gestures and kit/src/transport
+        deps.ts ── the only file that imports kit/src/gestures, kit/src/sensors and kit/src/transport
 
  real phone ── peer or broadcast transport ──┐
                                              ├─► Channel ─► driver
@@ -27,20 +27,20 @@ The session is a reducer. It never touches a channel, a timer or the DOM. It get
 ```
 kit/src/index.ts               public: types + connect
 kit/src/screen/
-  deps.ts                      the one adapter to gestures/ and transport/
-  standin/gestures.ts          stand-in until kit-gestures is on main (then deleted)
-  standin/transport.ts         stand-in until kit-transport is on main (then deleted)
+  index.ts                     connect(): builds the browser (or headless) env for the driver
+  deps.ts                      the one adapter to gestures/, sensors/ and transport/
   copy.ts                      every user-facing string                           (pure)
   emitter.ts                   typed handler lists                                (pure)
   reconnect.ts                 the retry schedule                                 (pure)
   pipeline.ts                  frame → gesture events                             (pure)
   session.ts                   the protocol state machine                         (pure)
-  connect.ts                   the driver; builds the Pad
+  connect.ts                   the driver (openPad); builds the Pad
   qr.ts                        QR matrix → SVG path data                          (pure)
   overlay.ts                   pairing overlay DOM
   virtual-model.ts             ghost phone: keys and mouse → MotionFrame          (pure)
   virtual-client.ts            ghost phone: the protocol end (no DOM)
   virtual-phone.ts             ghost phone: drawing, key and mouse listeners
+  testing.ts                   test doubles: hand-moved clock, recording UI, scripted host()
 kit/styles/kit.css             overlay and ghost phone styles
 tests/unit/screen-*.test.ts
 tests/property/screen-*.property.test.ts
@@ -176,12 +176,12 @@ export interface Clock {
 }
 export interface PairingView { room: string; url: string; tabsUrl: string | null; virtual: boolean }
 export interface ScreenUi {
+  /** Called once, before any other call. The UI calls these when its buttons are pressed. */
+  bind(actions: { onVirtual(): void; onRescan(): void }): void;
   pairing(view: PairingView): void;
   connected(kind: Pad['kind']): void;
   reconnecting(): void;
   gaveUp(view: { virtual: boolean }): void;
-  /** The UI calls these. Set by the driver before any other call. */
-  bind(actions: { onVirtual(): void; onRescan(): void }): void;
   remove(): void;
 }
 export interface GhostHandle {
@@ -189,11 +189,11 @@ export interface GhostHandle {
   neutralFrame(): MotionFrame;
   stop(): void;
 }
-export interface GhostStart { transport: Transport; room: string; layout: PadLayout; tuning: Tuning; mount: HTMLElement | null }
+export interface GhostStart { transport: Transport; room: string; layout: PadLayout; tuning: Tuning }
 export interface ScreenEnv {
   clock: Clock;
   ui: ScreenUi;
-  /** Makes the default transport. Called again after a give-up, so a stuck host() can be dropped. */
+  /** Makes the default transport. Called for every hosting attempt (see below). */
   makeTransport: () => Transport;
   /** Starts a ghost phone that joins `room` on `transport`. */
   startGhost: (start: GhostStart) => GhostHandle;
@@ -201,14 +201,23 @@ export interface ScreenEnv {
   origin: string;        // for pairUrl
   devTabs: boolean;      // ?dev=tabs
   random?: () => number; // for newRoomCode in tests
+  warn?: (line: string) => void;
 }
+export function headlessUi(): ScreenUi;
 export function openPad(options: ConnectOptions, env: ScreenEnv): Promise<Pad>;
-export function connect(options: ConnectOptions): Promise<Pad>;   // builds the env from the browser, or a headless one
+// in screen/index.ts: builds the env from the browser, or a headless one where there is no page
+export function connect(options: ConnectOptions): Promise<Pad>;
 ```
 
 The driver keeps a generation number. Every `host()` call and every attached channel remembers the generation it was made in. A callback from an older generation is ignored and, if it brings a channel, that channel is closed (2.5). Pressing the ghost button, pressing "Scan again", giving up and `close()` each start a new generation.
 
 A transport the driver made itself is closed (if it has a `close` method) when it is replaced. A transport passed in `options.transport` is never closed by the driver.
+
+**One transport object per hosting attempt.** The kit's transports give no way to cancel a waiting `host()` except `close()` on the transport, and a closed transport stays closed. So for transports the driver makes, every `host()` call closes the old object and asks `makeTransport()` for a new one. A transport from `options.transport` is reused; a late channel from an old `host()` call on it is closed by the generation check.
+
+**A taken room code.** `unavailable-id` while pairing on a code that no phone has used yet means another screen has it: pick a new code (at most five times in a row). `unavailable-id` on a code that already paired once is the broker being slow to free our own old id after a drop: host the same code again on the schedule.
+
+**Hosting failures while the QR code is up.** Retries follow the same waits (1 s, 2 s, 4 s, then 4 s). The screen gives up when failures in a row have lasted 20 s. A `host()` that waited 10 s or more before it failed was working, so its failure starts a new count: a QR code can sit for minutes on a broker that drops the socket now and then.
 
 ### virtual-model.ts
 
@@ -225,7 +234,9 @@ export function freshGhost(): GhostState;
 export function ghostStep(state: GhostState, input: GhostInput, dtMs: number, tuning: Tuning): GhostState;
 export function ghostFrame(state: GhostState, input: GhostInput, layout: PadLayout, tuning: Tuning, t: number): MotionFrame;
 export function neutralGhostFrame(layout: PadLayout, tuning: Tuning, seq: number, t: number): MotionFrame;
+export function ghostSent(state: GhostState): GhostState;                      // seq + 1, after a frame went out
 export function zoneForKey(layout: PadLayout, key: string): ZoneSpec | null;   // '1'..'9'
+export function keyForZone(layout: PadLayout, index: number): string | null;
 export interface GhostKeyHint { keys: string[]; does: string }
 export function ghostHints(layout: PadLayout): GhostKeyHint[];
 ```
@@ -235,6 +246,10 @@ Poses (formulas from `sensors.md`):
 - **Wheel pose**, used when the layout does not name `point`. Landscape: `up = (cos θ, sin θ, 0)`, top edge to the user's left. Portrait: `up = (−sin θ, cos θ, 0)`. θ is the steer angle; + = right side lower. `beta = asin(up[1])`, `gamma = atan2(−up[0], up[2])`, which is the inverse of `upVector`.
 - **Remote pose**, used when the layout names `point`. `alpha = (0.5 − aim.x) · 2 · pointYawDeg`, `beta = (0.5 − aim.y) · 2 · pointPitchDeg`, `gamma = θ` (wrist roll steers when the layout also names `tilt`), `up = upVector(beta, gamma)`. `aim` is clamped to −0.5..1.5 so the dot can leave the screen without the angles wrapping.
 
+With a key held, θ moves to `steerMaxDeg · 1.05 + 0.5` (never above 85), a little past full lock, so rounding cannot leave `steer` just short of 1. In the landscape wheel pose `up[0] = cos θ` stays above 0.08, so the screen always reads the phone as "top edge to the left" and steering cannot come out reversed.
+
+The remote pose cannot steer a **landscape** layout that names both `point` and `tilt`: a flat phone has `up[0] = 0`, so tilt would follow the pitch of the aim. Neither app has such a layout.
+
 The neutral frame is θ = 0 and aim at the centre. The first frame the ghost phone sends is neutral, so first-frame calibration (5.5) makes the centre of the mount the centre of the pointer.
 
 ### virtual-client.ts
@@ -243,7 +258,9 @@ The neutral frame is θ = 0 and aim at the centre. The first frame the ghost pho
 export interface GhostClient {
   /** Layout and display values as the screen last sent them. */
   readonly layout: PadLayout | null;
+  readonly app: string | null;
   readonly shown: DisplayPatch;
+  readonly closed: boolean;
   sendFrame(frame: MotionFrame): void;
   sendZone(id: string, phase: 'down' | 'up' | 'tap', t: number): void;
   close(): void;
@@ -254,10 +271,13 @@ export interface GhostClientEvents {
   onVibrate(pattern: number | number[]): void;
   onClose(): void;
 }
-export function joinGhost(transport: Transport, room: string, events: Partial<GhostClientEvents>): Promise<GhostClient>;
+export function ghostOnChannel(channel: Channel, events?: Partial<GhostClientEvents>, caps?: PhoneCaps): GhostClient;
+export function joinGhost(transport: Transport, room: string, events?: Partial<GhostClientEvents>, caps?: PhoneCaps): Promise<GhostClient>;
+/** A ghost phone with no drawing and no keys, for pages without a DOM. */
+export function headlessGhost(start: GhostStart): GhostHandle;
 ```
 
-It sends `hello` with `caps { vibrate: true, motion: true }`, answers `ping` with `pong`, and decodes everything with `decode`. The tests use it as the scripted fake phone.
+It sends `hello` with `caps { vibrate: true, motion: true }` unless other caps are passed, answers `ping` with `pong`, and decodes everything with `decode`. The tests use it as the scripted fake phone, with `caps.vibrate` false where the test needs it.
 
 ### overlay.ts and qr.ts
 
@@ -290,7 +310,7 @@ All strings are in `copy.ts`. Lines from the Voice table in `design.md` are used
 | Dropped | The spirits wandered off. Hold on — calling them back. |
 | Gave up | No answer from the other side. Scan again, or use the virtual phone. |
 
-Lines the table does not have, written in the same voice: "Scan again" (button), "No camera? Open {host}/kit/pad/ and type the five letters." (under the code), "Open the phone page in a new tab" (`?dev=tabs` link), "Ghost phone" (title on the ghost phone), and the key hints "steer", "shake", "Mouse aims".
+Lines the table does not have, written in the same voice: "Scan again" (button), "No camera? Open {host}/kit/pad/ and type the code." (under the code; room codes also hold the digits 2 to 9, so "five letters" would be wrong here), "Open the phone page in a new tab" (`?dev=tabs` link), "Ghost phone" (title on the ghost phone), and the key hints "steer", "shake", "Mouse aims".
 
 ## Data models
 
@@ -318,13 +338,13 @@ Each is a fast-check test with `numRuns: 200` or more in `tests/property/screen-
 
 **Property 9: Display is remembered and minimal.** For any sequence of `display` inputs while greeted, replaying the sent patches in order over an empty object gives the same object as merging the inputs; and no sent patch holds an entry equal to the value already sent. *Validates: 7.5, 4.1.*
 
-**Property 10: Unsubscribe is exact.** For any sequence of `on`, unsubscribe and `emit` calls on an emitter, a handler is called for an emit if and only if it was subscribed and not yet unsubscribed when that emit began. After `seal()` no handler is called. *Validates: 7.1, 7.9.*
+**Property 10: Unsubscribe is exact.** For any sequence of `on`, unsubscribe and `emit` calls on an emitter, a handler is called for an emit if and only if it was subscribed before that emit began and is not unsubscribed by the time its turn comes. After `seal()` no handler is called. *Validates: 7.1, 7.9.*
 
 **Property 11: Ghost frames are consistent.** For any ghost input sequence, layout and tuning, every frame has finite fields, `up` equal to `upVector(beta, gamma)` within 1e-9, and `seq` rising by 1. *Validates: 9.8.*
 
-**Property 12: The ghost phone steers the right way.** For any layout that names `tilt` and any tuning, feeding ghost frames through the pipeline: with no key held `steer` is 0; holding Right never gives a negative `steer` and reaches 1; holding Left is the mirror image. *Validates: 9.3, 5.6.*
+**Property 12: The ghost phone steers the right way.** For any layout that names `tilt` (except a landscape layout that also names `point`, see virtual-model.ts) and any tuning with `steerMaxDeg` from 5 to 80, feeding ghost frames through the pipeline with the aim at the centre: with no key held `steer` is 0; holding Right never gives a negative `steer`, never steps back and reaches exactly 1; holding Left is the mirror image within 1e-9. *Validates: 9.3, 5.6.*
 
-**Property 13: The pointer follows the mouse.** For any layout that names `point`, any tuning with `smoothing` 0 and any aim in 0..1, feeding the neutral frame and then the aimed frame through the pipeline gives a `point` within 1e-9 of the aim, with `onScreen` true. *Validates: 9.4, 5.5.*
+**Property 13: The pointer follows the mouse.** For any layout that names `point`, any tuning with `smoothing` 0, `pointYawDeg` from 1 to 80 and `pointPitchDeg` from 1 to 40, and any aim in 0..1, feeding the neutral frame and then the aimed frame through the pipeline gives a `point` within 1e-9 of the aim, with `onScreen` true for every aim not exactly on an edge. The steer keys do not move it. *Validates: 9.4, 5.5.*
 
 **Property 14: The retry schedule.** `retryTimes()` starts 1000, 3000, 7000, is strictly increasing, and every time is below `GIVE_UP_MS`. *Validates: 8.2, 8.3.*
 
@@ -336,9 +356,10 @@ Each is a fast-check test with `numRuns: 200` or more in `tests/property/screen-
 |---|---|
 | Undecodable text | Ignored. Never throws. |
 | `hello` with another version | `bye { reason: 'wrong-version' }`; keep waiting. |
-| `host()` rejects `unavailable-id` while pairing | New room code, new QR, host again. |
-| `host()` rejects otherwise while pairing | Retry on the schedule; then the gave-up state. The ghost phone still works. |
-| `host()` rejects while reconnecting | Next attempt on the schedule. |
+| `host()` rejects `unavailable-id` while pairing, code not used yet | New room code, new QR, host again (at most five in a row). |
+| `host()` rejects otherwise while pairing | Retry on the schedule with a new transport object; after 20 s of failures in a row, the gave-up state. The ghost phone still works. |
+| `host()` rejects while reconnecting, `unavailable-id` included | Next attempt on the schedule, same room code, new transport object. |
+| The ghost phone's channel closes | `reconnecting`, then `closed` at once: the gave-up state. A ghost phone does not come back by itself. |
 | Channel closes | `reconnecting`, held zones released, toast shown. |
 | No answer for 20 s | `closed`, gave-up state with "Scan again" and the ghost button. |
 | Phone silent after it has ponged | Hang up after three unanswered pings; then as "channel closes". |
@@ -346,15 +367,15 @@ Each is a fast-check test with `numRuns: 200` or more in `tests/property/screen-
 | `qrcode` fails to load or the address is too long | The frame shows the room code only; the code under it and the typed-code path still work. One `[planchette]` warning. |
 | Pad method after `close()` | Does nothing. |
 
-## Assumptions about code that is not on main yet
+## What the screen side relies on from other modules
 
-Each is isolated in `deps.ts`. Checked against `origin/task/2-transport` and `origin/task/3-gestures` on 4 December.
+Each is isolated in `deps.ts`. Transports (#2) and gestures (#3) reached `origin/main` on 4 December, before the first screen commit. `deps.ts` imports the real modules and no stand-in was ever committed. Read from the code on main:
 
-1. **Gestures** (`kit-gestures` design): `tiltStep`, `pointStep`, `shakeStep` are `(state, frame, tuning) → [state, event | null]`; `neutralTilt(layout)`, `freshPointState()`, `calibrate(frame, layout) → { tilt, point }`; `ShakeState` is `{ lastT: number | null }`; `upVector(betaDeg, gammaDeg)`. Point zeroes itself on its first frame.
-2. **Transports** (`kit-transport` design): `loopbackTransport()`, `broadcastTransport()`, `peerTransport()` return a `Transport`; `host(room)` resolves when a phone has connected, not when the room is registered; errors carry a string `code`, and `unavailable-id` means "pick another room". The transport object may have a `close()` method that rejects waiting calls. A reconnect is a new `host(room)` call.
-3. **Zones** are resolved on the phone: the `zone` message already carries `down`, `up` or `tap` (the merged protocol says so). The screen only checks them (requirement 6).
-4. **The phone page** rejoins the same room code after a drop, answers `ping` with `pong`, and reads `?dev=tabs` to pick the broadcast transport.
-5. Until the real modules are on `origin/main`, `deps.ts` points at the stand-ins in `kit/src/screen/standin/`. The stand-ins follow the same signatures and the formulas in `sensors.md`. The stand-in for the peer and broadcast transports rejects with `unsupported`, so only the ghost phone and tests can pair until the swap.
+1. **Gestures** (`kit/src/gestures`): `tiltStep`, `pointStep`, `shakeStep` are `(state, frame, tuning) → [state, event | null]`; start states `neutralTilt(layout)`, `freshPointState()`, `freshShakeState()`; `calibrate(frame, layout) → { tilt, point }`. `upVector(betaDeg, gammaDeg)` comes from `kit/src/sensors/up-vector`. Tilt is not smoothed; `smoothing` acts on point only. For landscape, the steer axis comes from the sign of `up[0]` at calibration.
+2. **Transports** (`kit/src/transport`): `loopbackTransport()`, `broadcastTransport()`, `peerTransport()`; `host(room)` resolves when a phone has connected, not when the room is registered; errors carry a string `code`; `close()` on the transport object rejects waiting calls and the object then stays closed. A channel that closes for any reason frees its broker id. Loopback: `host` before `join` on the same object.
+3. **Zones** are resolved on the phone: the `zone` message already carries `down`, `up` or `tap`. The screen only checks them (requirement 6).
+4. **The phone page** (#5, not on main yet) rejoins the same room code after a drop, answers `ping` with `pong`, and reads `?dev=tabs` to pick the broadcast transport. If it never answers `ping`, the screen never hangs up on it by itself.
+5. **Messages are not chunked.** A `display` image value must stay small (Clicker caps its thumbnail at 40 KB). The screen does not check sizes.
 
 ## Decisions
 
@@ -365,12 +386,14 @@ Each is isolated in `deps.ts`. Checked against `origin/task/2-transport` and `or
 - **Ghost recenter.** A mouse has no pose to re-zero. `recenter()` on the ghost phone calibrates against its neutral frame, so the dot stays under the mouse.
 - **Keys act only for gestures the layout names.** In Clicker (point only) the arrow keys and Space stay free for the app. `preventDefault` is called only for a key the ghost phone used.
 - **No pitch keys.** Neither app reads `tilt.pitch`. The ghost phone always sends pitch 0 in the wheel pose.
-- **Calibrating on the first frame** follows the kit-gestures design. A real phone is often still upright in portrait at that moment, so an app with a landscape tilt layout should call `pad.recenter()` when play starts.
+- **Calibrating on the first frame** after every `hello`, and on the next frame when `recenter()` comes before any frame. A real phone is often still upright in portrait or lying flat at that moment, and for landscape that can fix the steer axis the wrong way round. So an app with a landscape tilt layout must call `pad.recenter()` when the player is in the play pose. The ghost phone never has this problem (see virtual-model.ts).
+- **`connect()` without a page** (tests, server-side import) uses a UI that draws nothing and a ghost phone with no keys, so importing `planchette` never needs a DOM.
+- **Fonts.** `kit.css` imports `tokens.css` and the three `@fontsource` packages itself, so the overlay looks right in an app that forgot them.
 
 ## Testing strategy
 
 - `tests/unit/screen-session.test.ts`: the table above, one example per row.
-- `tests/unit/screen-connect.test.ts`: `openPad` and `connect` with a fake transport and `joinGhost` as the scripted phone: resolves on `hello`; payloads of each event; unsubscribe; `close()`; out-of-order frames dropped; `vibrate` with and without the cap; `unavailable-id` picks a new room; reconnect attempts at 1 s, 3 s, 7 s with fake timers; give-up at 20 s; rescan and ghost after give-up; liveness hang-up.
+- `tests/unit/screen-connect.test.ts`: `openPad` with the doubles from `kit/src/screen/testing.ts` (a clock moved by hand, a UI that records calls, transports whose `host()` the test settles) and `ghostOnChannel` over the real `loopbackPair` as the scripted phone: resolves on `hello`; payloads of each event; unsubscribe; `close()`; out-of-order frames dropped; `vibrate` with and without the cap; `unavailable-id` picks a new room; reconnect attempts at 1 s, 3 s, 7 s on the hand-moved clock; give-up at 20 s; rescan and ghost after give-up; liveness hang-up.
 - `tests/unit/screen-virtual.test.ts`: poses, key map, hints, the client's `hello` and `pong`.
 - `tests/unit/screen-qr.test.ts`, `screen-emitter.test.ts`, `screen-pipeline.test.ts`.
 - `tests/property/screen-*.property.test.ts`: properties 1 to 15.
