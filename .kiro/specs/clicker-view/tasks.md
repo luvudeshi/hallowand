@@ -1,0 +1,33 @@
+# Tasks: clicker-view
+
+Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, run `npx tsc --noEmit` and the narrow tests (`npx vitest run tests/unit/clicker-view.test.ts tests/property/clicker-view.property.test.ts`), commit with a message ending in `(#9)`.
+
+- [x] 1. Pure geometry in `apps/clicker/src/view/geometry.ts`: `clamp01`, `fitRect`, `unitToStage`, `stageUnitToSlideUnit`, `slideUnitToStage`, with unit tests. _Requirements: 2.1, 2.7, 3.1, 3.9, 5.3_
+  - [x] 1.1 Property tests: Property 1 (the slide rectangle is inside the stage), Property 2 (ink points never leave the slide), Property 3 (slide and stage mappings agree). _Requirements: 2.7, 3.9, 5.3_
+- [x] 2. Laser trail and presence in `view/trail.ts`: `pushTrail`, `pruneTrail`, `trailAlpha`, `trailSegments`, `laserOpacity`, `laserRadius`, with unit tests. _Requirements: 3.3, 3.4, 3.7, 3.8_
+  - [x] 2.1 Property tests: Property 4 (the trail is bounded and fresh), Property 5 (the trail fades in order), Property 6 (laser size and presence stay in range). _Requirements: 3.3, 3.4, 3.7, 3.8_
+- [x] 3. Spotlight maths in `view/spotlight.ts`: `spotlightRadius`, `stepSpotlightScale`, with unit tests. _Requirements: 4.3, 4.4_
+  - [x] 3.1 Property test: Property 7 (the spotlight radius stays within bounds). _Requirements: 4.3, 4.4_
+- [x] 4. Actions and holds in `view/actions.ts` and `view/holds.ts`: `keyAction`, `zoneAction`, `applyHold`, `isInking`, `isSpotlight`, `releasePadHolds`, with unit tests. _Requirements: 4.2, 5.1, 5.2, 5.7, 6.2, 6.3, 6.4, 6.8, 8.1, 8.2_
+  - [x] 4.1 Property tests: Property 8 (ink never sticks), Property 9 (key and zone mapping are total and safe). _Requirements: 5.7, 6.4, 8.2_
+- [x] 5. Pad layout and display text in `view/pad-layout.ts`: `CLICKER_LAYOUT`, `slideLabel`, `slidePatch`, with unit tests that pin the layout to issue #9. _Requirements: 6.1, 6.5_
+  - [x] 5.1 Property test: Property 10 (the slide label is always `n / count` in range). _Requirements: 6.5_
+- [x] 6. Chrome visibility, hint state and colour helpers in `view/presence.ts`, `view/hint.ts`, `view/color.ts`, with unit tests. _Requirements: 7.2, 7.3, 7.4, 10.1, 10.2, 11.1_
+  - [x] 6.1 Property tests: Property 11 (chrome visibility), Property 12 (the hint shows at most until the first re-centre and never throws), Property 13 (colour strings are well formed). _Requirements: 7.3, 7.4, 10.1, 11.1_
+- [x] 7. Deck adapter `view/adapter.ts` with the mirrored types of `clicker-logic`, the real-module lookup, and the stand-in in `view/stand-in/`. _Requirements: 1.2, 1.3, 1.9, 12.2, 12.3_
+- [x] 8. Styles and tokens: `view/clicker.css`, `view/tokens.ts`, `view/dom.ts`, fonts and `tokens.css` imported in `main.ts`. _Requirements: 8.4, 10.4, 10.5, 11.1 to 11.4_
+- [x] 9. Start screen `view/start-screen.ts`: drop area, file control, sample deck, privacy line, key list, opening and error states. _Requirements: 1.1 to 1.9_
+- [x] 10. Slides `view/slides.ts`: two canvases, render queue, 240 ms cross-fade, reduced motion, resize. _Requirements: 2.1 to 2.6, 2.8_
+- [x] 11. Overlay `view/overlay.ts`: ink, spotlight, laser trail and dot on one canvas, device pixel ratio aware, redraws only when something changed. _Requirements: 3.1 to 3.8, 4.1, 4.5, 5.4_
+- [x] 12. Presenter view `view/presenter.ts`: stage, chrome, keyboard, mouse, fullscreen, notes panel, timer, hint, close deck. _Requirements: 2.3, 2.9, 4.2, 5.1 to 5.8, 7.1 to 7.3, 8.1 to 8.5, 9.1 to 9.4, 10.1 to 10.5_
+- [x] 13. Phone wiring `view/phone.ts`: `connect()` with `CLICKER_LAYOUT`, zone and point events, display patches, status, a pairing layer that can be dismissed, and a failure path that never breaks the page. _Requirements: 6.1 to 6.11_
+- [x] 14. Entry `apps/clicker/src/main.ts` and `apps/clicker/index.html`: boot the start screen, switch to the presenter and back. _Requirements: 1.2, 1.3, 2.9_
+- [x] 15. `apps/clicker/README.md`: what it is, how to run it, controls, how it uses the kit. _Requirements: 12.5_
+- [x] 16. Final check: `npx tsc --noEmit` and the narrow tests green; no `any` in exported types, no `@ts-ignore`, no `console.log`; every colour from tokens; only owned files changed. _Requirements: 11.1, 12.1 to 12.4_
+- [x] 17. After issue #8 is on `main`: merge `main` (the branch is already pushed, so no rebase), replace the lookup in the adapter with plain imports, keep the `pdf` barrel behind a lazy `import()`, and delete `view/stand-in/`. _Requirements: 12.2, 12.3_
+- [ ] 18. After issue #4 is on `main`: check pairing, the virtual phone and the pairing layer by hand, and adjust `view/phone.ts` only if the overlay behaves differently from the assumptions in `design.md`. _Requirements: 6.1 to 6.10_
+- [x] 19. Notes before the talk: previous and next slide steps inside the notes panel that keep the text area focused, a status line for a browser that will not store or save notes, and focus back on the stage when the panel closes. _Requirements: 9.5, 9.6_
+- [x] 20. "Forget my notes": pure `forgetNotes` in `view/forget.ts` with unit tests, the control and its confirm step in the notes panel, the note on the pad cleared. _Requirements: 9.7, 9.8, 9.9_
+  - [x] 20.1 Property test: Property 14 (forgetting removes the notes and nothing else). _Requirements: 9.7, 9.8_
+- [x] 21. Read-through fixes: `failed` phone status with "No phone found", a thumbnail limit before `display`, device pixel ratio capped at 2, one redraw per real resize, focus on the stage after a click on the slide, a dropped file never leaves the page, room for `100:00` in the timer. _Requirements: 1.10, 2.2, 2.3, 6.5, 6.8, 8.3_
+- [x] 22. Sample deck notes: start the sample deck with `sampleDeckNotes()` when nothing is saved for it, through the adapter, with a unit test for which notes win. _Requirements: 9.10_
