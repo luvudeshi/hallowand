@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Last Ride models: gallery</title>
+    <!-- A page for looking at the models while building them. The dev server serves it;
+         it is not in the build inputs, so it does not ship. -->
+    <link rel="stylesheet" href="/kit/styles/tokens.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--ink);
+        color: var(--bone);
+        font-family: var(--font-ui);
+        overflow: hidden;
+      }
+      canvas {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+      }
+      nav {
+        position: fixed;
+        left: 12px;
+        top: 10px;
+        right: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+      }
+      nav a {
+        color: var(--bone-dim);
+        text-decoration: none;
+        padding: 3px 8px;
+        border: 1px solid var(--ink-3);
+        border-radius: 8px;
+        background: var(--ink-2);
+      }
+      nav a[aria-current='page'] {
+        color: var(--ink);
+        background: var(--ember);
+        border-color: var(--ember);
+      }
+      nav a:focus-visible {
+        outline: 2px solid var(--spectral);
+        outline-offset: 2px;
+      }
+      #labels {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      #labels span {
+        position: absolute;
+        transform: translate(-50%, 0);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--bone);
+        background: rgba(13, 10, 18, 0.72);
+        padding: 2px 6px;
+        border-radius: 6px;
+        white-space: nowrap;
+      }
+      #labels.big span {
+        font-size: 18px;
+      }
+      #note {
+        position: fixed;
+        left: 12px;
+        bottom: 10px;
+        font-family: var(--font-mono);
+        font-size: 13px;
+        color: var(--bone-dim);
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="labels"></div>
+    <nav id="nav" aria-label="Model groups"></nav>
+    <div id="note"></div>
+    <script type="module" src="./gallery.ts"></script>
+  </body>
+</html>

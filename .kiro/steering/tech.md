@@ -7,15 +7,16 @@ inclusion: always
 ## Stack
 
 - **TypeScript, strict.** No framework. DOM and Canvas 2D directly. The kit must stay readable by someone who has never seen it.
+- **Last Ride's race world is WebGL through `three`.** Only `apps/last-ride/src/view3d/` imports it. The kit, Clicker, the landing page and Last Ride's HUD stay DOM and Canvas 2D, and Last Ride falls back to its Canvas 2D world when WebGL is missing or with `?flat=1`.
 - **Vite** multi-page build. Entries: `index.html`, `kit/pad/index.html`, `apps/last-ride/index.html`, `apps/clicker/index.html`.
 - **Vitest + fast-check** for unit and property-based tests, Node environment.
 - **Static hosting on Vercel.** No server code, no environment variables, no secrets.
 
 ## Dependencies (complete list — do not add others without saying why)
 
-Runtime: `peerjs` (WebRTC data channels + public broker), `qrcode` (QR rendering), `pdfjs-dist` (Clicker only), `@fontsource-variable/fraunces`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`.
+Runtime: `peerjs` (WebRTC data channels + public broker), `qrcode` (QR rendering), `pdfjs-dist` (Clicker only), `@fontsource-variable/fraunces`, `@fontsource/ibm-plex-sans`, `@fontsource/ibm-plex-mono`, `three` (Last Ride only: the 3D race world, with soft shadows, tone mapping, fog and bloom; MIT).
 
-Dev: `typescript`, `vite`, `@vitejs/plugin-basic-ssl` (LAN testing on a real phone), `vitest`, `fast-check`, `@types/qrcode`, `pdf-lib` (build-time sample deck only).
+Dev: `typescript`, `vite`, `@vitejs/plugin-basic-ssl` (LAN testing on a real phone), `vitest`, `fast-check`, `@types/qrcode`, `@types/three` (types for `three`), `pdf-lib` (build-time sample deck only).
 
 ## Scripts
 
