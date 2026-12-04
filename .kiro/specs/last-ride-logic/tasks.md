@@ -19,11 +19,11 @@ Work in order. Tick a task when its code and tests are in and `npm run typecheck
   - `speed.ts`: `maxSpeedAt`, `nextSpeed(speed, input, offroad, distance, dt)` covering gas, coast, brake, off-road ceiling and the clamp.
   - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.3_
   - [x] 4.1 Unit tests `tests/unit/last-ride-speed.test.ts`: numbers for gas, coast, brake with gas, off-road deceleration, top-speed growth and cap.
-- [ ] 5. Obstacles and spawning
+- [x] 5. Obstacles and spawning
   - `obstacles.ts`: `OBSTACLE_SPECS`, `driftGhost`, `overlaps`. `spawn.ts`: `spacingAt`, `spawnObstacle`, `extendWorld`.
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
-  - [ ] 5.1 Unit tests `tests/unit/last-ride-spawn.test.ts`: first obstacle at `FIRST_SPAWN_Z` or later, kinds on lane centres, ghost bounce, spacing numbers.
-  - [ ] 5.2 Property test (Property 18) in `last-ride-world.property.test.ts`.
+  - [x] 5.1 Unit tests `tests/unit/last-ride-spawn.test.ts`: first obstacle at `FIRST_SPAWN_Z` or later, kinds on lane centres, ghost bounce, spacing numbers.
+  - [x] 5.2 Property test (Property 18) in `last-ride-world.property.test.ts`.
 - [ ] 6. Game: create and step
   - `game.ts`: `createGame`, `step`, `scoreOf`, as in the data-flow list in `design.md`.
   - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 3.1, 3.2, 3.4, 5.1, 5.2, 5.4, 7.1, 7.2, 7.3, 7.5, 7.7, 8.1, 9.1, 10.1, 10.2_
