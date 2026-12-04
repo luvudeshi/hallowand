@@ -14,7 +14,7 @@ import '../../styles/workshop.css';
 import { connect, type DisplayPatch, type Pad, type PadLayout, type PadStatus, type Transport } from '../index';
 import { loopbackPair } from '../transport/loopback';
 import { offerPageApi, type FrameApi } from './bridge';
-import { writeCode } from './codegen';
+import { sampleDisplay, writeCode } from './codegen';
 import { COPY } from './copy';
 import { createDesignForm } from './form';
 import { createHand } from './hand';
@@ -22,7 +22,7 @@ import { createMeters } from './meters';
 import { presetDesign, reduceDesign, toLayout, type Design, type DesignAction } from './model';
 
 /** The phone's screen in CSS px, before it is scaled to fit its column. */
-const SCREEN = { portrait: { w: 300, h: 600 }, landscape: { w: 600, h: 300 } } as const;
+const SCREEN = { portrait: { w: 300, h: 600 }, landscape: { w: 640, h: 300 } } as const;
 /** The bezel round the screen, in the same px. Must match --ws-bezel in workshop.css. */
 const BEZEL = 12;
 /** How far the drawn phone turns at full lock, in degrees. */
@@ -195,8 +195,21 @@ export function startPage(root: HTMLElement): void {
     (next === 'live' ? liveTab : codeTab).focus();
   });
 
+  /** Read-out values sent with "Talk back". They win over the examples from the code. */
+  let told: DisplayPatch = {};
+  /** What each read-out shows: the example from the code, or what was sent by hand. */
+  const shownValues = (): DisplayPatch => {
+    const out: DisplayPatch = sampleDisplay(design);
+    for (const id of Object.keys(out)) {
+      const mine = told[id];
+      if (mine !== undefined) out[id] = mine;
+    }
+    return out;
+  };
+
   const meters = createMeters({
     display: (patch: DisplayPatch) => {
+      told = { ...told, ...patch };
       previewPad?.display(patch);
       realPad?.display(patch);
     },
@@ -263,7 +276,7 @@ export function startPage(root: HTMLElement): void {
     phone.dataset.orientation = layout.orientation;
     const box = stage.getBoundingClientRect();
     // Leave room for the turn: a turned phone reaches further than a straight one.
-    const room = layout.gestures.includes('tilt') ? 0.9 : 0.98;
+    const room = layout.gestures.includes('tilt') ? 0.92 : 0.98;
     fit = Math.max(0.2, Math.min(1.2, (box.width * room) / w, (box.height * room) / h));
     placePhone();
   }
@@ -308,6 +321,7 @@ export function startPage(root: HTMLElement): void {
         previewOff = meters.listen(pad);
         // The design may have moved on while the phone woke.
         pad.layout(layout);
+        pad.display(shownValues());
         press.textContent = COPY.pressHint;
       },
       () => {
@@ -349,6 +363,7 @@ export function startPage(root: HTMLElement): void {
         realOff = meters.listen(pad);
         pad.on('status', realStatus);
         pad.layout(layout);
+        pad.display(shownValues());
         realStatus(pad.status);
         realHideTimer = window.setTimeout(() => {
           if (realPad?.status === 'connected') realBox.hidden = true;
@@ -408,8 +423,10 @@ export function startPage(root: HTMLElement): void {
     code = writeCode(design);
     draw();
     if (JSON.stringify(before) !== JSON.stringify(layout)) {
-      previewPad?.layout(layout);
-      realPad?.layout(layout);
+      for (const pad of [previewPad, realPad]) {
+        pad?.layout(layout);
+        pad?.display(shownValues());
+      }
     }
     // The app name only travels in the first hello, so the preview joins again to show a new one.
     window.clearTimeout(renameTimer);

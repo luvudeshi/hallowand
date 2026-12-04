@@ -162,7 +162,7 @@ describe('the code (requirement 6)', () => {
     expect(code).toContain("pad.on('point', ({ x, y, onScreen }) => {");
     expect(code).not.toContain("pad.on('tilt'");
     expect(code).toContain("if (id === 'next' && phase === 'tap') {");
-    expect(code).toContain("  next: 'data:image/png;base64,...',");
+    expect(code).toContain("  next: '', // a picture, as a data URL");
   });
 
   it('the layout literal reads back as the layout', () => {
@@ -204,6 +204,15 @@ describe('the event list (requirement 5.3)', () => {
     for (let i = 0; i < 8; i++) log = logEvent(log, { event: 'zone', payload: { id: `z${i}`, phase: 'tap', t: 0 } }, 10);
     expect(log.lines).toHaveLength(LOG_SIZE);
     expect(log.lines[0]?.text).toBe("zone { id: 'z7', phase: 'tap' }");
+  });
+
+  it('leaves out a tilt that says the same as the last one', () => {
+    const still = { event: 'tilt', payload: { steer: 0.2, pitch: 0, t: 0 } } as const;
+    let log = logEvent(EMPTY_LOG, still, 0);
+    log = logEvent(log, still, STREAM_GAP_MS * 4);
+    expect(log.lines).toHaveLength(1);
+    log = logEvent(log, { event: 'tilt', payload: { steer: 0.3, pitch: 0, t: 0 } }, STREAM_GAP_MS * 8);
+    expect(log.lines).toHaveLength(2);
   });
 });
 

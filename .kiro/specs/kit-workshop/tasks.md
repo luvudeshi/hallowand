@@ -16,12 +16,12 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## The page
 
-- [ ] 5. Add `kit/workshop/index.html`, `main.ts`, `bridge.ts`, and the one build input in `vite.config.ts`. _Requirements: 7.7_
-- [ ] 6. Add `frame.ts`: the pad loop inside the frame, attach, frames from the page, key presses. _Requirements: 3.1, 3.3, 3.7_
-- [ ] 7. Add `hand.ts`: tilt drag and arrow keys, aim pad, shake button and space, through the ghost pose maths. _Requirements: 3.4 to 3.7_
-- [ ] 8. Add `form.ts`, `meters.ts`, `page.ts`: the three columns, the preview pad, the real pad, the senders, the code tab with Copy. _Requirements: 1.1, 2.1 to 2.3, 3.2, 4.1 to 4.5, 5.1 to 5.4, 6.5, 6.6_
-- [ ] 9. Add `kit/styles/workshop.css` and a test: tokens only, readable sizes, motion opt-in and only transform and opacity. _Requirements: 7.2 to 7.5_
+- [x] 5. Add `kit/workshop/index.html`, `main.ts`, `bridge.ts`, and the one build input in `vite.config.ts`. _Requirements: 7.7_
+- [x] 6. Add `frame.ts`: the pad loop inside the frame, attach, frames from the page, key presses. _Requirements: 3.1, 3.3, 3.7_
+- [x] 7. Add `hand.ts`: tilt drag and arrow keys, aim pad, shake button and space, through the ghost pose maths. _Requirements: 3.4 to 3.7_
+- [x] 8. Add `form.ts`, `meters.ts`, `page.ts`: the three columns, the preview pad, the real pad, the senders, the code tab with Copy. _Requirements: 1.1, 2.1 to 2.3, 3.2, 4.1 to 4.5, 5.1 to 5.4, 6.5, 6.6_
+- [x] 9. Add `kit/styles/workshop.css` and a test: tokens only, readable sizes, motion opt-in and only transform and opacity. _Requirements: 7.2 to 7.5_
 
 ## Checks
 
-- [ ] 10. Pictures at 1280 x 720 (first load, each preset, a new button, tilt, shake, Copy, real phone pairing, a second tab as a phone) and one at 1440 x 900; measure text sizes; fix what is wrong. _Requirements: 7.1, 7.2_
+- [x] 10. Pictures at 1280 x 720 (first load, each preset, a new button, tilt, shake, Copy, real phone pairing, a second tab as a phone) and one at 1440 x 900; measure text sizes; fix what is wrong. _Requirements: 7.1, 7.2_

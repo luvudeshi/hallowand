@@ -77,7 +77,7 @@ export function createHand(send: (frame: MotionFrame) => void, onTurn: (steer: n
   const shake = el('div', 'ws-hand__part ws-shake');
   const shakeButton = el('button', 'ws-btn ws-shake__btn', COPY.shakeControl);
   shakeButton.type = 'button';
-  shake.append(el('span', 'ws-hand__name', COPY.shakeControl), shakeButton, el('span', 'ws-hand__hint', COPY.shakeHint));
+  shake.append(shakeButton, el('span', 'ws-hand__hint', COPY.shakeHint));
 
   const none = el('p', 'ws-hand__none', COPY.noMotion);
 

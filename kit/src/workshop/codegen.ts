@@ -2,7 +2,7 @@
 // chosen motion and button. Pure: no DOM. What it writes is what the Workshop runs.
 // Spec: .kiro/specs/kit-workshop/ (requirement 6; properties 2 and 3).
 
-import type { DisplaySpec, PadLayout, ZoneSpec } from '../types';
+import type { DisplayPatch, DisplaySpec, PadLayout, ZoneSpec } from '../types';
 import { toLayout, type Design } from './model';
 
 /** The name apps import the kit by. One place to change when the alias is renamed. */
@@ -81,21 +81,26 @@ export function readLayoutLiteral(code: string): string | null {
   return null;
 }
 
-/** A value a read-out of this kind can show, for the example display() call. */
-function sampleValue(spec: DisplaySpec): string {
-  switch (spec.kind) {
+/** A value a read-out of this kind can show. The preview phone shows these too. */
+export function sampleValue(kind: DisplaySpec['kind']): string | number {
+  switch (kind) {
     case 'number':
-      return '0';
+      return 42;
     case 'meter':
-      return '0.5';
+      return 0.5;
     case 'image':
-      return quote('data:image/png;base64,...');
+      return '';
     case 'notes':
-      return quote('Notes for this moment.');
+      return 'Notes for this moment.';
     case 'text':
     default:
-      return quote(spec.label ?? 'Ready');
+      return 'Ready';
   }
+}
+
+/** The example display() values for a design, one per read-out. */
+export function sampleDisplay(design: Design): DisplayPatch {
+  return Object.fromEntries(design.display.map((spec) => [spec.id, sampleValue(spec.kind)]));
 }
 
 /** A key that needs no quotes stays bare. */
@@ -148,7 +153,11 @@ export function writeCode(design: Design, options: CodeOptions = {}): string {
   if (layout.zones.length > 0) out.push('', ...zoneHandlers(layout.zones));
   if (layout.display !== undefined && layout.display.length > 0) {
     out.push('', '// Update what the phone shows. Send only what changed.', 'pad.display({');
-    for (const spec of layout.display) out.push(`  ${key(spec.id)}: ${sampleValue(spec)},`);
+    for (const spec of layout.display) {
+      const value = sampleValue(spec.kind);
+      const note = spec.kind === 'image' ? ' // a picture, as a data URL' : '';
+      out.push(`  ${key(spec.id)}: ${typeof value === 'number' ? String(value) : quote(value)},${note}`);
+    }
     out.push('});');
   }
   return `${out.join('\n')}\n`;

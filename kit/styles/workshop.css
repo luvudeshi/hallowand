@@ -56,9 +56,9 @@ body::before {
 /* --- the page ------------------------------------------------------------------ */
 
 .ws {
-  --ws-gap: 18px;
-  --ws-design-w: 330px;
-  --ws-gets-w: 390px;
+  --ws-gap: 14px;
+  --ws-design-w: 336px;
+  --ws-gets-w: 436px;
   --ws-bezel: 12px;
   --ws-glow: var(--ember);
   position: relative;
@@ -77,7 +77,7 @@ body::before {
 
 .ws[data-tab='code'] {
   --ws-design-w: 320px;
-  --ws-gets-w: 600px;
+  --ws-gets-w: 580px;
 }
 
 .ws-top {
@@ -235,6 +235,10 @@ body::before {
   background: var(--ink-3);
 }
 
+.ws-btn--real {
+  white-space: nowrap;
+}
+
 .ws-btn--real,
 .ws-btn--copy {
   border-color: var(--ember);
@@ -371,14 +375,22 @@ body::before {
 }
 
 .ws-pair {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 16px;
+  display: grid;
+  gap: 10px;
 }
 
+/* The basics put each name left of its control, to keep the column short. */
+.ws-group--basics .ws-field,
 .ws-pair__part {
   display: grid;
-  gap: 4px;
+  grid-template-columns: 88px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 8px;
+}
+
+.ws-group--basics .ws-input {
+  justify-self: stretch;
 }
 
 .ws-input,
@@ -416,7 +428,7 @@ body::before {
   align-items: center;
   gap: 7px;
   min-height: 38px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border: 0;
   background: transparent;
 }
@@ -880,6 +892,7 @@ body::before {
 
 .ws-log {
   display: grid;
+  align-content: start;
   gap: 2px;
   min-height: 112px;
   margin: 0;
@@ -888,12 +901,10 @@ body::before {
 }
 
 .ws-log__line {
-  overflow: hidden;
   font-family: var(--font-mono);
   font-size: 15px;
   line-height: 1.45;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .ws-log__line:first-child {
@@ -944,6 +955,10 @@ body::before {
   line-height: 1.5;
   tab-size: 2;
   scrollbar-color: var(--ink-3) transparent;
+}
+
+.ws-code__text {
+  font: inherit;
 }
 
 .tok-comment {
