@@ -19,8 +19,9 @@ apps/clicker/
     └── pdf/                        thin DOM + pdfjs code, with pure helpers split out
         ├── fit.ts                  pure: fitBox
         ├── thumbnail-ladder.ts     pure: THUMBNAIL_LADDER, THUMBNAIL_MAX_CHARS
-        ├── pdf-load-error.ts       PdfLoadError
+        ├── pdf-load-error.ts       PdfLoadError and its messages
         ├── load-pdf.ts             loadPdf (the only file that imports pdfjs-dist)
+        ├── sample-deck.ts          SAMPLE_DECK_URL, loadSampleDeck
         └── index.ts                re-exports
 scripts/make-sample-deck.mjs        pdf-lib, deterministic
 ```
@@ -179,6 +180,15 @@ Implementation notes:
 | Unreadable or not a PDF | "That file is not a PDF the spirits can read. Try another one." |
 | Password-protected | "This PDF is locked. Remove the password and drop it in again." |
 | Zero pages | "This PDF has no pages. Try another one." |
+
+### `pdf/sample-deck.ts`
+
+```ts
+export const SAMPLE_DECK_URL: string;           // Vite asset URL of apps/clicker/public/sample-deck.pdf
+export function loadSampleDeck(): Promise<LoadedPdf>;
+```
+
+`vite.config.ts` leaves `publicDir` at its default (`<repo>/public`), so a file in `apps/clicker/public/` is neither served at `/sample-deck.pdf` in dev nor copied to `dist`. The module therefore imports the PDF with `import url from '../../public/sample-deck.pdf?url'`, which Vite resolves in dev and hashes into the build. `loadSampleDeck` fetches that URL (same origin, a file we shipped) and passes the bytes to `loadPdf`. A failed fetch becomes a `PdfLoadError` ("The sample deck did not come through. Reload the page and try again.").
 
 ### `scripts/make-sample-deck.mjs`
 

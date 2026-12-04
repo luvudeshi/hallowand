@@ -62,7 +62,10 @@ describe('clicker folder rules', () => {
       for (const spec of importSpecifiers(code)) {
         expect(spec, `${name} imports ${spec}`).not.toMatch(/kit\/src|last-ride|^https?:/);
       }
-      expect(/\bfetch\s*\(|XMLHttpRequest|WebSocket/.test(code), `${name} uses the network`).toBe(false);
+      // The one same-origin fetch is the bundled sample deck.
+      const fetches = /\bfetch\s*\(/.test(code);
+      expect(fetches, `${name} uses fetch`).toBe(name === 'pdf/sample-deck.ts');
+      expect(/XMLHttpRequest|WebSocket|sendBeacon/.test(code), `${name} uses the network`).toBe(false);
     }
   });
 

@@ -126,11 +126,12 @@ Source: GitHub issue #8; `product.md` (principle 2: nothing leaves the room; pri
 4. THE script SHALL produce identical bytes on every run (fixed document dates and producer), so that the notes hash stays stable and the committed file shows no spurious diffs.
 5. THE generated PDF SHALL be committed.
 6. THE sample deck SHALL use only text that the standard PDF fonts can encode.
+7. THE app SHALL expose `loadSampleDeck()`, which loads the committed sample deck through `loadPdf`. Because Vite's `publicDir` is the repository's `public/` folder and not `apps/clicker/public/`, THE sample deck SHALL be reached through a Vite asset import (`?url`), which hashes and emits it in the build, and THE only network request SHALL be a same-origin fetch of that bundled file.
 
 ## Requirement 10 — Structure and purity
 
 1. THE modules in `apps/clicker/src/logic/` SHALL NOT import from the DOM, `pdfjs-dist`, `planchette` or `apps/last-ride`, and SHALL run in Node.
-2. THE modules in `apps/clicker/src/pdf/` SHALL be the only place that imports `pdfjs-dist`, and their calculation parts (fit, thumbnail ladder) SHALL be separate pure files.
+2. THE `pdf/load-pdf.ts` module SHALL be the only place that imports `pdfjs-dist`, and the calculation parts of `pdf/` (fit, thumbnail ladder) SHALL be separate pure files.
 3. THE code SHALL NOT use `any`, `@ts-ignore` or `console.log`.
 4. THE logic and pdf folders SHALL each export their public surface from an `index.ts`, so the presenter screen imports from one place.
 5. THE app folder SHALL NOT import from `kit/src/*` internals or from another app.
