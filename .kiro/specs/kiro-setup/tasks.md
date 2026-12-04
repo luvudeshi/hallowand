@@ -17,7 +17,7 @@ Order matters: the scanner and its tests come first because three later tasks ca
   - [x] 6.1 Property 4: diffs scan added lines only, at new-file line numbers. _Requirements 4.8_
   - [x] 6.2 Property 6: credentials are found anywhere in a hook event. _Requirements 4.2_
   - [x] 6.3 Property 7 (`scanHookEvent` part): total on any JSON value. _Requirements 4.9_
-- [ ] 7. Hook file `.kiro/hooks/secret-scan.json` with `secret-scan-write`, `secret-scan-shell` and `secret-scan-stop`. _Requirements 4.2, 4.3, 4.4_
+- [x] 7. Hook file `.kiro/hooks/secret-scan.json` with `secret-scan-write`, `secret-scan-shell` and `secret-scan-stop`. _Requirements 4.2, 4.3, 4.4_
 - [ ] 8. Hook file `.kiro/hooks/run-related-tests.json`. _Requirements 1.1, 1.2, 1.3, 1.4_
 - [ ] 9. Hook file `.kiro/hooks/new-gesture.json`. _Requirements 2.1, 2.2, 2.3, 2.4, 2.5_
 - [ ] 10. Hook file `.kiro/hooks/contract-guard.json`. _Requirements 3.1, 3.2, 3.3, 3.4, 3.5_
