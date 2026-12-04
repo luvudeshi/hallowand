@@ -4,8 +4,10 @@
 // imported as an asset: Vite serves it in dev and hashes it into the build.
 
 import sampleDeckUrl from '../../public/sample-deck.pdf?url';
+import { createNotes, setNote, type Notes } from '../logic/notes';
 import { loadPdf, type LoadedPdf } from './load-pdf';
 import { MESSAGE_SAMPLE_MISSING, PdfLoadError } from './pdf-load-error';
+import { SAMPLE_NOTES } from './sample-notes';
 
 export const SAMPLE_DECK_URL: string = sampleDeckUrl;
 
@@ -19,4 +21,12 @@ export async function loadSampleDeck(): Promise<LoadedPdf> {
     throw new PdfLoadError(MESSAGE_SAMPLE_MISSING, { cause });
   }
   return loadPdf(bytes);
+}
+
+/**
+ * The built-in speaker notes for the sample deck, as a notes store: `notes = sampleDeckNotes()`.
+ * A new store on every call. The caller decides whether to use it (a presenter's own saved notes should win).
+ */
+export function sampleDeckNotes(): Notes {
+  return SAMPLE_NOTES.reduce((notes, text, slide) => setNote(notes, slide, text), createNotes(SAMPLE_NOTES.length));
 }
