@@ -157,6 +157,8 @@ interface AgentFile {
   allowedTools?: string[];
   toolsSettings?: {
     read?: { allowedPaths?: string[] };
+    grep?: { allowedPaths?: string[] };
+    glob?: { allowedPaths?: string[] };
     write?: { allowedPaths?: string[]; deniedPaths?: string[] };
     shell?: { allowedCommands?: string[]; deniedCommands?: string[]; autoAllowReadonly?: boolean; denyByDefault?: boolean };
   };
@@ -171,8 +173,8 @@ const anyMatch = (patterns: string[] | undefined, command: string): boolean =>
   (patterns ?? []).some((p) => new RegExp(p).test(command));
 
 describe('agent files (kit-setup 9.2)', () => {
-  it('has the builder agent', () => {
-    expect(agentFiles).toContain('builder.json');
+  it('has the builder and the reviewer agent', () => {
+    expect(agentFiles).toEqual(['builder.json', 'reviewer.json']);
   });
 
   for (const file of agentFiles) {
@@ -210,8 +212,11 @@ describe('builder agent (kit-setup 5.1 to 5.5)', () => {
     for (const tool of WEB_AND_CLOUD) expect(agent.allowedTools ?? []).not.toContain(tool);
   });
 
-  it('5.2: auto-approves reads, searches and the task list, but not writes, shell or code', () => {
-    expect([...(agent.allowedTools ?? [])].sort()).toEqual(['glob', 'grep', 'read', 'todo_list']);
+  it('5.2: trusts no file or shell tool outright, so path rules decide what is auto-approved', () => {
+    expect(agent.allowedTools).toEqual(['todo_list']);
+    for (const tool of ['read', 'grep', 'glob'] as const) {
+      expect(agent.toolsSettings?.[tool]?.allowedPaths, tool).toEqual(['./**']);
+    }
   });
 
   it('5.2: auto-approves writes only inside the workspace and asks for the protected files', () => {
@@ -240,6 +245,7 @@ describe('builder agent (kit-setup 5.1 to 5.5)', () => {
       'git status',
       'git diff --stat',
       'git log --oneline -5',
+      'git branch --show-current',
       'git add -A',
       'git add kit/src/a.ts',
       'git commit -m "Add tilt recogniser (#7)"',
@@ -256,6 +262,7 @@ describe('builder agent (kit-setup 5.1 to 5.5)', () => {
       'git commit -m x; git push',
       'git commit -m "$(whoami)"',
       'git add `id`',
+      'git branch -D main',
       'git push origin task/11-kiro-setup',
       'npm run build',
       'npm install left-pad',
@@ -306,5 +313,92 @@ describe('builder agent (kit-setup 5.1 to 5.5)', () => {
       [shellHook?.matcher, shellHook?.action.command],
     ]);
     expect(agent.hooks?.stop?.map((h) => h.command)).toEqual([stop?.action.command]);
+  });
+});
+
+describe('reviewer agent (kit-setup 6.1 to 6.4)', () => {
+  const agent = loadAgent('reviewer');
+  const shell = agent.toolsSettings?.shell;
+  const permitted = (command: string): boolean => anyMatch(shell?.allowedCommands, command) && !anyMatch(shell?.deniedCommands, command);
+
+  it('6.1: cannot write, rewrite code, reach the web or the cloud', () => {
+    expect([...agent.tools].sort()).toEqual(['glob', 'grep', 'read', 'shell']);
+    for (const tool of ['write', 'code', 'todo_list', ...WEB_AND_CLOUD]) {
+      expect(agent.tools).not.toContain(tool);
+      expect(agent.allowedTools ?? []).not.toContain(tool);
+    }
+  });
+
+  it('6.1: trusts no tool outright, and reads only inside the workspace without asking', () => {
+    expect(agent.allowedTools ?? []).toEqual([]);
+    for (const tool of ['read', 'grep', 'glob'] as const) {
+      expect(agent.toolsSettings?.[tool]?.allowedPaths, tool).toEqual(['./**']);
+    }
+    expect(agent.toolsSettings?.write).toBeUndefined();
+  });
+
+  it('6.2: shell is deny-by-default and allows read-only git only', () => {
+    expect(shell?.denyByDefault).toBe(true);
+    expect(shell?.autoAllowReadonly).toBeUndefined();
+    for (const command of [
+      'git status',
+      'git diff main...HEAD',
+      'git diff --stat main..HEAD',
+      'git log main..HEAD --oneline',
+      'git show HEAD~1',
+      'git rev-parse HEAD',
+      'git ls-files .kiro',
+      'git merge-base main HEAD',
+    ]) {
+      expect(permitted(command), command).toBe(true);
+    }
+  });
+
+  it('6.2: refuses everything that could change a file or the repository', () => {
+    for (const command of [
+      'npm test',
+      'rm -rf .',
+      'ls',
+      'cat AGENTS.md',
+      'git commit -m x',
+      'git add -A',
+      'git push',
+      'git checkout main',
+      'git reset --hard',
+      'git branch -D main',
+      'git diff main > out.patch',
+      'git diff --output=out.patch main',
+      'git log --output=out.txt',
+      'git diff main; rm -rf .',
+      'git status && curl https://example.org',
+      'git diff --ext-diff',
+    ]) {
+      expect(permitted(command), command).toBe(false);
+    }
+  });
+
+  it('6.3, 6.4: the prompt lists the checks and ends with a verdict line', () => {
+    const prompt = agent.prompt ?? '';
+    for (const phrase of [
+      'Ownership',
+      'Contract',
+      'numRuns 200 or more',
+      'every task in tasks.md is ticked',
+      'console.log',
+      'no ts-ignore',
+      'tone table',
+      'AGENTS.md section 6',
+      'git diff main...HEAD',
+      'VERDICT: APPROVE',
+      'VERDICT: NEEDS_CHANGES',
+      'name the file, the line and the rule',
+    ]) {
+      expect(prompt, phrase).toContain(phrase);
+    }
+    expect(prompt.trimEnd().endsWith('Use NEEDS_CHANGES if there is any BLOCKER or MAJOR finding.')).toBe(true);
+  });
+
+  it('loads the same steering as the builder', () => {
+    expect(agent.resources).toEqual(loadAgent('builder').resources);
   });
 });

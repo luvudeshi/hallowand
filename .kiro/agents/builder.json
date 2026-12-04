@@ -13,13 +13,20 @@
     "todo_list"
   ],
   "allowedTools": [
-    "read",
-    "grep",
-    "glob",
     "todo_list"
   ],
   "toolsSettings": {
     "read": {
+      "allowedPaths": [
+        "./**"
+      ]
+    },
+    "grep": {
+      "allowedPaths": [
+        "./**"
+      ]
+    },
+    "glob": {
       "allowedPaths": [
         "./**"
       ]
@@ -46,7 +53,8 @@
         "^npm test$",
         "^npm run typecheck$",
         "^npx vitest( [^;&|<>$`]*)?$",
-        "^git (status|diff|log|show|rev-parse|ls-files|branch)( [^;&|<>$`]*)?$",
+        "^git (status|diff|log|show|rev-parse|ls-files)( [^;&|<>$`]*)?$",
+        "^git branch( --show-current| --list| -a| -r| -v)*$",
         "^git add( [^;&|<>$`]*)?$",
         "^git commit( [^;&|<>$`]*)?$"
       ],
