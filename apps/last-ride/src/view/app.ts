@@ -18,6 +18,7 @@ import type { PhoneEvent } from './phone';
 import { readoutsOf } from './readouts';
 import { RECORDS_KEY, parseRecords, serialiseRecords, withFinish, withScore } from './records';
 import type { Records } from './records';
+import { makeWorldRenderer } from '../view3d/pick';
 import { makeRenderer } from './renderer';
 import type { RideEvent, RideSnapshot } from './ride';
 import { END_HOLD, reduceScreen, startsNewRace } from './screens';
@@ -91,7 +92,7 @@ export function startApp(root: HTMLElement): void {
     return;
   }
   const ui = overlays;
-  const renderer = makeRenderer(ui.canvas);
+  const renderer = makeWorldRenderer(ui.canvas, makeRenderer); // 3D, or the flat world as the fallback
 
   const phone = makePhone(ui.pairing, {
     status: onPhone,
