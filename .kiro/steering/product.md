@@ -17,6 +17,17 @@ It is a Kiroween 2026 entry in the **Skeleton Crew** category: one lean skeleton
 
 One is play, one is work. That contrast is the point: the same few lines of kit code power both.
 
+## The Workshop
+
+The kit is the main thing we are entering; the two apps are examples built with it. So the kit has its own tool, the **Workshop**, at `/kit/workshop/`. A developer picks the motions, buttons and read-outs a controller needs, tries it on a preview phone or a real one, watches the events their page would get, and copies the code. The Workshop runs the kit's real pad and screen code, so what it shows is what an app gets.
+
+Two ways out of the Workshop:
+
+- **Copy the code** into a page in this repo.
+- **Download a starter page**: one HTML file that imports the kit from the hosted module (`/kit/hallowand.js`) and needs no build step.
+
+Each example app links back to the Workshop, opened on that app's own controller (`?start=wheel`, `?start=remote`).
+
 ## Who it is for
 
 - **Developers** who want phone motion input without writing sensor, pairing or networking code.

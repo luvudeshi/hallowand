@@ -24,6 +24,8 @@ Dev: `typescript`, `vite`, `@vitejs/plugin-basic-ssl` (LAN testing on a real pho
 
 Import alias: `hallowand` is the name to use; `planchette` is the older name and still works. Both map to `kit/src/index.ts` (in `tsconfig.json` paths and in `vite.config.ts`/`vitest.config.ts`).
 
+Hosted module: `build` also writes `kit/hallowand.js` from `kit/src/standalone.ts`. It exports the same public API as `kit/src/index.ts` and nothing more, loads the kit's styles itself, and points the pairing code at the site that serves it. A page on any site, or a file opened from disk, can use the kit with `import { connect } from 'https://<site>/kit/hallowand.js'` and no build step. The file name has no hash, so the address stays the same between builds. The contract below applies to it unchanged.
+
 ## The kit contract (public API — apps and specs must conform exactly)
 
 ```ts
