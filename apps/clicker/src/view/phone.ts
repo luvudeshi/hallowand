@@ -11,6 +11,8 @@ import { CLICKER_APP_NAME, CLICKER_LAYOUT } from './pad-layout';
  * none: no phone and nothing pending. pairing: the kit's pairing overlay is up.
  * waiting: the presenter put the overlay away; a phone can still scan and join.
  * failed: connect() said no; summon() tries again.
+ * closed: the pad gave up. It is kept with its handlers, because the kit's "Scan again"
+ * brings the same pad back. summon() closes it and asks for a new one.
  */
 export type PhoneStatus = 'none' | 'pairing' | 'waiting' | 'failed' | 'connected' | 'reconnecting' | 'closed';
 
@@ -69,12 +71,10 @@ export function createPhone(mount: HTMLElement, handlers: PhoneHandlers, connect
   }
 
   function onPadStatus(next: PadStatus): void {
-    if (next === 'connected') setStatus('connected');
-    else if (next === 'reconnecting') setStatus('reconnecting');
-    else {
-      drop();
-      setStatus('closed');
-    }
+    // A pad that gave up is kept: the kit can bring the same one back. The phone may be
+    // a fresh page by then, so the read-outs are sent again.
+    if (next === 'closed') sent = {};
+    setStatus(next);
   }
 
   function adopt(next: Pad): void {
@@ -96,12 +96,17 @@ export function createPhone(mount: HTMLElement, handlers: PhoneHandlers, connect
       return status;
     },
     summon() {
-      if (closed || pad !== null) return;
-      if (status === 'waiting') {
+      if (closed) return;
+      if (pad !== null) {
+        if (pad.status !== 'closed') return;
+        // The old pad gave up. Close it before letting go, so nothing of it stays behind.
+        const old = pad;
+        drop();
+        old.close();
+      } else if (status === 'waiting') {
         setStatus('pairing');
         return;
-      }
-      if (status === 'pairing') return;
+      } else if (status === 'pairing') return;
 
       const mine = ++attempt;
       setStatus('pairing');
