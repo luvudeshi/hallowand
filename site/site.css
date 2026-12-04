@@ -309,6 +309,16 @@ h1 {
   color: var(--bone-dim);
 }
 
+/* The third, dimmer way on: down to the three steps under this screen. */
+.how {
+  gap: 10px;
+  color: var(--bone-dim);
+}
+
+.how:hover {
+  color: var(--bone);
+}
+
 /* ---- Hero picture ------------------------------------------------------- */
 
 .seance {
@@ -686,6 +696,101 @@ h2 {
 .section-head code {
   font-size: 1em;
   color: var(--spectral);
+}
+
+/* ---- Try it in one minute -----------------------------------------------
+   Three numbered steps, then the two ways in and the line for no phone.
+   See "First minute" in .kiro/specs/site/design.md. */
+
+.steps {
+  display: grid;
+  gap: 30px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 6px 18px;
+  align-content: start;
+}
+
+.step-n {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 5vw, 4.5rem);
+  line-height: 0.86;
+  color: var(--spectral);
+}
+
+.step-do {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.step-more {
+  grid-column: 2;
+  color: var(--bone-dim);
+}
+
+.try-apps {
+  display: grid;
+  gap: 26px;
+  margin-top: 44px;
+}
+
+.try-app {
+  --accent: var(--ember);
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  align-content: start;
+}
+
+.try-spectral {
+  --accent: var(--spectral);
+}
+
+.try-app p {
+  max-width: 24rem;
+  color: var(--bone-dim);
+}
+
+/* Outlined, so the one filled ember button is still the hero's. */
+.try-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.try-go:hover {
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.try-go:active {
+  transform: scale(0.97);
+}
+
+/* As tall as the buttons beside it, so the three lines under them start level. */
+.try-app .try-ask {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--bone);
+  font-weight: 500;
 }
 
 /* ---- Cards -------------------------------------------------------------- */
@@ -1192,6 +1297,15 @@ h3 {
   .card-body {
     padding: 26px 28px 30px;
   }
+
+  .try-apps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .try-none {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 900px) {
@@ -1222,6 +1336,48 @@ h3 {
     align-items: end;
     gap: 48px;
     margin-bottom: 48px;
+  }
+
+  /* Three steps side by side, each under its number and a line that runs on
+     towards the next. The row under them keeps the same three columns. */
+  .steps,
+  .try-apps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .steps li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .step-n {
+    grid-row: auto;
+    padding-bottom: 20px;
+    line-height: 0.9;
+  }
+
+  .steps li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: -40px;
+    top: calc(clamp(3.5rem, 5vw, 4.5rem) * 0.9 + 8px);
+    height: 1px;
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--spectral) 70%, transparent), var(--ink-3) 60%);
+  }
+
+  .steps li:last-child::before {
+    right: 0;
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--spectral) 70%, transparent), transparent);
+  }
+
+  .step-more {
+    grid-column: auto;
+  }
+
+  .try-none {
+    grid-column: auto;
   }
 
   .code-box {
@@ -1272,6 +1428,7 @@ h3 {
   .foot-links a,
   .copy,
   .motion-button,
+  .try-go,
   .card {
     transition: transform 240ms var(--ease);
   }
@@ -1291,7 +1448,8 @@ h3 {
   .top-nav a:active,
   .foot-links a:active,
   .copy:active,
-  .motion-button:active {
+  .motion-button:active,
+  .try-go:active {
     transform: scale(0.97);
     transition: transform 80ms var(--ease);
   }
@@ -1399,8 +1557,13 @@ h3 {
     transition: transform 320ms var(--ease);
   }
 
-  .card:hover .arrow {
+  .card:hover .arrow,
+  .try-go:hover .arrow {
     transform: translateX(6px);
+  }
+
+  .how:hover .arrow {
+    transform: translateY(3px);
   }
 
   @keyframes site-flicker {

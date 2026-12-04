@@ -42,7 +42,7 @@ if (rideShot && rideSlot) {
   picture.src = rideShot;
   picture.width = 1280;
   picture.height = 720;
-  picture.alt = 'Last Ride: the coffin kart on the graveyard road at night.';
+  picture.alt = 'Last Ride running: the coffin kart on a haunted road under a full moon, with rivals around it.';
   picture.decoding = 'async';
   rideSlot.replaceChildren(picture);
 }

@@ -36,9 +36,9 @@ Round 2 (issue #44):
 
 First minute (issue #57):
 
-- [ ] 25. `section#try` in `index.html`: heading, three numbered steps, the two outlined app links with one line each, the no-phone line. The "How to try it" link in the hero. _Requirements: 13.1 to 13.5_
-- [ ] 26. Styles for the steps and the outlined links: sizes, press, hover and focus states, the reveal, one column on a phone. _Requirements: 13.6, 13.9_
-- [ ] 27. Words match the apps: 3D on the Last Ride card, "ghost phone" for the phone on loan. _Requirements: 13.8_
-- [ ] 28. Tests for 25 to 27 in `tests/unit/site-style.test.ts`. _Requirements: 13.1 to 13.6, 13.8, 13.9_
+- [x] 25. `section#try` in `index.html`: heading, three numbered steps, the two outlined app links with one line each, the no-phone line. The "How to try it" link in the hero. _Requirements: 13.1 to 13.5_
+- [x] 26. Styles for the steps and the outlined links: sizes, press, hover and focus states, the reveal, one column on a phone. _Requirements: 13.6, 13.9_
+- [x] 27. Words match the apps: 3D on the Last Ride card, "ghost phone" for the phone on loan. _Requirements: 13.8_
+- [x] 28. Tests for 25 to 27 in `tests/unit/site-style.test.ts`. _Requirements: 13.1 to 13.6, 13.8, 13.9_
 - [ ] 29. The Last Ride picture from the deployed 3D race, or the slot left as it is with the reason written down. _Requirements: 13.7_
 - [ ] 30. Look at the running page at 1280 x 720, 1920 x 1080 and 375 x 812; fix what looks weak; save pictures. _Requirements: 13.5, 13.6, 13.9_
