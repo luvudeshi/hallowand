@@ -176,7 +176,9 @@ body::before {
 }
 
 .ws-col--design {
-  padding: 14px 16px 16px;
+  /* The sides and the switch's own padding are sized so the widest switch (Accent) fits
+     beside its name. */
+  padding: 14px 14px 16px;
   overflow-y: auto;
   /* When Tab scrolls to a control, leave room for its focus ring (3 px, 2 px away). */
   scroll-padding: 8px;
@@ -426,9 +428,9 @@ body::before {
 .ws-seg__opt {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   min-height: 38px;
-  padding: 6px 10px;
+  padding: 6px 8px;
   border: 0;
   background: transparent;
 }

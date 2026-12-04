@@ -164,6 +164,14 @@ Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank 
 - The Design column and each panel scroll. When Tab moved to a control at the edge, the browser scrolled just far enough to show the control, not its ring. `scroll-padding: 8px` on `.ws-col--design` and `.ws-panel` makes it leave room. In a narrow window the columns stack and the page scrolls instead, so `html` gets the same.
 - Checked by a script that presses Tab through the page in each state and compares each ring with the boxes that can cut it. No test can see this without a browser, so the unit tests only hold the four rules in place.
 
+
+## Every control stays inside the Design column (issue #116)
+
+- A row in the basics group is a name (88 px), a space (8 px) and the control. With a 320 px column, a 1 px border and 16 px side padding, the control had 190 px. The Accent switch was 203 px, so it ended 14 px past the padding.
+- The column is not made wider: at 1366 px that took 16 px from the phone column, the aim hint wrapped and the preview phone shrank. The room comes from padding instead.
+- `.ws-col--design` gets 14 px side padding, the same as the panels on the right (194 px for the control). `.ws-seg__opt` gets 8 px side padding and 5 px after the dot (the switch is 191 px).
+- The style test adds up both numbers from the rules. The one number it cannot read from the CSS is the width of the dots and words, which is measured in Chrome and kept as a constant in the test.
+
 ## Error handling
 
 - `reduceDesign` never throws; a bad action returns the design unchanged.
