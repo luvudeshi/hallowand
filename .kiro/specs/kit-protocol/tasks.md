@@ -9,8 +9,8 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 5. Property tests for the protocol in `tests/property/protocol.property.test.ts`: Properties 1 and 2 (round trip, decode never throws), with message generators. _Requirements: 4.1, 3.1, 3.2_
 - [x] 6. Property tests: Properties 3 to 7 (unknown kinds, wrong versions, truncation, unknown fields, corrupted fields). _Requirements: 3.3, 3.5 to 3.8, 3.10, 4.2_
 - [x] 7. Property test: Property 8 (`acceptMotion` never accepts `seq` ≤ last). _Requirements: 5.1, 5.2_
-- [ ] 8. `kit/src/room.ts`: `ROOM_ALPHABET`, `ROOM_CODE_LENGTH`, `newRoomCode`, `isRoomCode`, `normaliseRoomCode`. _Requirements: 6.1 to 6.8, 8.1, 8.4_
-- [ ] 9. `kit/src/room.ts`: `pairUrl`, `peerId`. _Requirements: 7.1 to 7.3_
+- [x] 8. `kit/src/room.ts`: `ROOM_ALPHABET`, `ROOM_CODE_LENGTH`, `newRoomCode`, `isRoomCode`, `normaliseRoomCode`. _Requirements: 6.1 to 6.8, 8.1, 8.4_
+- [x] 9. `kit/src/room.ts`: `pairUrl`, `peerId`. _Requirements: 7.1 to 7.3_
 - [ ] 10. Unit tests `tests/unit/room.test.ts`. _Requirements: 6.x, 7.x_
 - [ ] 11. Property tests: Properties 9 to 12 (room codes, `isRoomCode`, normalisation, pairing identifiers). _Requirements: 6.1 to 6.8, 7.1 to 7.3_
 - [ ] 12. Final check: `npm run typecheck` and `npm test` green; neither module is exported from `kit/src/index.ts`; no `any`, `@ts-ignore` or console output in the new files; only owned files changed. _Requirements: 8.1 to 8.5_
