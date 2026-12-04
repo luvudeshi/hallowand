@@ -53,3 +53,17 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 17. Code screen: a clear edge on the input, a focus ring, bigger spaced letters. _Requirements: 1.2, 11.4_
 - [x] 18. Calm decoration from tokens, drawn in code: candles on the tap screen, planchette watermark behind the read-outs, a cobweb in one corner, ember edge on Gas and bone edge on Brake. Still under reduced motion. _Requirements: 11.1, 11.5_
 - [x] 19. Small labels (read-out labels, `hold` and `tap`) from 14 px to 16 px. _Requirements: 11.4_
+
+## Look and feel pass (issue #38)
+
+- [ ] 20. Reducer: `needsTap` on `start`; with `false`, no tap screen, motion granted, wake lock, `hello` on open. `main.ts` passes `needsPermission()`. Example tests for both paths. _Requirements: 13.1 to 13.5_
+  - [ ] 20.1 Property test for **Property 19** (no tap, same hello). _Requirements: 13.1, 13.4_
+- [ ] 21. Add `dress.ts`: `zoneDress`, `readoutRoles`, `splitHero`, `pipsOf`, `GLYPH_PATHS`, with example tests. _Requirements: 15.1, 15.5, 16.1, 16.2, 16.4_
+  - [ ] 21.1 Property tests for **Property 17** and **Property 18**. _Requirements: 15.1, 16.1, 16.2_
+- [ ] 22. Add `feel.ts`: `feelStep`, `feelFromPointer`, with example tests (level phone rests, a right lean steers right, a shake counts once). _Requirements: 14.1 to 14.4, 14.6_
+  - [ ] 22.1 Property test for **Property 16** (feel stays in bounds). _Requirements: 14.4_
+- [ ] 23. Carve the racing pad: slab pedals with glyphs, the dashboard (hero, lanterns, rows, vial, calm line), the horizon with the planchette, the jolt. _Requirements: 14.1, 14.3, 14.5, 15.2 to 15.4, 16.1 to 16.4, 16.6_
+- [ ] 24. Carve the Clicker pad: leading Next, quiet Back, seals for Spotlight and Ink, the planchette charm, the cue card, the framed next slide, the wisp. _Requirements: 14.2, 15.1, 16.5_
+- [ ] 25. One world: stage background, the flame in the strip, the entrance, and the code, tap, wait, lost and ended screens. _Requirements: 13.2, 16.7 to 16.9_
+- [ ] 26. Extend `tests/unit/pad-css.test.ts`: 16 px floor, the new view-set properties, the cue card pair, the vial, decorations take no touches. _Requirements: 14.5, 16.5, 16.6_
+- [ ] 27. Look at `?demo=last-ride` at 844 × 390 and `?demo=clicker` at 390 × 844 in a browser, before and after. _Requirements: 13 to 16_
