@@ -244,3 +244,23 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 16.11 WHEN the two humans are level THE seat with the lower number SHALL be placed ahead. Against rivals each human keeps the one-player rule (7.2): ties go to the human.
 
 16.12 FOR any seed, config and inputs, IF seat 1 stays idle (no gas) THEN seat 0's view SHALL match a one-player race with the same seed, the same config and the same number of rivals, step for step, until seat 0 stops, apart from the extra kart and the racer count.
+
+## 17. Feel (#61)
+
+**User story:** As someone playing for two minutes, I want the bends, the drifts and the boosts to pay off, and the karts to react when they touch, so that the race feels alive and not the same all the way round.
+
+17.1 WHEN a bump happens (12.1) THE rival SHALL spin for `SPIN_SECONDS`: its `spin` field counts down from `SPIN_SECONDS` to 0, its target speed is trimmed to `SPIN_PACE` and it slows at `SPIN_DECEL`, it keeps its lane, and it cannot be bumped again until the spin is over. Afterwards it recovers with the usual rubber band. THE `bump` event SHALL still be emitted at that moment, and it marks the start of the spin.
+
+17.2 THE player SHALL lose only a little in a bump: the trim on its pace SHALL ease from `BUMP_PACE` back to 1 over `BUMP_SECONDS`, and a bump SHALL never move the player backwards or off the road.
+
+17.3 WHILE drifting, THE charge SHALL rise at `(STRAIGHT_CHARGE + BEND_CHARGE × into) / CHARGE_SECONDS` per second, where `into` (0..1) is how hard the road bends towards the side of the drift. A drift into a bend pays more than a drift on a straight or against the bend.
+
+17.4 (Dropped for the Kiroween deadline, not built.) WHILE the kart is not drifting, a charge below tier 1 SHALL fade at `CHARGE_FADE` per second, so short taps of the steering do not add up to a boost. A charge of tier 1 or more SHALL be kept.
+
+17.5 WHEN the kart picks up a lantern, THE Race SHALL start a small burst at once (a stronger or longer burst already running is kept) (tier 1, `LANTERN_KICK_SECONDS` long, a `boost` event with source `lantern`), as well as adding `LANTERN_CHARGE`.
+
+17.6 THE burst SHALL ease out: over its last `BOOST_EASE_SECONDS` its factor SHALL fall smoothly from `BOOST_FACTOR[tier]` to 1, so a burst never ends with a sudden drop in speed.
+
+17.7 (Dropped for the Kiroween deadline, not built: the demo shows the first 30 seconds, not a finishing order.) THE scripted driver `bold` SHALL drift into bends, so the tests have a good driver. Over many seeds a good driver SHALL finish near the top, a driver who taps the steering at random SHALL finish mid-field, and an idle kart SHALL come last.
+
+17.8 THE player's row in `standings` SHALL be named `Kiro` (the player's character). In a two-player race the seats keep `Player 1` and `Player 2`.

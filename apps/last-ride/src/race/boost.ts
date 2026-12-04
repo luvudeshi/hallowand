@@ -2,8 +2,12 @@
 
 import {
   BOOST_FACTOR,
+  BEND_CHARGE,
+  BOOST_EASE_SECONDS,
   BOOST_SECONDS,
   CHARGE_SECONDS,
+  LANTERN_KICK_SECONDS,
+  STRAIGHT_CHARGE,
   DRIFT_MIN_SPEED,
   DRIFT_STEER,
   DRIFT_STEER_BUTTON,
@@ -60,24 +64,62 @@ export function addCharge(boost: BoostState, amount: number, events: RaceEvent[]
   return { ...boost, charge, tier };
 }
 
+/**
+ * How fast a drift charges, as a share of 1 / CHARGE_SECONDS (#61). `into` is how hard the road
+ * bends the way the kart drifts (1 into a full bend; 0 or less on a straight or against a bend).
+ * A drift charges at STRAIGHT_CHARGE, and into a full bend at STRAIGHT_CHARGE + BEND_CHARGE.
+ */
+export function chargeGain(into: number): number {
+  const t = Number.isFinite(into) ? Math.max(0, Math.min(1, into)) : 0;
+  return STRAIGHT_CHARGE + BEND_CHARGE * t;
+}
+
+/** 0 at 0, 1 at 1, flat at both ends. */
+function smooth(t: number): number {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+}
+
+/**
+ * The speed factor of a burst of `tier` with `remaining` seconds left. Full strength until the
+ * last BOOST_EASE_SECONDS, then it eases down to 1, so a burst never stops with a jolt (#61).
+ */
+export function boostFactor(tier: Tier, remaining: number): number {
+  const full = BOOST_FACTOR[tier];
+  if (tier === 0 || !(remaining > 0)) return BOOST_FACTOR[0];
+  return 1 + (full - 1) * smooth(remaining / BOOST_EASE_SECONDS);
+}
+
 /** Turn the charge into a burst. Keeps the higher tier and the longer time if one is running. */
 export function spend(boost: BoostState): BoostState {
   const activeTier = Math.max(boost.activeTier, boost.tier) as Tier;
+  const remaining = Math.max(boost.remaining, BOOST_SECONDS[boost.tier]);
   return {
     charge: 0,
     tier: 0,
     active: true,
     activeTier,
-    remaining: Math.max(boost.remaining, BOOST_SECONDS[boost.tier]),
-    factor: BOOST_FACTOR[activeTier],
+    remaining,
+    factor: boostFactor(activeTier, remaining),
   };
 }
 
-/** Run the burst's timer down by `dt`. Pushes `boost-end` when it runs out. */
+/**
+ * A lantern's small burst (#61): tier 1 for LANTERN_KICK_SECONDS, on top of its charge.
+ * Keeps a stronger or longer burst that is already running. Pushes a `boost` event.
+ */
+export function kick(boost: BoostState, events: RaceEvent[]): BoostState {
+  const activeTier = Math.max(boost.activeTier, 1) as Tier;
+  const remaining = Math.max(boost.remaining, LANTERN_KICK_SECONDS);
+  events.push({ type: 'boost', tier: 1, source: 'lantern' });
+  return { ...boost, active: true, activeTier, remaining, factor: boostFactor(activeTier, remaining) };
+}
+
+/** Run the burst's timer down by `dt`, easing out at the end. Pushes `boost-end` when it runs out. */
 export function tickBoost(boost: BoostState, dt: number, events: RaceEvent[]): BoostState {
   if (!boost.active) return boost;
   const remaining = boost.remaining - dt;
-  if (remaining > EPS) return { ...boost, remaining };
+  if (remaining > EPS) return { ...boost, remaining, factor: boostFactor(boost.activeTier, remaining) };
   events.push({ type: 'boost-end' });
   return { ...boost, active: false, activeTier: 0, remaining: 0, factor: BOOST_FACTOR[0] };
 }
@@ -86,6 +128,7 @@ export function tickBoost(boost: BoostState, dt: number, events: RaceEvent[]): B
  * The drift and spending part of a step, worked out before the game moves.
  * `want` is what `wantsDrift` says for this step.
  * - A held drift adds `dt / CHARGE_SECONDS` of charge, but not while a burst is running.
+ *   `gain` scales that rate (the race passes `chargeGain`, #61).
  * - A drift that ends (or changes side) spends the charge if it reached tier 1; below that it is kept.
  * - A shake spends a tier 1+ charge at once, drifting or not.
  */
@@ -96,7 +139,9 @@ export function updateDrift(
   shake: boolean,
   dt: number,
   events: RaceEvent[],
+  gain = 1,
 ): { drift: DriftState; boost: BoostState } {
+  const bendGain = Number.isFinite(gain) ? Math.max(0, gain) : 1;
   let d = drift;
   let b = boost;
   const holding = drift.active && want === drift.direction;
@@ -114,7 +159,7 @@ export function updateDrift(
   }
   if (holding) {
     d = { ...drift, time: drift.time + dt };
-    if (!b.active) b = addCharge(b, dt / CHARGE_SECONDS, events);
+    if (!b.active) b = addCharge(b, (dt / CHARGE_SECONDS) * bendGain, events);
   } else if (!drift.active && want !== 0) {
     d = { active: true, direction: want, time: 0 };
     events.push({ type: 'drift-start', direction: want });
