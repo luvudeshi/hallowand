@@ -1,39 +1,39 @@
 # Last Ride view: tasks
 
-- [ ] 1. Foundations
-  - [ ] 1.1 `ride.ts`: the view's own types (`RideSnapshot`, `RideEvent`, `RideInput`). _Requirements: 12.1, 12.3_
-  - [ ] 1.2 `palette.ts`: token mirror, `mix`, `alpha`. _Requirements: 11.1_
-  - [ ] 1.3 Property test for Property 20 (colour maths). _Requirements: 11.1_
-  - [ ] 1.4 `viewport.ts`: `canvasSize`. Property test for Property 15 (canvas size). _Requirements: 9.1, 9.2, 9.3_
-  - [ ] 1.5 `loop.ts`: `advance`. Property test for Property 14 (fixed step). _Requirements: 8.1, 8.2_
+- [x] 1. Foundations
+  - [x] 1.1 `ride.ts`: the view's own types (`RideSnapshot`, `RideEvent`, `RideInput`). _Requirements: 12.1, 12.3_
+  - [x] 1.2 `palette.ts`: token mirror, `mix`, `alpha`. _Requirements: 11.1_
+  - [x] 1.3 Property test for Property 20 (colour maths). _Requirements: 11.1_
+  - [x] 1.4 `viewport.ts`: `canvasSize`. Property test for Property 15 (canvas size). _Requirements: 9.1, 9.2, 9.3_
+  - [x] 1.5 `loop.ts`: `advance`. Property test for Property 14 (fixed step). _Requirements: 8.1, 8.2_
 
-- [ ] 2. The adapter and the race stand-in
-  - [ ] 2.1 `stand-in-race.ts`: a small race layer with the signatures of issue #16, clearly marked as a stand-in. _Requirements: 12.4_
-  - [ ] 2.2 `logic.ts`: `newRide`, `stepRide`, `roadCurvature`, `ROAD`; the only file that imports `../logic` (and later `../race`). _Requirements: 12.1, 12.4, 8.4_
-  - [ ] 2.3 Example tests for the adapter: eight racers, a countdown, steps do not throw, events are passed on. _Requirements: 12.1, 8.4_
+- [x] 2. The adapter and the race stand-in
+  - [x] 2.1 `stand-in-race.ts`: a small race layer with the signatures of issue #16, clearly marked as a stand-in. _Requirements: 12.4_
+  - [x] 2.2 `logic.ts`: `newRide`, `stepRide`, `roadCurvature`, `ROAD`; the only file that imports `../logic` (and later `../race`). _Requirements: 12.1, 12.4, 8.4_
+  - [x] 2.3 Example tests for the adapter: eight racers, a countdown, steps do not throw, events are passed on. _Requirements: 12.1, 8.4_
 
-- [ ] 3. Projection
-  - [ ] 3.1 `projection.ts`: `makeCamera`, `scaleAt`, `screenY`, `fogAt`, `projectRoad`, `centreAt`, `spriteBox`. _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.4_
-  - [ ] 3.2 Property tests for Properties 1 to 5 (depth order, road strip shape, the camera follows, fog only thickens, sprite boxes). _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.2, 2.3, 2.4_
+- [x] 3. Projection
+  - [x] 3.1 `projection.ts`: `makeCamera`, `scaleAt`, `screenY`, `fogAt`, `projectRoad`, `centreAt`, `spriteBox`. _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.4_
+  - [x] 3.2 Property tests for Properties 1 to 5 (depth order, road strip shape, the camera follows, fog only thickens, sprite boxes). _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.2, 2.3, 2.4_
 
-- [ ] 4. Roadside rule
-  - [ ] 4.1 `rand.ts` and `roadside.ts`: `sectionAt`, `sceneryAt`, `lapLineAhead`. _Requirements: 1.8, 1.9, 1.10, 1.11_
-  - [ ] 4.2 Property test for Property 6 (scenery rule). _Requirements: 1.8, 1.9_
+- [x] 4. Roadside rule
+  - [x] 4.1 `rand.ts` and `roadside.ts`: `sectionAt`, `sceneryAt`, `lapLineAhead`. _Requirements: 1.8, 1.9, 1.10, 1.11_
+  - [x] 4.2 Property test for Property 6 (scenery rule). _Requirements: 1.8, 1.9_
 
-- [ ] 5. HUD maths
-  - [ ] 5.1 `hud.ts`: `ordinal`, `formatTime`, `formatSpeed`, `formatLap`, `formatCount`, `layoutHud`, `plaques`, `textWidth`, `fitPx`, `progressMarks`. _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
-  - [ ] 5.2 Property tests for Properties 7 to 10 (HUD stays on the canvas, HUD text size, HUD text fits, progress marks). _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 11.3_
-  - [ ] 5.3 Example tests for the formats and the 1280 by 720 layout. _Requirements: 3.1, 3.2, 3.4_
+- [x] 5. HUD maths
+  - [x] 5.1 `hud.ts`: `ordinal`, `formatTime`, `formatSpeed`, `formatLap`, `formatCount`, `layoutHud`, `plaques`, `textWidth`, `fitPx`, `progressMarks`. _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
+  - [x] 5.2 Property tests for Properties 7 to 10 (HUD stays on the canvas, HUD text size, HUD text fits, progress marks). _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 11.3_
+  - [x] 5.3 Example tests for the formats and the 1280 by 720 layout. _Requirements: 3.1, 3.2, 3.4_
 
-- [ ] 6. Input, screens, records and effects
-  - [ ] 6.1 `input.ts`: `commandFor`, `applyKey`, `easeSteer`, `reducePad`, `mergeInput`. _Requirements: 5.1, 5.2, 5.3, 5.4, 6.2, 6.3, 6.7, 6.9_
-  - [ ] 6.2 Property tests for Properties 11 to 13 (input range, key bookkeeping, a dropped pad lets go). _Requirements: 5.1, 5.2, 5.3, 6.7, 6.9_
-  - [ ] 6.3 `screens.ts`: `reduceScreen`. Property test for Property 17 (screens). _Requirements: 4.2, 4.3, 4.4, 4.9_
-  - [ ] 6.4 `records.ts`: `parseRecords`, `withFinish`, `withScore`. Property test for Property 16 (records). _Requirements: 4.7, 4.8_
-  - [ ] 6.5 `effects.ts`: `shakeOffset`, `sparkTint`, `ease`, `skyTraffic`, `parallax`. Property test for Property 18 (calm effects). _Requirements: 1.5, 2.7, 10.1, 10.2, 10.3_
+- [x] 6. Input, screens, records and effects
+  - [x] 6.1 `input.ts`: `commandFor`, `applyKey`, `easeSteer`, `reducePad`, `mergeInput`. _Requirements: 5.1, 5.2, 5.3, 5.4, 6.2, 6.3, 6.7, 6.9_
+  - [x] 6.2 Property tests for Properties 11 to 13 (input range, key bookkeeping, a dropped pad lets go). _Requirements: 5.1, 5.2, 5.3, 6.7, 6.9_
+  - [x] 6.3 `screens.ts`: `reduceScreen`. Property test for Property 17 (screens). _Requirements: 4.2, 4.3, 4.4, 4.9_
+  - [x] 6.4 `records.ts`: `parseRecords`, `withFinish`, `withScore`. Property test for Property 16 (records). _Requirements: 4.7, 4.8_
+  - [x] 6.5 `effects.ts`: `shakeOffset`, `sparkTint`, `ease`, `skyTraffic`, `parallax`. Property test for Property 18 (calm effects). _Requirements: 1.5, 2.7, 10.1, 10.2, 10.3_
 
 - [ ] 7. Sound
-  - [ ] 7.1 `audio/tones.ts`: `engineHz`, `engineLevel`, `chimeHz`. Property test for Property 19 (engine tone). _Requirements: 7.2_
+  - [x] 7.1 `audio/tones.ts`: `engineHz`, `engineLevel`, `chimeHz`. Property test for Property 19 (engine tone). _Requirements: 7.2_
   - [ ] 7.2 `audio/synth.ts`: engine, chime, thud, ticks, whoosh, bells; nothing before the first input; silent if Web Audio is missing. _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10_
 
 - [ ] 8. Art, drawn in code
