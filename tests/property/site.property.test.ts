@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { BOARD, LETTERS, glyphFor } from '../../site/hero/board';
-import { PHONE_MAX_TILT_DEG, phonePose, seanceCss, spell } from '../../site/hero/seance';
+import { BOARD, LETTERS, boardDigits, boardGlyphs, glyphFor } from '../../site/hero/board';
+import {
+  PHONE_MAX_TILT_DEG,
+  SCENE,
+  boardToScene,
+  phoneCorners,
+  phoneGap,
+  phonePose,
+  seanceCss,
+  spell,
+} from '../../site/hero/seance';
 import { tokenise } from '../../site/sample/highlight';
 
 const RUNS = { numRuns: 200 };
@@ -163,6 +172,30 @@ describe('site: the hero timeline', () => {
             const props = (frame?.[2] ?? '').split(';').map((d) => d.split(':')[0]?.trim() ?? '').filter(Boolean);
             for (const prop of props) expect(allowed.has(prop)).toBe(true);
           }
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 8 (site 2.14): the phone covers no letter and no digit, and stays in the picture.
+  it('Property 8: the phone covers no letter and no digit, and stays in the picture', () => {
+    const letters = boardGlyphs().map((g) => boardToScene(g));
+    // A digit's `y` is its baseline. Its middle is about 6 units higher.
+    const digits = boardDigits().map((d) => boardToScene({ x: d.x, y: d.y - 6 }));
+    const onBoardX = fc.double({ min: 0, max: BOARD.width, noNaN: true });
+    const onBoardY = fc.double({ min: 0, max: BOARD.height, noNaN: true });
+    fc.assert(
+      fc.property(onBoardX, onBoardY, (x, y) => {
+        const pose = { x, y };
+        // Half a letter is about 13 units, half a digit about 8. Both keep a little air.
+        for (const letter of letters) expect(phoneGap(pose, letter)).toBeGreaterThanOrEqual(16);
+        for (const digit of digits) expect(phoneGap(pose, digit)).toBeGreaterThanOrEqual(10);
+        for (const corner of phoneCorners(pose)) {
+          expect(corner.x).toBeGreaterThanOrEqual(0);
+          expect(corner.x).toBeLessThanOrEqual(SCENE.width);
+          expect(corner.y).toBeGreaterThanOrEqual(0);
+          expect(corner.y).toBeLessThanOrEqual(SCENE.height);
         }
       }),
       RUNS,

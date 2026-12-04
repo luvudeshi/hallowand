@@ -2,15 +2,15 @@
 
 The landing page at the root of the site (`index.html` and `site/`). It is the first thing a judge opens. It must say what Planchette is in one sentence, show the idea moving, send people to the two apps, and show that building a third app takes ten lines.
 
-Sources: issue #10, `product.md` (principles, the two applications), `tech.md` (the kit contract, pairing URL), `structure.md` (`index.html`, `site/main.ts`), `design.md` (tokens, layout and motion, voice, accessibility, assets), `AGENTS.md` §4 and §6.
+Sources: issue #10 and the owner's notes after the first look at the running page (more Halloween, a larger phone, 18 px labels), `product.md` (principles, the two applications), `tech.md` (the kit contract, pairing URL), `structure.md` (`index.html`, `site/main.ts`), `design.md` (tokens, layout and motion, voice, accessibility, assets), `AGENTS.md` §4 and §6.
 
 Glossary
 - **Hero**: the first screen of the page: the headline, the lede, the call to action and the illustration.
-- **Illustration**: the picture in the hero. A spirit board, a planchette that glides over it, a phone that tilts, and a candle. Drawn as SVG by `site/hero/`.
+- **Illustration**: the picture in the hero. A spirit board, a planchette that glides over it, a phone that tilts, and a candle, with a jack-o'-lantern, a cobweb, three bats and low fog around them. Drawn as SVG by `site/hero/`.
 - **Board word**: the word the planchette spells. It is `IT MOVES`, the line `design.md` gives for the connected moment.
 - **Timeline**: the list of poses the planchette passes through in one loop, each with a time between 0 and 1.
 - **Sample**: the file `site/sample/build-your-own.ts`, shown on the page as text.
-- **Still version**: what the illustration shows when motion is not allowed: the planchette at rest on the last letter of the board word, with every letter of the read-out lit.
+- **Still version**: what the illustration shows when motion is not allowed: the planchette at rest on the last letter of the board word, with every letter of the read-out lit, the bats parked by the board's moon, and the flames, the jack-o'-lantern and the fog still.
 
 ## Requirement 1: Say what it is
 
@@ -40,6 +40,7 @@ Glossary
 2.11 WHILE the illustration is off screen, ITS animation SHALL be paused.
 2.12 THE illustration SHALL carry a text label for screen readers that says what it shows, and its parts SHALL be hidden from them.
 2.13 IF the script does not run, THEN THE rest of the page (headline, links, cards, footer) SHALL still be readable and usable.
+2.14 THE phone SHALL be large enough to read at a glance: more than half as tall as the board. AT every tilt IT SHALL cover no letter and no digit of the board, and SHALL stay inside the picture.
 
 ## Requirement 3: Two apps, one skeleton
 
@@ -114,3 +115,18 @@ Glossary
 9.2 THE page SHALL NOT import kit internals. It SHALL import only `kit/styles/tokens.css`, and the sample SHALL import only `planchette`.
 9.3 THE page SHALL NOT call `connect()`, open a network connection, or write to the console.
 9.4 THE geometry, timeline, keyframe text and code colouring SHALL be pure modules with no DOM, so they can be tested in Node.
+
+## Requirement 10: Halloween
+
+**User story:** As the owner of the look, I want the page to read as Halloween at first sight, not only as dark and elegant, and still be tasteful.
+
+10.1 THE illustration SHALL show a small carved jack-o'-lantern beside the candle. WHILE motion is allowed, ITS glow SHALL flicker in step with the candle.
+10.2 THE illustration SHALL show three small bats. WHILE motion is allowed, EACH bat SHALL cross the upper right of the picture now and then, SHALL take at least 5 seconds to cross, and SHALL be out of sight for more than half of its loop.
+10.3 IF the visitor prefers reduced motion, THEN THE bats SHALL be parked by the board's moon, where they cover no letter and no word, and the flames, the jack-o'-lantern and the fog SHALL be still.
+10.4 THE board's border SHALL carry a thin cobweb in one corner that covers no letter and no word.
+10.5 THE illustration SHALL show low fog along its bottom edge. WHILE motion is allowed, THE fog SHALL drift slowly.
+10.6 THE Last Ride picture SHALL read as a kart race: three rival karts ahead on the road that can be told apart (a witch, a skeleton, a pumpkin head), jack-o'-lantern markers down both kerbs, a haunted mansion with lit windows on the ridge, and bats across the moon.
+10.7 THE Clicker picture SHALL stay calm and carry one small Halloween touch.
+10.8 THE footer SHALL show a row of three small lit candles, hidden from screen readers.
+10.9 THE page SHALL add one more dry line near the cards, in the voice of `design.md`.
+10.10 ALL of this SHALL be drawn in code with token colours (6.1), SHALL animate only `transform` and `opacity` (2.9), and SHALL leave one focal element per screen.

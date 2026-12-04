@@ -68,6 +68,20 @@ export function boardGlyphs(): readonly Glyph[] {
   return GLYPHS;
 }
 
+const DIGITS = '1234567890';
+const DIGIT_GAP = 30;
+const DIGIT_BASELINE = 348;
+
+/** The row of digits under the letters, 1 to 9 and then 0. `y` is the text baseline. */
+export function boardDigits(): readonly Glyph[] {
+  return [...DIGITS].map((char, i) => ({
+    char,
+    x: BOARD.width / 2 + (i - (DIGITS.length - 1) / 2) * DIGIT_GAP,
+    y: DIGIT_BASELINE,
+    rotate: 0,
+  }));
+}
+
 /** The glyph for one letter, in either case. `null` when the character is not on the board. */
 export function glyphFor(char: string): Glyph | null {
   if (char.length !== 1) return null;

@@ -274,7 +274,7 @@ h1 {
 }
 
 .seance-stage {
-  aspect-ratio: 640 / 560;
+  aspect-ratio: 640 / 624;
   width: 100%;
 }
 
@@ -307,7 +307,7 @@ h1 {
   color: var(--bone-dim);
 }
 
-.seance .g-ember {
+.g-ember {
   stop-color: var(--ember);
 }
 
@@ -402,6 +402,47 @@ h1 {
 .seance .s-flame-core {
   fill: var(--bone);
   opacity: 0.85;
+}
+
+.seance .s-web {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.seance .s-pumpkin {
+  fill: var(--ember-deep);
+  stroke: var(--ember);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.seance .s-pumpkin-rib {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+.seance .s-stem {
+  fill: var(--ink-3);
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.seance .s-carve {
+  fill: var(--bone);
+  stroke: var(--ember);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.seance .s-bat {
+  fill: var(--bone-dim);
 }
 
 .seance .s-phone {
@@ -598,6 +639,18 @@ h3 {
   color: var(--bone-dim);
 }
 
+/* One dry line in the display face, then the plain note under it. */
+.aside-dry {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--bone);
+}
+
+.aside + .aside {
+  margin-top: 10px;
+}
+
 /* Card pictures. */
 .v-sky {
   fill: var(--ink);
@@ -652,6 +705,43 @@ h3 {
   fill: var(--ink);
   stroke: var(--bone-dim);
   stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.v-head {
+  fill: var(--bone-dim);
+}
+
+.v-hat {
+  fill: var(--ink);
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.v-pumpkin {
+  fill: var(--ember);
+}
+
+.v-carve {
+  fill: var(--ink);
+}
+
+.v-stem {
+  fill: var(--bone-dim);
+}
+
+.v-window {
+  fill: var(--ember);
+}
+
+.v-bat {
+  fill: var(--ink);
+}
+
+.v-bat-far {
+  fill: var(--bone-dim);
+  opacity: 0.8;
 }
 
 .v-kart-glow {
@@ -699,6 +789,14 @@ h3 {
 .v-slide-line {
   fill: var(--ink);
   opacity: 0.3;
+}
+
+.v-doodle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.7;
 }
 
 .v-trail {
@@ -853,6 +951,32 @@ h3 {
   gap: 18px;
   padding-block: 44px 64px;
   border-top: 1px solid var(--ink-3);
+}
+
+/* Three small candles above the last line. */
+.candles {
+  display: block;
+}
+
+.c-wax {
+  fill: var(--bone);
+  opacity: 0.9;
+}
+
+.c-wick {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.c-flame {
+  fill: var(--ember);
+}
+
+.c-flame-core {
+  fill: var(--bone);
+  opacity: 0.85;
 }
 
 .foot-line {
@@ -1028,11 +1152,54 @@ h3 {
     }
   }
 
-  .seance .flame {
+  .seance .flame,
+  .candles .flame {
     animation: site-flicker 2600ms linear infinite;
   }
 
-  .seance .candle-glow {
+  /* The footer candles do not flicker in step. */
+  .candles .late .flame {
+    animation-delay: -900ms;
+  }
+
+  .candles .later .flame {
+    animation-delay: -1700ms;
+  }
+
+  .seance .candle-glow,
+  .seance .pumpkin-glow,
+  .seance .pumpkin-face {
     animation: site-breathe 2600ms linear infinite;
+  }
+
+  /* A bat's flight path is written by site/hero/seance.ts. This is only the wing beat. */
+  @keyframes site-flap {
+    0% {
+      transform: scale(1, 1);
+    }
+    100% {
+      transform: scale(0.86, 0.45);
+    }
+  }
+
+  .seance .bat-wings {
+    animation: site-flap 240ms ease-in-out infinite alternate;
+  }
+
+  @keyframes site-drift {
+    0% {
+      transform: translateX(-16px);
+    }
+    100% {
+      transform: translateX(16px);
+    }
+  }
+
+  .seance .fog-a {
+    animation: site-drift 31000ms ease-in-out infinite alternate;
+  }
+
+  .seance .fog-b {
+    animation: site-drift 43000ms ease-in-out infinite alternate-reverse;
   }
 }

@@ -1,6 +1,7 @@
 // The hero's motion, worked out as plain data: where the planchette is at each
 // moment of the loop, how the phone tilts to match, and the CSS keyframe text
-// that plays it. Pure, no DOM. See .kiro/specs/site/design.md, "Timeline".
+// that plays it. Also where the phone, the candle, the jack-o'-lantern and the
+// bats sit. Pure, no DOM. See .kiro/specs/site/design.md, "Timeline".
 
 import { BOARD, HOME, glyphFor, type Point } from './board';
 
@@ -155,14 +156,74 @@ export function keyframesCss(name: string, frames: readonly Frame[]): string {
   return `@keyframes ${name} {\n${body.join('\n')}\n}`;
 }
 
-/** Where the phone's centre sits in the picture (SVG units), and where the board's corner sits. */
+/** The phone's body before it is scaled, centred on its own origin. */
+export const PHONE = { width: 116, height: 224 } as const;
+
+/**
+ * Where things sit in the picture, in SVG units: the board's corner, the
+ * phone's centre, the top of the candle and the foot of the jack-o'-lantern.
+ */
 export const SCENE = {
   width: 640,
-  height: 560,
+  height: 624,
   board: { x: 40, y: 24, tiltDeg: -2 },
-  phone: { x: 552, y: 452, scale: 0.85 },
-  candle: { x: 92, y: 452 },
+  phone: { x: 548, y: 484, scale: 1.06 },
+  candle: { x: 84, y: 478 },
+  pumpkin: { x: 160, y: 584 },
 } as const;
+
+const rad = (deg: number): number => (deg * Math.PI) / 180;
+
+/** A point of the board, in the picture's units. The board is tilted about its own centre. */
+export function boardToScene(point: Point): Point {
+  const { x, y, tiltDeg } = SCENE.board;
+  const cx = BOARD.width / 2;
+  const cy = BOARD.height / 2;
+  const cos = Math.cos(rad(tiltDeg));
+  const sin = Math.sin(rad(tiltDeg));
+  const dx = point.x - cx;
+  const dy = point.y - cy;
+  return { x: x + cx + dx * cos - dy * sin, y: y + cy + dx * sin + dy * cos };
+}
+
+/** The phone's place in the picture for a planchette at `pose`: centre, half size and turn. */
+function phoneBox(pose: Point): { cx: number; cy: number; halfW: number; halfH: number; cos: number; sin: number } {
+  const { rotate, lift } = phonePose(pose);
+  return {
+    cx: SCENE.phone.x,
+    cy: SCENE.phone.y + lift,
+    halfW: (PHONE.width / 2) * SCENE.phone.scale,
+    halfH: (PHONE.height / 2) * SCENE.phone.scale,
+    cos: Math.cos(rad(rotate)),
+    sin: Math.sin(rad(rotate)),
+  };
+}
+
+/** The four corners of the phone's body in the picture, for a planchette at `pose`. */
+export function phoneCorners(pose: Point): Point[] {
+  const { cx, cy, halfW, halfH, cos, sin } = phoneBox(pose);
+  const signs: ReadonlyArray<readonly [number, number]> = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
+  return signs.map(([sx, sy]) => ({
+    x: cx + sx * halfW * cos - sy * halfH * sin,
+    y: cy + sx * halfW * sin + sy * halfH * cos,
+  }));
+}
+
+/** How far a point of the picture is from the phone's body. 0 when the phone covers it. */
+export function phoneGap(pose: Point, target: Point): number {
+  const { cx, cy, halfW, halfH, cos, sin } = phoneBox(pose);
+  const dx = target.x - cx;
+  const dy = target.y - cy;
+  // The same point, seen from the phone: turned back by the phone's own turn.
+  const localX = dx * cos + dy * sin;
+  const localY = -dx * sin + dy * cos;
+  return Math.hypot(Math.max(0, Math.abs(localX) - halfW), Math.max(0, Math.abs(localY) - halfH));
+}
 
 export const planchetteTransform = (pose: Pose): string =>
   `translate(${num(pose.x)}px, ${num(pose.y)}px) rotate(${num(pose.rotate)}deg)`;
@@ -171,6 +232,76 @@ export const phoneTransform = (pose: Point): string => {
   const { rotate, lift } = phonePose(pose);
   return `translate(${num(SCENE.phone.x)}px, ${num(SCENE.phone.y + lift)}px) rotate(${num(rotate)}deg)`;
 };
+
+export interface Bat {
+  /** Where it hangs in the still version: by the moon on the board. Picture units. */
+  park: Point;
+  /** 1 is about 28 units from wing tip to wing tip. */
+  size: number;
+  /** The way it crosses the upper right of the picture. It fades in after the first point and out before the last. */
+  path: readonly Point[];
+  durationMs: number;
+  /** The part of its loop, 0..1, in which it crosses. The rest of the time it is out of sight. */
+  from: number;
+  to: number;
+}
+
+const spot = (x: number, y: number): Point => ({ x, y });
+const parkAt = (x: number, y: number): Point => {
+  const p = boardToScene({ x, y });
+  return { x: Math.round(p.x), y: Math.round(p.y) };
+};
+
+/**
+ * Three bats. Their loops have different lengths, so they come by now and
+ * then and never as a formation. Parked, they sit right of the board's moon,
+ * in the band between YES and NO where there is no letter.
+ */
+export const BATS: readonly Bat[] = [
+  {
+    park: parkAt(348, 44),
+    size: 1,
+    path: [spot(620, 176), spot(566, 118), spot(498, 82), spot(428, 44), spot(366, 16)],
+    durationMs: 17000,
+    from: 0.1,
+    to: 0.46,
+  },
+  {
+    park: parkAt(388, 62),
+    size: 0.8,
+    path: [spot(352, 18), spot(430, 54), spot(506, 46), spot(574, 92), spot(622, 146)],
+    durationMs: 23000,
+    from: 0.38,
+    to: 0.68,
+  },
+  {
+    park: parkAt(424, 42),
+    size: 0.65,
+    path: [spot(626, 64), spot(572, 38), spot(504, 54), spot(444, 28), spot(398, 12)],
+    durationMs: 29000,
+    from: 0.62,
+    to: 0.86,
+  },
+];
+
+export const batTransform = (point: Point, size: number): string =>
+  `translate(${num(point.x)}px, ${num(point.y)}px) scale(${num(size)})`;
+
+/** One bat's loop: out of sight, then across its path at an even pace, then out of sight again. */
+function batFrames(bat: Bat): Frame[] {
+  const last = bat.path.length - 1;
+  const frames: Frame[] = bat.path.map((point, i) => ({
+    at: bat.from + ((bat.to - bat.from) * i) / Math.max(1, last),
+    transform: batTransform(point, bat.size),
+    opacity: i === 0 || i === last ? 0 : 1,
+    ease: 'hold',
+  }));
+  const first = bat.path[0];
+  const end = bat.path[last];
+  if (first && bat.from > 0) frames.unshift({ at: 0, transform: batTransform(first, bat.size), opacity: 0, ease: 'hold' });
+  if (end && bat.to < 1) frames.push({ at: 1, transform: batTransform(end, bat.size), opacity: 0 });
+  return frames;
+}
 
 const LETTER_DIM = 0.22;
 /** Read-out letters stay lit until this point of the loop, then dim together. */
@@ -211,6 +342,13 @@ export function seanceCss(timeline: Timeline): string {
         { at: 1, opacity: LETTER_DIM },
       ]),
       `.seance .readout [data-letter="${i}"] { animation: seance-letter-${i} ${duration} linear infinite; }`,
+    );
+  });
+
+  BATS.forEach((bat, i) => {
+    rules.push(
+      keyframesCss(`seance-bat-${i}`, batFrames(bat)),
+      `.seance .bat-${i} { animation: seance-bat-${i} ${Math.round(bat.durationMs)}ms linear infinite; }`,
     );
   });
 

@@ -20,6 +20,6 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 Polish round, after the first look at the running page:
 
 - [x] 14. Text size: card labels, gesture lists, folder names, the code box file name and code inside a sentence are 18 px from 900 px up. The style test works out every `font-size` at 1280 px and fails under 18 px. _Requirements: 7.3_
-- [ ] 15. A larger phone in the hero that still covers no letter or digit at any tilt, with a taller picture to make room. Property 8. _Requirements: 2.14_
-- [ ] 16. Halloween dressing in the hero: a jack-o'-lantern by the candle, three bats, a cobweb on the board frame, low fog. Still when motion is reduced. _Requirements: 10.1 to 10.5, 2.9, 2.10_
-- [ ] 17. Halloween dressing on the rest of the page: the Last Ride picture as a race, a ghost doodle on the Clicker slide, three small candles in the footer, one more dry line by the cards. _Requirements: 10.6 to 10.9, 6.6_
+- [x] 15. A larger phone in the hero that still covers no letter or digit at any tilt, with a taller picture to make room. Property 8. _Requirements: 2.14_
+- [x] 16. Halloween dressing in the hero: a jack-o'-lantern by the candle, three bats, a cobweb on the board frame, low fog. Still when motion is reduced. _Requirements: 10.1 to 10.5, 2.9, 2.10_
+- [x] 17. Halloween dressing on the rest of the page: the Last Ride picture as a race, a ghost doodle on the Clicker slide, three small candles in the footer, one more dry line by the cards. _Requirements: 10.6 to 10.9, 6.6_

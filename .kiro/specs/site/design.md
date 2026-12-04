@@ -9,6 +9,7 @@ Reading this as: a one-page landing page for hackathon judges and web developers
 - First reflex rejected: a centred hero over a purple glow with three feature cards.
 - Second reflex rejected: plastic Halloween (pumpkins, dripping letters, orange on purple).
 - What is left: a dark table top, a spirit board drawn in thin bone lines, one candle, one ember button.
+- After the first look at the running page the owner asked for far more Halloween. The second reflex still holds: nothing plastic, nothing dripping. What was added is small, drawn in the same thin lines and the same tokens, and sits around the focal element, not on it: one carved pumpkin by the candle, three bats, a cobweb, low fog, a race in the Last Ride picture, three candles in the footer (requirement 10).
 
 Dials (1 to 10): variance 6, motion 4, density 3.
 
@@ -20,8 +21,8 @@ First-time lens: in the first ten seconds a judge reads one sentence, sees a pho
 index.html                     words, links, card pictures (static SVG), mount points
 site/main.ts                   entry: fonts, mounts the illustration and the sample, tab icon
 site/site.css                  every style for the page; colours only through tokens; linked from index.html
-site/hero/board.ts             pure: board size, where each letter sits
-site/hero/seance.ts            pure: the timeline, the phone pose, keyframe text
+site/hero/board.ts             pure: board size, where each letter and digit sits
+site/hero/seance.ts            pure: the timeline, the phone pose and its place, the bats, keyframe text
 site/hero/render.ts            DOM: builds the SVG and the read-out from the pure parts
 site/sample/build-your-own.ts  the ten-line sample; type-checked, never run by the page
 site/sample/highlight.ts       pure: splits code into coloured tokens
@@ -45,9 +46,9 @@ tests/property/site.property.test.ts
 | Skip link | `a.skip` | "Skip to the apps" (8.3) |
 | Top bar | `header` | wordmark "Planchette" on the left; "GitHub" link on the right |
 | Hero | `section.hero` | `h1`, lede, ember button "Play Last Ride", quiet link "Present with Clicker", note "No phone? Borrow a ghost one."; the illustration in a `figure` |
-| Apps | `section#apps` | `h2` "One skeleton, two apps", the Skeleton Crew paragraph, two cards |
+| Apps | `section#apps` | `h2` "One skeleton, two apps", the Skeleton Crew paragraph, two cards, one dry line ("One is for the graveyard shift. The other is for the Monday meeting.") and the no-phone note |
 | Build | `section#build` | `h2` "Build a third in ten lines", two sentences, the code box, a link to the kit folder |
-| Footer | `footer` | GitHub, MIT licence, phone page, "Nothing leaves the room." |
+| Footer | `footer` | three small lit candles, "Nothing leaves the room.", GitHub, MIT licence, phone page |
 
 Section headers use one pattern: the `h2` on the left and its paragraph on the right from 900 px up, stacked below that.
 
@@ -81,7 +82,7 @@ Glows that need a see-through colour use `color-mix(in srgb, var(--token) N%, tr
 
 ## The illustration
 
-An SVG with `viewBox="0 0 640 560"`, built once by `site/hero/render.ts`. Back to front: candle glow, the board (tilted 2 degrees), the planchette on the board, the candle, the phone.
+An SVG with `viewBox="0 0 640 624"`, built once by `site/hero/render.ts`. Back to front: the board (tilted 2 degrees) with its cobweb and the planchette, the candle and its glow, the jack-o'-lantern, the phone, the fog, the bats.
 
 ### Board geometry (`site/hero/board.ts`)
 
@@ -152,11 +153,52 @@ Builds the SVG inside `stage` with `createElementNS` (no `innerHTML`), sets `ari
 
 The planchette is a teardrop path with a round hole (fill rule `evenodd`), so the letter under the window shows through. Its window ring is `--spectral` with a soft glow. The phone shows a room code in mono (`K7M2Q`, a valid code) and the word "connected" beside a ring, so the state is not carried by colour alone. The candle flame flickers with a transform and opacity loop defined in `site.css` under the same media query.
 
-Where things sit in the picture is one constant, `SCENE` in `seance.ts`: the board's corner at `(40, 24)`, the candle at `(92, 452)` in front of the board's lower left corner, and the phone at `(552, 452)`, drawn at 0.85 size so it covers the board's lower right corner and no letter.
+Where things sit in the picture is one constant, `SCENE` in `seance.ts`: the board's corner at `(40, 24)`, the candle at `(84, 478)` under the board's lower left corner, the jack-o'-lantern's foot at `(160, 584)`, and the phone's centre at `(548, 484)`.
+
+### The phone's place (2.14)
+
+The first draft drew the phone at 0.85 size and it looked small beside the board. It is now drawn at 1.06 size (a quarter larger), about 123 by 237 units, so "a phone moves the planchette" reads at a glance. A phone that size no longer fits in the old corner without covering Y and Z, so the picture grew from 560 to 624 units tall and the phone moved down. It still overlaps the board's lower right corner, which ties the two together.
+
+```ts
+export const PHONE: { readonly width: 116; readonly height: 224 };   // before scaling
+export function boardToScene(point: Point): Point;                   // a board point, in picture units
+export function phoneCorners(pose: Point): Point[];                  // the body's four corners for a planchette at `pose`
+export function phoneGap(pose: Point, target: Point): number;        // distance from a picture point to the body, 0 if covered
+```
+
+`boardToScene` applies the board's offset and its 2 degree tilt. `phoneGap` turns the target into the phone's own frame and measures to the rectangle. Property 8 holds the phone to: at least 16 units from the centre of every letter and 10 from the middle of every digit, for any planchette position, and all four corners inside the picture.
+
+### Halloween dressing (requirement 10)
+
+All of it is drawn by `render.ts` in token colours, and none of it touches a letter.
+
+- **Jack-o'-lantern** (10.1): about 70 units wide, right of the candle and a little in front of it. Body `--ember-deep` with an `--ember` edge, carved face in `--bone` so it reads as lit from inside. A soft ember glow behind it and the face both breathe with the candle's 2600 ms loop (`site-breathe` in `site.css`).
+- **Cobweb** (10.4): one thin `--bone-dim` path in the top right corner of the board's border: five spokes from the corner and three threads that sag between them. It ends short of "NO".
+- **Fog** (10.5): five wide, flat ellipses along the bottom edge, filled with a `--bone` gradient that fades to nothing, in two layers. The layers drift 16 units each way in opposite directions (`site-drift`, 31 and 43 seconds). The fog stays inside the picture on the right, so it cannot make the page scroll sideways.
+- **Bats** (10.2, 10.3): data in `seance.ts`, so the flight can be tested without a browser.
+
+```ts
+export interface Bat {
+  park: Point;                 // where it hangs in the still version, picture units
+  size: number;                // 1 is about 28 units from wing tip to wing tip
+  path: readonly Point[];      // the way across; it fades in after the first point and out before the last
+  durationMs: number;          // the whole loop
+  from: number; to: number;    // the part of the loop, 0..1, spent crossing
+}
+export const BATS: readonly Bat[];   // three
+```
+
+Each bat's loop is 17, 23 or 29 seconds and it crosses for 6 to 7 of them, so the bats come by now and then and never as a formation. `seanceCss` writes one `seance-bat-N` rule per bat: opacity 0 until `from`, across the path at an even pace, opacity 0 again from `to`. The wing beat is a 240 ms scale loop in `site.css` (`site-flap`). In the markup every bat has a `transform` attribute that parks it right of the board's moon, in the band between YES and NO where there is no letter. With reduced motion no keyframes apply, so that is where the bats stay.
 
 ## The cards
 
-Each card is an `article` with a picture, a mono label ("Play" or "Work"), an `h3` that holds the link, one sentence, the gestures and the folder. The link's `::after` is stretched over the card, so the whole card is one target and its name for a screen reader is just the app's name (3.6). The pictures are static SVG in `index.html`: a ghost in a coffin kart on a moonlit graveyard road for Last Ride (the kart race in `product.md`), and a slide with a laser dot and an aimed phone for Clicker.
+Each card is an `article` with a picture, a mono label ("Play" or "Work"), an `h3` that holds the link, one sentence, the gestures and the folder. The link's `::after` is stretched over the card, so the whole card is one target and its name for a screen reader is just the app's name (3.6). The pictures are static SVG in `index.html`.
+
+Last Ride is a race, not a lone kart (10.6): the ghost's coffin kart in front, and three rivals ahead of it at three distances, each told apart by its head: a witch's hat far off, a skull looking back, a pumpkin head close by. Jack-o'-lantern markers run down both kerbs and shrink towards the horizon (one shape in `defs`, placed fourteen times with `use`). A mansion with lit `--ember` windows stands on the left ridge, and two bats cross the moon. The rivals are written in final coordinates, not scaled groups, so their outlines keep their width.
+
+Clicker stays calm (10.7): a slide with a laser dot and an aimed phone, and one small ghost doodled in ink in the corner of the slide.
+
+The footer opens with three small candles of different heights (10.8). Their flames use the same flicker as the hero candle, out of step with each other.
 
 ## The sample
 
@@ -207,6 +249,8 @@ Each is a fast-check test with at least 200 runs in `tests/property/site.propert
 
 **Property 7: Colouring is lossless.** For any string `s`, joining the `text` of `tokenise(s)` gives `s` back, and no token is empty. Validates 4.6.
 
+**Property 8: The phone covers no letter and no digit, and stays in the picture.** For any planchette position on the board, the phone's body is at least 16 units from the centre of every letter and at least 10 units from the middle of every digit, and its four corners lie inside the picture. Validates 2.14.
+
 ## Error handling
 
 - `spell` and `tokenise` accept any string and never throw.
@@ -216,10 +260,10 @@ Each is a fast-check test with at least 200 runs in `tests/property/site.propert
 
 ## Testing strategy
 
-- `tests/unit/site-hero.test.ts`: 26 distinct glyphs inside the border, at least 30 px apart; `glyphFor` examples; `spell('IT MOVES')` lands on I, T, M, O, V, E, S and lasts 8 to 12 seconds; `restPose` is the S glyph; `keyframesCss` exact text for a small case.
+- `tests/unit/site-hero.test.ts`: 26 distinct glyphs inside the border, at least 30 px apart; `glyphFor` examples; `spell('IT MOVES')` lands on I, T, M, O, V, E, S and lasts 8 to 12 seconds; `restPose` is the S glyph; `keyframesCss` exact text for a small case; the phone's size, its gap to letters and digits at full tilt, and that it stays in the picture; the bats: three, small, parked by the moon clear of YES and NO, paths in the upper right, at least 5 seconds to cross, out of sight at both ends of the loop.
 - `tests/unit/site-sample.test.ts`: the sample has exactly ten lines, none over 72 characters, one import and it is from `planchette`, it calls `connect(`; `tokenise` examples (keyword, string, template string, comment, call).
-- `tests/unit/site-style.test.ts`: reads `index.html`, `site/site.css` and every `site/**/*.ts` as text. No colour value outside tokens (6.1); every `var(--x)` names a token that exists; the colour pairs above meet their floors; `site.css` puts every `animation` inside the reduced-motion media query and animates only transform and opacity; the copy in `index.html` has no exclamation mark, em dash or placeholder (6.6); the links required by 1.4, 1.5, 3.2, 5.1 to 5.3 are present.
-- `tests/property/site.property.test.ts`: properties 1 to 7.
+- `tests/unit/site-style.test.ts`: reads `index.html`, `site/site.css` and every `site/**/*.ts` as text. No colour value outside tokens (6.1); every `var(--x)` names a token that exists; the colour pairs above meet their floors; `site.css` puts every `animation` inside the reduced-motion media query and animates only transform and opacity; the copy in `index.html` has no exclamation mark, em dash or placeholder (6.6); the links required by 1.4, 1.5, 3.2, 5.1 to 5.3 are present; every `font-size` in `site.css` comes to 18 px or more at 1280 px (7.3); the Last Ride picture has three rivals, an even number of kerb lanterns, lit windows and bats, the Clicker picture has one doodle, the footer has three candles hidden from screen readers, and every art class used in `index.html` is styled in `site.css` (10.6 to 10.9).
+- `tests/property/site.property.test.ts`: properties 1 to 8.
 - Type check: `npx tsc --noEmit` covers the sample against the contract (4.2).
 - By hand, in a browser, at 390 x 844, 1280 x 720 and 1920 x 1080, with and without reduced motion: layout, the first screen, focus rings by Tab, no sideways scroll. Listed in the pull request under what was looked at.
 

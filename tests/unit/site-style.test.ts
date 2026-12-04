@@ -306,6 +306,32 @@ describe('site: the page itself', () => {
     for (const id of ids) expect(body).toContain(`id="${id}"`);
   });
 
+  it('dresses the page for Halloween in code (10.6 to 10.9)', () => {
+    const [lastRide = '', clicker = ''] = [...body.matchAll(/<svg class="card-art"[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+    // Last Ride: three rivals ahead, lanterns down both kerbs, a mansion with lit windows, bats on the moon.
+    expect((lastRide.match(/class="v-rival"/g) ?? []).length).toBe(3);
+    const lanterns = lastRide.match(/<use href="#card-lantern"/g) ?? [];
+    expect(lanterns.length).toBeGreaterThanOrEqual(10);
+    expect(lanterns.length % 2).toBe(0);
+    expect(lastRide).toContain('class="v-window"');
+    expect((lastRide.match(/href="#card-bat"/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    // Clicker stays calm: one doodle.
+    expect((clicker.match(/class="v-doodle"/g) ?? []).length).toBe(1);
+    expect(clicker).not.toMatch(/card-lantern|card-bat/);
+    // The footer: three candles, hidden from screen readers.
+    const candles = /<svg class="candles"[^>]*>[\s\S]*?<\/svg>/.exec(body)?.[0] ?? '';
+    expect(candles).toContain('aria-hidden="true"');
+    expect((candles.match(/class="c-wax"/g) ?? []).length).toBe(3);
+    expect(body.indexOf('<svg class="candles"')).toBeGreaterThan(body.indexOf('<footer'));
+    // One more dry line by the cards.
+    expect(visible).toMatch(/One is for the graveyard shift\. The other is for the Monday meeting\./);
+    // Every piece of card and footer art carries a class that site.css styles.
+    const styled = new Set([...siteCss.matchAll(/\.((?:v|c|g)-[\w-]+)/g)].map((m) => m[1]));
+    const used = [...body.matchAll(/class="((?:v|c|g)-[\w-]+)"/g)].map((m) => m[1] ?? '');
+    expect(used.length).toBeGreaterThan(40);
+    expect(used.filter((name) => !styled.has(name))).toEqual([]);
+  });
+
   it('draws its pictures in code and loads no image file (2.2, 3.4)', () => {
     expect(html).not.toMatch(/<img\b|\.(png|jpe?g|gif|webp|avif)\b/i);
     expect(siteCss).not.toMatch(/\.(png|jpe?g|gif|webp|avif)\b/i);

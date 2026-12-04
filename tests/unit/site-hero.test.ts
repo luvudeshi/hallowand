@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { BOARD, HOME, LETTERS, boardGlyphs, glyphFor } from '../../site/hero/board';
+import { BOARD, HOME, LETTERS, boardDigits, boardGlyphs, glyphFor } from '../../site/hero/board';
 import {
+  BATS,
   BOARD_WORD,
+  PHONE,
   PHONE_MAX_TILT_DEG,
+  SCENE,
+  boardToScene,
   keyframesCss,
+  phoneCorners,
+  phoneGap,
   phonePose,
   restPose,
   seanceCss,
@@ -123,6 +129,117 @@ describe('phonePose', () => {
   });
 });
 
+describe('the phone in the picture', () => {
+  const farLeft = { x: 0, y: 0 };
+  const farRight = { x: BOARD.width, y: BOARD.height };
+
+  it('is drawn larger than life, so it reads at a glance', () => {
+    expect(SCENE.phone.scale).toBeGreaterThanOrEqual(1.06);
+    // More than half as tall as the board.
+    expect(PHONE.height * SCENE.phone.scale).toBeGreaterThanOrEqual(BOARD.height / 2);
+  });
+
+  it('puts a board point where the tilted board is drawn', () => {
+    const centre = boardToScene({ x: BOARD.width / 2, y: BOARD.height / 2 });
+    expect(centre).toEqual({ x: SCENE.board.x + BOARD.width / 2, y: SCENE.board.y + BOARD.height / 2 });
+    // The board leans 2 degrees to the left, so its right end sits higher.
+    expect(boardToScene({ x: BOARD.width, y: 0 }).y).toBeLessThan(boardToScene({ x: 0, y: 0 }).y);
+  });
+
+  it('measures the gap to its body', () => {
+    const level = { x: BOARD.width / 2, y: BOARD.height / 2 };
+    const halfW = (PHONE.width / 2) * SCENE.phone.scale;
+    expect(phoneGap(level, { x: SCENE.phone.x, y: SCENE.phone.y })).toBe(0);
+    expect(phoneGap(level, { x: SCENE.phone.x - halfW - 10, y: SCENE.phone.y })).toBeCloseTo(10, 6);
+    expect(phoneCorners(level).map((c) => Math.round(c.x - SCENE.phone.x))).toEqual([-61, 61, 61, -61]);
+  });
+
+  it('covers no letter and no digit at full tilt either way', () => {
+    for (const pose of [farLeft, farRight, { x: 0, y: BOARD.height }, { x: BOARD.width, y: 0 }]) {
+      for (const glyph of boardGlyphs()) expect(phoneGap(pose, boardToScene(glyph))).toBeGreaterThanOrEqual(16);
+      for (const digit of boardDigits()) {
+        expect(phoneGap(pose, boardToScene({ x: digit.x, y: digit.y - 6 }))).toBeGreaterThanOrEqual(10);
+      }
+    }
+  });
+
+  it('stays inside the picture at full tilt either way', () => {
+    for (const pose of [farLeft, farRight]) {
+      for (const corner of phoneCorners(pose)) {
+        expect(corner.x).toBeGreaterThanOrEqual(0);
+        expect(corner.x).toBeLessThanOrEqual(SCENE.width);
+        expect(corner.y).toBeLessThanOrEqual(SCENE.height);
+      }
+    }
+  });
+
+  it('has ten digits in a row under the letters', () => {
+    const digits = boardDigits();
+    expect(digits.map((d) => d.char).join('')).toBe('1234567890');
+    expect(new Set(digits.map((d) => d.y)).size).toBe(1);
+    expect((digits[0]?.x ?? 0) + (digits[9]?.x ?? 0)).toBe(BOARD.width);
+  });
+});
+
+describe('bats', () => {
+  it('are three, and small', () => {
+    expect(BATS).toHaveLength(3);
+    for (const bat of BATS) {
+      expect(bat.size).toBeGreaterThan(0.5);
+      expect(bat.size).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('park by the moon, above every letter and clear of YES and NO', () => {
+    const topLetter = Math.min(...boardGlyphs().map((g) => boardToScene(g).y));
+    const moon = boardToScene({ x: BOARD.width / 2 + 6, y: 60 });
+    const no = boardToScene({ x: BOARD.width - 58 - 44, y: 60 });
+    for (const bat of BATS) {
+      expect(bat.park.y).toBeLessThan(topLetter - 60);
+      expect(bat.park.y).toBeGreaterThan(SCENE.board.y + BOARD.inset + 10);
+      expect(bat.park.x - 14 * bat.size).toBeGreaterThan(moon.x + 22);
+      expect(bat.park.x + 14 * bat.size).toBeLessThan(no.x);
+    }
+  });
+
+  it('cross the upper right of the picture and stay inside it', () => {
+    for (const bat of BATS) {
+      expect(bat.path.length).toBeGreaterThanOrEqual(3);
+      for (const point of bat.path) {
+        expect(point.x).toBeGreaterThanOrEqual(SCENE.width / 2);
+        expect(point.x + 14 * bat.size).toBeLessThanOrEqual(SCENE.width);
+        expect(point.y - 7 * bat.size).toBeGreaterThanOrEqual(0);
+        expect(point.y).toBeLessThan(SCENE.height / 3);
+      }
+    }
+  });
+
+  it('come by now and then, slowly, each on its own clock', () => {
+    for (const bat of BATS) {
+      expect(bat.from).toBeGreaterThan(0);
+      expect(bat.to).toBeLessThan(1);
+      const crossingMs = (bat.to - bat.from) * bat.durationMs;
+      expect(crossingMs).toBeGreaterThanOrEqual(5000);
+      // Out of sight for more than half of its loop.
+      expect(bat.to - bat.from).toBeLessThan(0.5);
+    }
+    expect(new Set(BATS.map((b) => b.durationMs)).size).toBe(BATS.length);
+  });
+
+  it('are out of sight when a loop starts and when it ends', () => {
+    const css = seanceCss(spell(BOARD_WORD));
+    BATS.forEach((bat, i) => {
+      const block = new RegExp(`@keyframes seance-bat-${i} \\{\\n([\\s\\S]*?)\\n {2}\\}`).exec(css)?.[1] ?? '';
+      const lines = block.split('\n');
+      expect(lines.length).toBe(bat.path.length + 2);
+      expect(lines[0]).toMatch(/^\s*0\.000% \{ transform: translate\([^)]*\) scale\([^)]*\); opacity: 0;/);
+      expect(lines[lines.length - 1]).toMatch(/^\s*100\.000% \{ transform: [^;]*; opacity: 0; \}$/);
+      expect(lines.filter((line) => line.includes('opacity: 1;'))).toHaveLength(bat.path.length - 2);
+      expect(css).toContain(`.seance .bat-${i} { animation: seance-bat-${i} ${bat.durationMs}ms linear infinite; }`);
+    });
+  });
+});
+
 describe('keyframesCss', () => {
   it('writes transform, opacity and timing, and nothing else', () => {
     const css = keyframesCss('seance-test', [
@@ -159,12 +276,13 @@ describe('seanceCss', () => {
     expect(css.match(/@media/g)).toHaveLength(1);
   });
 
-  it('has keyframes for the planchette, the phone and each of the seven letters', () => {
+  it('has keyframes for the planchette, the phone, each of the seven letters and each bat', () => {
     const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]);
     expect(names).toEqual([
       'seance-glide',
       'seance-tilt',
       ...[0, 1, 2, 3, 4, 5, 6].map((i) => `seance-letter-${i}`),
+      ...[0, 1, 2].map((i) => `seance-bat-${i}`),
     ]);
   });
 
