@@ -23,6 +23,7 @@ export type Sound =
   | { readonly type: 'bump' }
   | { readonly type: 'boost'; readonly tier: number }
   | { readonly type: 'lap'; readonly lap: number }
+  | { readonly type: 'candle' }
   | { readonly type: 'finish'; readonly place: number; readonly time: number };
 
 export interface Synth {
@@ -167,6 +168,10 @@ export function createSynth(): Synth {
         tone(hz * 3.01, 0, 0.25, 0.035);
         break;
       }
+      case 'candle': // a candle relights: two soft rising notes
+        tone(523.25, 0, 0.35, 0.1);
+        tone(783.99, 0.12, 0.45, 0.08);
+        break;
       case 'offroad':
         noise(180, 0, 0.3, 0.16, 'bandpass');
         break;

@@ -1,0 +1,263 @@
+// Draws the hero picture: a spirit board, a planchette, a phone and a candle,
+// with a jack-o'-lantern, a cobweb, three bats and low fog around them.
+// All SVG, built here from the pure geometry in board.ts and seance.ts.
+// Colours come from classes in site.css, which read kit/styles/tokens.css.
+
+import { BOARD, boardDigits, boardGlyphs, type Point } from './board';
+import { BATS, BOARD_WORD, PHONE, SCENE, phonePose, restPose, seanceCss, spell, type Pose } from './seance';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+type Attrs = Record<string, string | number>;
+
+function svg(name: string, attrs: Attrs = {}, children: Array<SVGElement | string> = []): SVGElement {
+  const node = document.createElementNS(SVG_NS, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, String(value));
+  for (const child of children) node.append(child);
+  return node;
+}
+
+// The planchette, drawn around the centre of its window: a teardrop with the
+// point up, and a round hole (fill-rule evenodd) so the letter shows through.
+const R = BOARD.windowRadius;
+const PLANCHETTE_BODY = 'M0 -68 C12 -45 40 -19 40 7 A40 40 0 0 1 -40 7 C-40 -19 -12 -45 0 -68 Z';
+const PLANCHETTE_HOLE = `M${R} 0 A${R} ${R} 0 1 0 ${-R} 0 A${R} ${R} 0 1 0 ${R} 0 Z`;
+
+const poseAttr = (pose: Pose): string => `translate(${pose.x} ${pose.y}) rotate(${pose.rotate})`;
+
+function defs(): SVGElement {
+  const fade = (id: string, tone: string, strength: number): SVGElement =>
+    svg('radialGradient', { id }, [
+      svg('stop', { offset: 0, class: tone, 'stop-opacity': strength }),
+      // A middle stop makes the light fall off like light, not like a cone.
+      svg('stop', { offset: 0.45, class: tone, 'stop-opacity': strength * 0.3 }),
+      svg('stop', { offset: 1, class: tone, 'stop-opacity': 0 }),
+    ]);
+  return svg('defs', {}, [
+    fade('seance-candlelight', 'g-ember', 0.3),
+    fade('seance-spirit', 'g-spectral', 0.42),
+    fade('seance-fog', 'g-bone', 0.26),
+  ]);
+}
+
+const tenth = (n: number): number => Math.round(n * 10) / 10;
+
+/**
+ * A cobweb in the top right corner of the board's border, as one path: five
+ * spokes from the corner, then three threads that sag between them.
+ */
+function cobweb(): SVGElement {
+  const { width, inset } = BOARD;
+  // A point on the border's rounded corner (its radius is 16).
+  const corner: Point = { x: width - inset - 4.7, y: inset + 4.7 };
+  const ends: readonly Point[] = [
+    { x: width - inset - 60, y: inset },
+    { x: corner.x - 46.2, y: corner.y + 19.1 },
+    { x: corner.x - 29.7, y: corner.y + 29.7 },
+    { x: corner.x - 19.1, y: corner.y + 46.2 },
+    { x: width - inset, y: inset + 60 },
+  ];
+  const along = (end: Point, part: number): Point => ({
+    x: corner.x + (end.x - corner.x) * part,
+    y: corner.y + (end.y - corner.y) * part,
+  });
+  const xy = (p: Point): string => `${tenth(p.x)} ${tenth(p.y)}`;
+
+  const parts = ends.map((end) => `M${xy(corner)} L${xy(end)}`);
+  for (const part of [0.4, 0.7, 1]) {
+    const knots = ends.map((end) => along(end, part));
+    const first = knots[0];
+    if (!first) continue;
+    let thread = `M${xy(first)}`;
+    knots.slice(1).forEach((knot, i) => {
+      const before = knots[i] ?? knot;
+      // Pull the middle of each stretch towards the corner, so the thread sags.
+      const mid = along({ x: (before.x + knot.x) / 2, y: (before.y + knot.y) / 2 }, 0.8);
+      thread += ` Q${xy(mid)} ${xy(knot)}`;
+    });
+    parts.push(thread);
+  }
+  return svg('path', { class: 's-web', d: parts.join(' ') });
+}
+
+function board(planchette: SVGElement): SVGElement {
+  const { width, height, inset } = BOARD;
+  const group = svg('g', {
+    transform: `translate(${SCENE.board.x} ${SCENE.board.y}) rotate(${SCENE.board.tiltDeg} ${width / 2} ${height / 2})`,
+  });
+
+  group.append(
+    svg('rect', { class: 's-board', width, height, rx: 26 }),
+    svg('rect', { class: 's-rule', x: inset, y: inset, width: width - 2 * inset, height: height - 2 * inset, rx: 16 }),
+    svg('text', { class: 's-word', x: 58, y: 68 }, ['YES']),
+    svg('text', { class: 's-word', x: width - 58, y: 68, 'text-anchor': 'end' }, ['NO']),
+    // A crescent moon and three stars between YES and NO.
+    svg('path', { class: 's-ornament', d: 'M0 -16 A16 16 0 0 0 0 16 A22 22 0 0 1 0 -16 Z', transform: `translate(${width / 2 + 6} 60)` }),
+    svg('circle', { class: 's-ornament', cx: width / 2 - 34, cy: 52, r: 1.6 }),
+    svg('circle', { class: 's-ornament', cx: width / 2 + 34, cy: 46, r: 1.4 }),
+    svg('circle', { class: 's-ornament', cx: width / 2 + 26, cy: 76, r: 1.2 }),
+  );
+
+  for (const glyph of boardGlyphs()) {
+    group.append(
+      svg('text', { class: 's-letter', transform: `translate(${glyph.x} ${glyph.y}) rotate(${glyph.rotate})`, dy: '.35em' }, [
+        glyph.char,
+      ]),
+    );
+  }
+
+  for (const digit of boardDigits()) {
+    group.append(svg('text', { class: 's-digit', x: digit.x, y: digit.y }, [digit.char]));
+  }
+  group.append(svg('text', { class: 's-word', x: width / 2, y: 378, 'text-anchor': 'middle' }, ['GOODBYE']));
+
+  group.append(cobweb(), planchette);
+  return group;
+}
+
+function planchette(pose: Pose): SVGElement {
+  return svg('g', { class: 'planchette', transform: poseAttr(pose) }, [
+    svg('path', { class: 's-shadow', d: PLANCHETTE_BODY, transform: 'translate(5 9)' }),
+    svg('circle', { cy: 4, r: 78, fill: 'url(#seance-spirit)' }),
+    svg('path', { class: 's-planchette', d: `${PLANCHETTE_BODY} ${PLANCHETTE_HOLE}` }),
+    svg('circle', { class: 's-window', r: R }),
+    svg('circle', { class: 's-pin', cx: 0, cy: -52, r: 2 }),
+  ]);
+}
+
+function candle(): SVGElement {
+  const { x, y } = SCENE.candle;
+  return svg('g', { transform: `translate(${x} ${y})` }, [
+    svg('circle', { class: 'candle-glow', cx: 0, cy: -24, r: 240, fill: 'url(#seance-candlelight)' }),
+    svg('ellipse', { class: 's-holder', cx: 0, cy: 86, rx: 26, ry: 7 }),
+    svg('path', { class: 's-wax', d: 'M-13 86 V4 Q-13 0 -9 0 H9 Q13 0 13 4 V86 Z M13 8 Q19 12 17 26 Q16 32 13 30 Z' }),
+    svg('path', { class: 's-wick', d: 'M0 0 V-7' }),
+    // The flame is drawn from its base, so a scale flickers it in place.
+    svg('g', { transform: 'translate(0 -7)' }, [
+      svg('g', { class: 'flame' }, [
+        svg('path', { class: 's-flame', d: 'M0 0 C-10 -8 -6 -22 0 -36 C6 -22 10 -8 0 0 Z' }),
+        svg('path', { class: 's-flame-core', d: 'M0 -2 C-4 -7 -3 -14 0 -20 C3 -14 4 -7 0 -2 Z' }),
+      ]),
+    ]),
+  ]);
+}
+
+// A small carved pumpkin beside the candle, drawn up from the middle of its foot.
+// Its face and its glow breathe with the candle (site.css).
+function pumpkin(): SVGElement {
+  const { x, y } = SCENE.pumpkin;
+  return svg('g', { transform: `translate(${x} ${y})` }, [
+    svg('circle', { class: 'pumpkin-glow', cx: 0, cy: -22, r: 104, fill: 'url(#seance-candlelight)' }),
+    svg('ellipse', { class: 's-shadow', cx: 2, cy: 1, rx: 34, ry: 5 }),
+    svg('path', { class: 's-stem', d: 'M-4 -43 C-4 -50 -1 -55 5 -57 L8 -52 C5 -51 4 -48 4 -43 Z' }),
+    svg('path', {
+      class: 's-pumpkin',
+      d: 'M0 -45 C22 -47 35 -35 35 -21 C35 -6 22 0 0 0 C-22 0 -35 -6 -35 -21 C-35 -35 -22 -47 0 -45 Z',
+    }),
+    svg('path', {
+      class: 's-pumpkin-rib',
+      d: 'M-13 -44 C-23 -32 -23 -12 -13 -1 M13 -44 C23 -32 23 -12 13 -1 M-25 -38 C-31 -28 -31 -14 -25 -5 M25 -38 C31 -28 31 -14 25 -5',
+    }),
+    svg('g', { class: 'pumpkin-face' }, [
+      svg('path', { class: 's-carve', d: 'M-19 -25 L-11 -34 L-6 -23 Z M19 -25 L11 -34 L6 -23 Z M-3 -18 L0 -23 L3 -18 Z' }),
+      svg('path', {
+        class: 's-carve',
+        d: 'M-21 -15 L-15 -12 L-11 -15 L-6 -11 L0 -14 L6 -11 L11 -15 L15 -12 L21 -15 C17 -5 8 -3 0 -3 C-8 -3 -17 -5 -21 -15 Z',
+      }),
+    ]),
+  ]);
+}
+
+// One bat, about 28 units from wing tip to wing tip, drawn around its middle.
+const BAT_SHAPE =
+  'M0 -3 L2 -7 L3.5 -3.5 C7 -7 11 -6.5 14 -2.5 C12.5 -2.5 11 -1.5 10 0.5 C9 -1 7 -1 6 1 C5 0 2.5 1.5 0 5 C-2.5 1.5 -5 0 -6 1 C-7 -1 -9 -1 -10 0.5 C-11 -1.5 -12.5 -2.5 -14 -2.5 C-11 -6.5 -7 -7 -3.5 -3.5 L-2 -7 Z';
+
+// In the markup each bat hangs by the board's moon. Its flight is in seanceCss,
+// so it only flies when motion is allowed. The inner group flaps (site.css).
+function bats(): SVGElement {
+  return svg(
+    'g',
+    {},
+    BATS.map((bat, i) =>
+      svg('g', { class: `bat bat-${i}`, transform: `translate(${bat.park.x} ${bat.park.y}) scale(${bat.size})` }, [
+        svg('g', { class: 'bat-wings' }, [svg('path', { class: 's-bat', d: BAT_SHAPE })]),
+      ]),
+    ),
+  );
+}
+
+// Low fog along the bottom of the picture, in two layers that drift past each other.
+function fog(): SVGElement {
+  const puff = (cx: number, cy: number, rx: number, ry: number): SVGElement =>
+    svg('ellipse', { cx, cy, rx, ry, fill: 'url(#seance-fog)' });
+  return svg('g', {}, [
+    svg('g', { class: 'fog fog-a' }, [puff(70, 600, 210, 30), puff(390, 604, 210, 26)]),
+    svg('g', { class: 'fog fog-b' }, [puff(-10, 612, 130, 20), puff(250, 596, 180, 28), puff(522, 608, 96, 22)]),
+  ]);
+}
+
+function phone(pose: Pose): SVGElement {
+  const { rotate, lift } = phonePose(pose);
+  const body = svg('g', { transform: `scale(${SCENE.phone.scale})` }, [
+    svg('rect', { class: 's-phone', x: -PHONE.width / 2, y: -PHONE.height / 2, width: PHONE.width, height: PHONE.height, rx: 20 }),
+    svg('rect', { class: 's-phone-screen', x: -50, y: -98, width: 100, height: 196, rx: 12 }),
+    svg('rect', { class: 's-phone-notch', x: -13, y: -107, width: 26, height: 4, rx: 2 }),
+    // A room code and the connected state, as a ring and a word.
+    svg('text', { class: 's-phone-code', x: 0, y: -62 }, ['K7M2Q']),
+    svg('circle', { class: 's-phone-ring', cx: -33, cy: -38, r: 4 }),
+    svg('text', { class: 's-phone-label', x: -23, y: -38, dy: '.35em' }, ['connected']),
+    // One big zone with a level in it.
+    svg('rect', { class: 's-phone-zone', x: -40, y: -14, width: 80, height: 96, rx: 10 }),
+    svg('text', { class: 's-phone-label', x: 0, y: 12, 'text-anchor': 'middle' }, ['TILT']),
+    svg('path', { class: 's-phone-level', d: 'M-26 46 H26' }),
+    svg('circle', { class: 's-phone-dot', cx: 0, cy: 46, r: 4 }),
+  ]);
+  return svg('g', { class: 'phone', transform: `translate(${SCENE.phone.x} ${(SCENE.phone.y + lift).toFixed(2)}) rotate(${rotate.toFixed(2)})` }, [body]);
+}
+
+function fillReadout(readout: HTMLElement): void {
+  let letter = 0;
+  const spans = [...BOARD_WORD].map((char) => {
+    const span = document.createElement('span');
+    span.textContent = char;
+    if (char.trim() !== '') {
+      span.dataset['letter'] = String(letter);
+      letter += 1;
+    }
+    return span;
+  });
+  readout.replaceChildren(...spans);
+}
+
+/**
+ * Builds the picture inside `stage` and the read-out letters inside `readout`.
+ * `figure` holds both; it gets the `is-paused` class while it is off screen.
+ */
+export function mountSeance(figure: HTMLElement, stage: HTMLElement, readout: HTMLElement): void {
+  const timeline = spell(BOARD_WORD);
+  // The still version. The keyframes take over only when motion is allowed.
+  const rest = restPose(timeline);
+
+  const style = document.createElement('style');
+  style.textContent = seanceCss(timeline);
+
+  const picture = svg('svg', { viewBox: `0 0 ${SCENE.width} ${SCENE.height}`, 'aria-hidden': 'true', focusable: 'false' }, [
+    defs(),
+    board(planchette(rest)),
+    candle(),
+    pumpkin(),
+    phone(rest),
+    fog(),
+    bats(),
+  ]);
+
+  stage.replaceChildren(style, picture);
+  fillReadout(readout);
+
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) figure.classList.toggle('is-paused', !entry.isIntersecting);
+    });
+    observer.observe(stage);
+  }
+}

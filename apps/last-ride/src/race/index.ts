@@ -15,6 +15,7 @@ export type {
   BoostState,
   BumpState,
   DriftState,
+  FieldState,
   RaceConfig,
   RaceEvent,
   RaceInput,

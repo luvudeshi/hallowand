@@ -28,6 +28,8 @@ export interface KeyInput {
   readonly repeat?: boolean;
   /** Focus is in an input, a textarea or editable text. */
   readonly inTextField?: boolean;
+  /** Something else already took this key (`event.defaultPrevented`), such as the kit's virtual phone. */
+  readonly handled?: boolean;
 }
 
 const NEXT_KEYS: readonly string[] = ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Spacebar', 'Enter'];
@@ -69,6 +71,7 @@ function singlePressAction(key: string): Action | null {
 
 /** What a key press means in the presenter view, or null for "not ours". */
 export function keyAction(input: KeyInput): Action | null {
+  if (input.handled === true) return null;
   if (input.ctrlKey === true || input.altKey === true || input.metaKey === true) return null;
   if (input.key === 'Escape' || input.key === 'Esc') return input.repeat === true ? null : { type: 'escape' };
   if (input.inTextField === true) return null;

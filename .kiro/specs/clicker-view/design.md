@@ -32,6 +32,7 @@ apps/clicker/
         ├── adapter.ts          the only file that touches ../logic and ../pdf
         ├── tokens.ts           reads tokens.css variables once (getComputedStyle)
         ├── dom.ts              tiny element helper
+        ├── decor.ts            start screen dressing: moon, bats, cobweb, fog, candle (SVG in code)
         ├── start-screen.ts     DOM
         ├── slides.ts           DOM   two canvases and the cross-fade
         ├── overlay.ts          canvas ink, spotlight, laser
@@ -268,7 +269,7 @@ export interface StageBox extends Size { readonly pixelRatio: number }
 export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reducedMotion: () => boolean): SlideLayer;
 ```
 
-Two stacked canvases. A request renders into the hidden canvas, then swaps the `is-shown` class; CSS fades opacity in 240 ms with `var(--ease)`. A request counter makes the last request win (2.6). `rerender` draws into the hidden canvas and swaps with no fade, so a resize never flashes an empty slide. The presenter passes `pixelRatio: min(devicePixelRatio, 2)` and redraws only when the stage's width, height or pixel ratio really changed.
+Two stacked canvases. A request renders into the hidden canvas, then swaps the `is-shown` class; CSS fades opacity in 240 ms with `var(--ease)`. A request counter makes the last request win (2.6). If a request arrives while the last fade is still running, `settle()` adds `is-instant` and forces a style flush first: the canvas on show becomes solid and the other one hidden at once, so the one about to be redrawn is never visible. `rerender` draws into the hidden canvas and swaps with no fade, so a resize never flashes an empty slide. The presenter passes `pixelRatio: min(devicePixelRatio, 2)` and redraws only when the stage's width, height or pixel ratio really changed.
 
 ### `view/overlay.ts`
 
@@ -292,7 +293,7 @@ export interface Overlay {
 export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean): Overlay;
 ```
 
-One canvas over the whole stage, backing size = stage × device pixel ratio. Draw order: ink strokes (ink under-stroke, then spectral), spotlight (one radial gradient: clear inside 82% of the radius, `--ink` at 78% alpha from the radius outward; no compositing tricks, so ink outside the circle is dimmed too), laser trail, laser dot (soft glow, `--ink` ring, `--spectral` core, small `--bone` centre). The frame loop runs only while something is moving (trail not empty, laser fading, pulse running) or dirty; otherwise it sleeps.
+One canvas over the whole stage, backing size = stage × device pixel ratio. Draw order: ink strokes (ink under-stroke, then spectral), spotlight (one radial gradient: clear inside 80% of the radius, `--ink` at 90% alpha from the radius outward, and a thin `--spectral` rim so the circle reads on a dark slide; the radius starts at 22% of the stage's shorter side; no compositing tricks, so ink outside the circle is dimmed too), laser trail (a will-o'-the-wisp: three `--spectral` layers from wide and faint to narrow and bright over one faint `--ink` layer, fading over 420 ms; segments have flat ends so the faint layers do not pile up into a solid line), laser dot (soft glow, a solid 3 px `--ink` outline, `--spectral` core, small `--bone` centre). The frame loop runs only while something is moving (trail not empty, laser fading, pulse running) or dirty; otherwise it sleeps.
 
 ### `view/phone.ts`
 
@@ -307,7 +308,7 @@ export interface PhoneHandlers {
 }
 export interface Phone {
   readonly status: PhoneStatus;
-  summon(): void;                                // call connect() if no pad and not already pairing
+  summon(): void;                                // call connect() if no pad (or the pad gave up) and not already pairing
   dismissPairing(): boolean;                     // hide the pairing layer; true if it was showing
   display(patch: DisplayPatch): void;            // no-op without a pad; identical values are not re-sent
   recenter(): void;
@@ -332,7 +333,11 @@ export function openStartScreen(options: StartScreenOptions): { close(): void };
 
 **Start screen** (checked at 1280 × 720, 1440 × 810, 1920 × 1080 and 390 × 844): a two-column grid that collapses to one column under 860 px. Left: the planchette mark (SVG drawn in code), the headline in `--font-display`, one paragraph, the key list in `--font-mono`. Right: the drop area on `--ink-2`, at least 320 px tall, with "Choose a PDF" (filled `--spectral`, `--ink` text), "Try the sample deck" (outlined), and the privacy line. Body text 18 px or more. No horizontal scroll at 320 px.
 
-**Presenter view**: the stage is `100dvh`. The chrome is one bar, 64 px tall, on `--ink` at 92% with a 1 px `--ink-3` top border; text 18 px, numbers in mono with tabular figures. Keep-clear rule: when hidden, the chrome covers nothing; when shown it covers at most the bottom 64 px. The hint card sits above the bar, at most 420 px wide; the target mark is 72 px at the stage centre. The notes panel is 400 px wide on the right edge (full width on a narrower stage): the title with previous and next slide steps, the text area, one help line, a status line, then "Done" and "Forget my notes". "Forget my notes" swaps the two buttons for one question with "Forget them" and "Keep them"; focus lands on "Keep them".
+The start screen fits 1280 × 720 with no scroll: the key list is two keys to a row (key, label, key, label), vertical padding is `clamp(20px, 4vh, 48px)`, the headline is `clamp(2rem, 3.6vw, 3.25rem)`. Key caps and labels stay at 18 px; labels are `--bone`, not `--bone-dim`, because fog passes behind them.
+
+**Start screen dressing** (`decor.ts`, styles in `clicker.css`; the owner asked for a heavy Halloween feel): a full moon behind the heading (a `--bone` disc at 15 to 17% over `--ink`, which keeps the headline above 10:1) with three `--ink` bats across its top, clear of the text; a cobweb in the top right corner (`cobwebPath`, `--bone-dim` threads at 40%); two layers of low fog along the bottom 190 px (`--bone-dim` at 7 to 9%); a lit candle in the bottom right corner of the drop area (`--bone` wax, `--ember` flame). Motion: fog drifts sideways (70 s and 110 s loops), bats bob, the flame flickers; all are `transform` and `opacity` only and all sit inside `prefers-reduced-motion: no-preference`, so reduced motion gets the same picture standing still. Under 860 px the moon and bats step out; under 520 px the candle does too. The presenter stage has none of this.
+
+**Presenter view**: the stage is `100dvh`. The chrome is one bar, 64 px tall, on `--ink` at 92% with a 1 px `--ink-3` top border; text 18 px, numbers in mono with tabular figures. Keep-clear rule: when hidden, the chrome covers nothing; when shown it covers at most the bottom 64 px. The hint card sits in the bottom right corner, 16 px from the edge and above the bar, at most 400 px wide, and only while a phone is connected; the target mark is 72 px at the stage centre and shows only with the card. The notes panel is 400 px wide on the right edge (full width on a narrower stage): the title with previous and next slide steps, the text area, one help line, a status line, then "Done" and "Forget my notes". "Forget my notes" swaps the two buttons for one question with "Forget them" and "Keep them"; focus lands on "Keep them".
 
 States drawn: start (idle, drag-over, opening, error), presenter (chrome shown, chrome hidden, spotlight, inking, notes open, hint, pairing layer, fullscreen), phone status (none, pairing, waiting, failed, connected, reconnecting, closed), notes (typing, not stored, forget asked, forgotten), focus on every control.
 
@@ -349,7 +354,7 @@ States drawn: start (idle, drag-over, opening, error), presenter (chrome shown, 
 | Loader failed with its own message | the `PdfLoadError` message from `clicker-logic` |
 | Any other failure | "That file would not open. Try another PDF, or the sample deck." |
 | The PDF reader did not load | "The PDF reader did not load. Reload the page and try again." |
-| Hint | "Aim at the centre and tap re-centre." + small "(this tells the spirits which way is straight ahead)" + "No phone: press R." |
+| Hint (only with a phone connected) | "Aim at the centre and tap re-centre." + small "(this tells the spirits which way is straight ahead)" + "Got it" |
 | Phone status in the chrome | pairing: "Waiting for a phone" · connected: "Phone connected" · reconnecting: "Calling the phone back" · failed: "No phone found" · none, waiting, closed: nothing, only the "Summon a phone" control. The longer lines of `design.md` ("Scan to summon your phone.", "It moves.", "The spirits wandered off...", "No answer from the other side...") are the kit's to show in its overlay and toasts, so the chrome does not repeat them. |
 | Pairing layer | "Present with the keyboard and mouse" + key cap `Esc` |
 | Notes panel | "Notes for slide 3" · placeholder "Type or paste what you want to say on this slide." · "Shown on your phone. Saved in this browser only." |
@@ -401,6 +406,9 @@ Issue #4 (`connect()`), still assumed: its branch held only the spec when this w
 6. Hiding that element (`hidden`) is enough to get the overlay out of the way when the presenter presses `Esc`; the pending promise is kept, so a phone that scans later still connects.
 7. An `image` display accepts an empty string to mean "no picture".
 8. The virtual phone uses the number keys `1` to `5` for the zones and the mouse for `point`; the view therefore uses no number keys, and treats mouse and `point` as the same laser.
+9. The virtual phone is an element with class `pl-ghost` inside the mount, 208 px wide and 368 px tall, 20 px from the right edge, and the kit reads `--pl-ghost-right`, `--pl-ghost-bottom`, `--pl-ghost-left` and `--pl-ghost-top` from the mount (read on `origin/task/4-kit-screen`, `kit/styles/kit.css`). `clicker.css` sets `--pl-ghost-bottom: 84px` on `.ck-pairing`: the 64 px bar plus 20 px. A custom property does nothing until the kit reads it. The bar has no extra padding. The kit's class is only read, in `:has()` selectors and only while the mount is not hidden: while the phone is there the hint sits at `right: 246px`, and the notes panel opens on the left edge, because a 400 px panel on the right would sit under the phone (10.6).
+10. When the pad reports `closed`, `phone.ts` keeps the pad and its three handlers and only forgets which read-outs it has sent. If the kit's "Scan again" brings the same pad back, its `connected` status flows through as before. `summon()` with a pad that reports `closed` unsubscribes, calls `close()` on it and calls `connect()` again (6.12).
+11. `keyAction` takes `handled` (`event.defaultPrevented`) and maps a handled key to nothing. The virtual phone listens in the capture phase and prevents the default for the number keys it uses, so the view never acts on a key the phone took (8.2).
 
 ## Testing strategy
 

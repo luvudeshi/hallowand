@@ -53,6 +53,7 @@
   - [x] 10.3 `readouts.ts` and `phone.ts`: `RIDE_LAYOUT`, `makePhone`, read-out patches. Property test for Property 21 (pad read-outs) and an example test of the layout. _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8, 6.10, 6.11_
   - [x] 10.4 `app.ts` and `main.ts`: the loop, input, events to sound, vibration and live region, pause on blur, resize and pixel ratio, records in storage. _Requirements: 4.2, 4.3, 4.4, 4.7, 4.8, 5.4, 5.5, 5.6, 5.7, 5.8, 6.6, 6.7, 7.1, 8.1, 8.3, 8.4, 9.1_
   - [x] 10.5 Ride again: the `restart` action in `screens.ts`, key R in `input.ts`, buttons in the race, on pause and on both end screens. Property 17 covers it. _Requirements: 4.9, 4.11_
+  - [x] 10.7 Polish round 1: the race layer now relights candles (its Req 15). The adapter passes the `candle` event on, the synth plays two soft rising notes for it, and the live region says "A candle relights." for one earned by clean driving. _Requirements: 7.1, 12.4_
   - [x] 10.6 Fit the real kit screen side (issue #4): skip key presses the ghost phone took, keep the pad on `closed`, `pad.recenter()` at go, ghost phone clear of the HUD, read-outs as "3rd of 8", "Lap 2 / 3", "142 km/h". _Requirements: 5.4, 5.9, 6.1, 6.5, 6.7, 6.12, 6.13_
 
 - [ ] 11. Wrap up

@@ -68,6 +68,12 @@ export interface BumpState {
   readonly pushTime: number; // seconds left of the push
 }
 
+/** Where the last hazards were kept, so the road never gets too crowded. */
+export interface FieldState {
+  readonly lastZ: number; // z of the last hazard kept
+  readonly laneZ: readonly [number, number, number]; // the same, per lane
+}
+
 /** What the race itself reports. The wrapped game's events travel beside these. */
 export type RaceOwnEvent =
   | { readonly type: 'countdown'; readonly count: number }
@@ -82,6 +88,7 @@ export type RaceOwnEvent =
   | { readonly type: 'overtaken'; readonly rival: number; readonly position: number }
   | { readonly type: 'lap'; readonly lap: number; readonly time: number }
   | { readonly type: 'finish'; readonly place: number; readonly time: number }
+  | { readonly type: 'candle'; readonly lives: number; readonly source: 'lap' | 'clean' } // one relit
   | { readonly type: 'dnf' };
 
 /** Everything that can appear in `RaceState.events`: 'hit', 'lantern', 'offroad' and 'gameover' come from the game. */
@@ -90,7 +97,9 @@ export type RaceEvent = RaceOwnEvent | GameEvent;
 export interface RaceState {
   readonly seed: number; // normalised uint32, same as game.seed
   readonly config: RaceConfig;
-  readonly game: GameState; // the wrapped game, untouched. Read `events` from the race, not from here
+  // The wrapped game. The race owns four of its fields: `lives` (the candles), `invulnerable`,
+  // `gameOver` and `obstacles` (thinned). Read `events` from the race, not from here.
+  readonly game: GameState;
   readonly phase: RacePhase;
   readonly countdown: number; // seconds until go; 0 once racing
   readonly count: number; // number to show: 3, 2, 1; 0 once racing
@@ -104,12 +113,14 @@ export interface RaceState {
   readonly raceDistance: number; // laps × lapLength
   readonly progress: number; // 0..1 of the race distance
   readonly finished: boolean;
-  readonly dnf: boolean; // did not finish: the wrapped game ended first
+  readonly dnf: boolean; // did not finish: the last candle went out first
   readonly finishTime: number | null;
   readonly finishPlace: number | null;
   readonly drift: DriftState;
   readonly boost: BoostState;
   readonly bump: BumpState;
+  readonly field: FieldState;
+  readonly clean: number; // metres driven since the last hit or relit candle
   readonly pace: number; // factor applied to dt in the last step (1 = normal)
   readonly displaySpeed: number; // game.speed × pace, m/s: the speed to show
   readonly events: readonly RaceEvent[]; // what happened in the last step only

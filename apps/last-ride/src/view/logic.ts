@@ -123,9 +123,11 @@ function eventOf(e: RaceEvent): RideEvent | null {
       return { type: 'lap', lap: e.lap };
     case 'finish':
       return { type: 'finish', place: e.place, time: e.time };
+    case 'candle':
+      return { type: 'candle', lives: e.lives, atLap: e.source === 'lap' };
     case 'drift-end':
     case 'boost-end':
-    case 'dnf': // the game's own 'gameover' already says so
+    case 'dnf': // 'gameover' already says so
       return null;
   }
 }

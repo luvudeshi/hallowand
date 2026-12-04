@@ -95,6 +95,7 @@ export type RideEvent =
   | { readonly type: 'bump' } // a rival's kart touched ours
   | { readonly type: 'boost'; readonly tier: number }
   | { readonly type: 'lap'; readonly lap: number }
+  | { readonly type: 'candle'; readonly lives: number; readonly atLap: boolean } // one candle relit
   | { readonly type: 'finish'; readonly place: number; readonly time: number };
 
 export interface RideInput {

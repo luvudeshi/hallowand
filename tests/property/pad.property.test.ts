@@ -65,6 +65,30 @@ const stagePoint = (stage: Size, u: number, v: number, snap: boolean) => {
 };
 
 describe('pad layout properties', () => {
+  // Property 15 (kit-pad 2.5): the notice row covers nothing.
+  it('Property 15: a notice row never overlaps the strip, a read-out panel or a zone, and zones still never overlap', () => {
+    fc.assert(
+      fc.property(layoutArb, sizeArb, insetsArb, sideArb, (layout, viewport, insets, side) => {
+        expect(planLayout(layout, viewport, insets, side).notice).toBeNull();
+        const plan = planLayout(layout, viewport, insets, side, true);
+        const notice = plan.notice;
+        if (notice === null) throw new Error('asked for a notice row and got none');
+        expect(notice.x).toBe(plan.safe.x);
+        expect(notice.w).toBe(plan.safe.w);
+        expect(notice.y).toBe(plan.strip.y + plan.strip.h);
+        expect(notice.h).toBeGreaterThanOrEqual(0);
+        expect(notice.y + notice.h).toBeLessThanOrEqual(plan.safe.y + plan.safe.h);
+        expect(overlap(notice, plan.strip)).toBe(false);
+        if (plan.panel !== null) expect(overlap(notice, plan.panel)).toBe(false);
+        plan.zones.forEach((zone, i) => {
+          expect(overlap(notice, zone.rect)).toBe(false);
+          for (const other of plan.zones.slice(i + 1)) expect(overlap(zone.rect, other.rect)).toBe(false);
+        });
+      }),
+      RUNS,
+    );
+  });
+
   // Property 1 (kit-pad 4.1, 4.5): at most one zone.
   it('Property 1: zones never overlap, stay on the stage, and a point hits at most one', () => {
     fc.assert(

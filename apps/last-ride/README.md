@@ -48,7 +48,7 @@ The keyboard keeps working while a phone is connected. The ghost phone takes a f
 
 ### Drift and the soul boost
 
-Hold the gas and a hard turn at speed and the kart drifts. Sparks fly from the rear wheels: bone, then ember, then spectral, one colour for each tier of the boost meter. Let go of the turn, press Space, or shake the phone, and the charge is spent as a burst of speed. A lantern adds a little charge. A hit empties it and snuffs one of your three candles.
+Hold the gas and a hard turn at speed and the kart drifts. Sparks fly from the rear wheels: bone, then ember, then spectral, one colour for each tier of the boost meter. Let go of the turn, press Space, or shake the phone, and the charge is spent as a burst of speed. Every race starts with one small boost ready, and each lantern charges another. A hit empties the charge and snuffs one of your three candles. For three seconds after a hit nothing can touch you. Drive a clean hundred metres, or cross a lap line, and a candle relights. The race ends early only if all three go out.
 
 ## The rivals
 
