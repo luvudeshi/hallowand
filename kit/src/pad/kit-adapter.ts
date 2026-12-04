@@ -2,6 +2,7 @@
 //   kit/src/transport/        (broadcastTransport, peerTransport, TransportError)
 //   kit/src/sensors/          (needsPermission, requestPermission, readMotion)
 //   kit/src/gestures/zones.ts (emptyZoneState, zoneStep)
+//   kit/src/gestures/         (tiltAngles, rightAxis, shakeStep: read by feel.ts)
 // Everything else in kit/src/pad/ imports these names from here, so a change in one of
 // those modules shows up in one file.
 // Spec: .kiro/specs/kit-pad/design.md → "kit-adapter.ts".
@@ -12,6 +13,7 @@ import { broadcastTransport, peerTransport, TransportError } from '../transport'
 
 export { loopbackPair } from '../transport';
 export { needsPermission, readMotion, requestPermission } from '../sensors';
+export { freshShakeState, rightAxis, shakeStep, tiltAngles, type ShakeState } from '../gestures';
 export type { ZoneTouch };
 
 // --- Zone helper (pure) ------------------------------------------------------

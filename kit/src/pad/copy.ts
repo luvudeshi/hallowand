@@ -17,6 +17,10 @@ export const COPY = {
   codeLabel: 'The five letters under the code',
   codeButton: 'Join the table',
   waiting: 'Finding your table.',
+  // The steps of the way in, one at a time under the title.
+  knock: 'Knocking.',
+  knockAgain: 'Knocking again.',
+  heard: 'The table hears you.',
   ended: 'The table has gone quiet. Scan again to sit back down.',
   retry: 'Call them again',
   table: 'Table',
