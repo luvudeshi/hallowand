@@ -308,6 +308,8 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
     card.setAttribute('role', which === 'wait' ? 'status' : 'alert');
     card.dataset.card = which;
     const altar = el('div', 'pad-card__altar');
+    // The words sit together, so on a phone held sideways they form one column beside the altar.
+    const words = el('div', 'pad-card__words');
     if (which === 'wait') {
       // The loader: the mark in a ring, and one line that follows the real steps of the way in.
       const loader = el('span', 'pad-loader');
@@ -323,17 +325,18 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
       const line = el('p', 'pad-card__step');
       waitParts = { loader, line };
       altar.append(loader, candle());
-      card.append(sky(), altar, el('h1', 'pad-card__title', COPY.waiting), line, tableLine(model.room));
+      words.append(el('h1', 'pad-card__title', COPY.waiting), line, tableLine(model.room));
     } else if (which === 'lost') {
       const retry = el('button', 'pad-button', COPY.retry);
       retry.type = 'button';
       retry.addEventListener('click', () => handlers.onRetry());
       altar.append(mark(), candle(true));
-      card.append(sky(), altar, el('p', 'pad-card__text', COPY.gaveUp), retry);
+      words.append(el('p', 'pad-card__text', COPY.gaveUp), retry);
     } else {
       altar.append(mark(), candle(true));
-      card.append(sky(), altar, el('p', 'pad-card__text', COPY.ended));
+      words.append(el('p', 'pad-card__text', COPY.ended));
     }
+    card.append(sky(), altar, words);
     host.replaceChildren(card);
   }
 

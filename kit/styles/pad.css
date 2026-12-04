@@ -123,6 +123,14 @@ body {
   gap: 18px;
 }
 
+.pad-card__words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+}
+
 .pad-card__title {
   margin: 0;
   font-family: var(--font-display);
@@ -388,6 +396,10 @@ body {
 
   .pad-card[data-card='code'] > .pad-mark {
     align-self: center;
+  }
+
+  .pad-card__words {
+    flex: 0 1 26em;
   }
 
   .pad-card[data-card='code'] > .pad-card__title {
@@ -1451,7 +1463,7 @@ body {
 }
 
 .pad-card__step {
-  margin: -6px 0 0;
+  margin: -8px 0 0;
   font-size: 20px;
   line-height: 1.3;
   color: var(--bone-dim);
