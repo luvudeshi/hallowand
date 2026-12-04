@@ -29,24 +29,24 @@ Work in order. Tick a task when its code and tests are in and `npm run typecheck
   - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 3.1, 3.2, 3.4, 5.1, 5.2, 5.4, 7.1, 7.2, 7.3, 7.5, 7.7, 8.1, 9.1, 10.1, 10.2_
   - [x] 6.1 Unit tests `tests/unit/last-ride-game.test.ts`: initial state, steering rate, curve push direction, one lantern, one hit, invulnerability, offroad event once, game over after three hits, frozen state after game over, event order.
 - [ ] 7. Property tests for the game, in `tests/property/last-ride-game.property.test.ts`
-  - [ ] 7.1 Property 1: determinism. _Requirements: 1.4_
-  - [ ] 7.2 Property 2: purity. _Requirements: 1.3_
-  - [ ] 7.3 Property 3: hostile inputs. _Requirements: 1.5_
-  - [ ] 7.4 Property 4: road bounds. _Requirements: 3.3_
-  - [ ] 7.5 Property 5: straight road keeps the lane. _Requirements: 3.4_
-  - [ ] 7.6 Property 6: steering direction. _Requirements: 3.1_
-  - [ ] 7.7 Property 7: speed range. _Requirements: 4.4, 4.5_
-  - [ ] 7.8 Property 8: braking never speeds up. _Requirements: 4.3_
-  - [ ] 7.9 Property 9: distance. _Requirements: 4.6_
-  - [ ] 7.10 Property 10: lives. _Requirements: 7.6, 7.7_
-  - [ ] 7.11 Property 11: score. _Requirements: 8.1, 8.2_
-  - [ ] 7.12 Property 12: game over is final. _Requirements: 9.1_
-  - [ ] 7.13 Property 13: invulnerability. _Requirements: 7.1, 7.2_
-  - [ ] 7.14 Property 14: event bookkeeping. _Requirements: 5.2, 10.1, 10.2, 10.3_
-  - [ ] 7.15 Property 15: off-road ceiling. _Requirements: 5.3, 5.4_
+  - [x] 7.1 Property 1: determinism. _Requirements: 1.4_
+  - [x] 7.2 Property 2: purity. _Requirements: 1.3_
+  - [x] 7.3 Property 3: hostile inputs. _Requirements: 1.5_
+  - [x] 7.4 Property 4: road bounds. _Requirements: 3.3_
+  - [x] 7.5 Property 5: straight road keeps the lane. _Requirements: 3.4_
+  - [x] 7.6 Property 6: steering direction. _Requirements: 3.1_
+  - [x] 7.7 Property 7: speed range. _Requirements: 4.4, 4.5_
+  - [x] 7.8 Property 8: braking never speeds up. _Requirements: 4.3_
+  - [x] 7.9 Property 9: distance. _Requirements: 4.6_
+  - [x] 7.10 Property 10: lives. _Requirements: 7.6, 7.7_
+  - [x] 7.11 Property 11: score. _Requirements: 8.1, 8.2_
+  - [x] 7.12 Property 12: game over is final. _Requirements: 9.1_
+  - [x] 7.13 Property 13: invulnerability. _Requirements: 7.1, 7.2_
+  - [x] 7.14 Property 14: event bookkeeping. _Requirements: 5.2, 10.1, 10.2, 10.3_
+  - [x] 7.15 Property 15: off-road ceiling. _Requirements: 5.3, 5.4_
   - [ ] 7.16 Property 17: the world depends only on the seed, in `last-ride-world.property.test.ts`. _Requirements: 6.3_
   - [ ] 7.17 Property 19: obstacle list shape, in `last-ride-world.property.test.ts`. _Requirements: 6.1, 6.5, 6.6_
-  - [ ] 7.18 Property 21: no skipped obstacles. _Requirements: 7.1, 7.3, 7.4_
+  - [x] 7.18 Property 21: no skipped obstacles. _Requirements: 7.1, 7.3, 7.4_
 - [ ] 8. Public API and README
   - `index.ts` re-exports `createGame`, `step`, `scoreOf`, the constants and the types the view needs. Add a short `README.md` in `logic/`.
   - _Requirements: 11.2, 11.3_

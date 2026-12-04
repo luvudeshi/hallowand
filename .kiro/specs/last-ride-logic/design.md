@@ -162,6 +162,8 @@ export function laneIndexOf(x: number): 0 | 1 | 2;
 
 export function maxSpeedAt(distance: number): number;                      // speed.ts
 export function spacingAt(z: number): number;                              // spawn.ts
+export function emptyWorld(seed: number): World;                           // spawn.ts
+export function extendWorld(world: World, horizon: number): World;
 export function scoreOf(distance: number, lanterns: number): number;       // game.ts
 ```
 
@@ -183,13 +185,13 @@ Each property is a fast-check test with `numRuns: 200` or more. Generators produ
 - **Property 10: Lives.** `lives` never rises, never falls below 0, falls by at most 1 per step, and `gameOver` is true if and only if `lives = 0`. *Validates 7.6, 7.7.*
 - **Property 11: Score.** `score` never decreases and always equals `scoreOf(distance, lanterns)`. *Validates 8.1, 8.2.*
 - **Property 12: Game over is final.** After `gameOver`, any further step returns a state equal to the previous one apart from empty `events`. *Validates 9.1.*
-- **Property 13: Invulnerability.** A step that loses a life starts with `invulnerable = 0` and ends with `invulnerable = INVULN_SECONDS`. *Validates 7.1, 7.2.*
+- **Property 13: Invulnerability.** A step that loses a life starts with `invulnerable ≤ dt` (the timer drops by `dt` before collisions are checked) and ends with `invulnerable = INVULN_SECONDS`. A step that starts with `invulnerable > dt` loses no life, cuts no speed and emits no `hit`. *Validates 7.1, 7.2.*
 - **Property 14: Event bookkeeping.** In every step, `hit` events equal lives lost, `lantern` events equal lanterns gained, an `offroad` event appears iff `offroad` went from false to true, a `gameover` event appears iff `gameOver` went from false to true, and events appear in the order `offroad`, `hit`/`lantern`, `gameover`. *Validates 5.2, 10.1, 10.2, 10.3.*
 - **Property 15: Off-road ceiling.** When the step ends off the road, `speed ≤ max(OFFROAD_MAX_SPEED, speed before)`. *Validates 5.3, 5.4.*
 - **Property 16: Road shape.** `curvatureAt` is deterministic, within ±`CURVE_MAX`, 0 at distance 0, 0 everywhere when `curveScale = 0`, and changes by at most `CURVE_MAX_SLOPE × |Δd|` between any two distances. *Validates 2.2, 2.3, 2.4, 2.5.*
-- **Property 17: The world depends only on the seed.** Run twice with different inputs, the `(id, kind, z)` of obstacles with the same id are equal in both runs, and a longer run's list extends a shorter run's. *Validates 6.3.*
+- **Property 17: The world depends only on the seed.** For any run, every obstacle that ever appears has the same id, kind and `z` as the obstacle with that id in a world generated from the seed alone, and non-ghost obstacles have the same `x` too. *Validates 6.3.*
 - **Property 18: Spacing.** `spacingAt` never grows with `z` and never falls below `MIN_SPACING`. Consecutive obstacle gaps lie within `spacingAt(z) × (1 ± SPACING_JITTER)`. *Validates 6.4.*
-- **Property 19: Obstacle list shape.** After every step, obstacles are sorted by `z` with unique ids, none is more than `CULL_BEHIND` metres behind the hearse, the farthest is at least `SPAWN_AHEAD` metres ahead of the hearse (up to one gap short), and every ghost has `|x| ≤ GHOST_LIMIT`. *Validates 6.1, 6.5, 6.6.*
+- **Property 19: Obstacle list shape.** After every step, obstacles are sorted by strictly increasing `z` with unique ids, none is more than `CULL_BEHIND` metres behind the hearse, `nextSpawnZ` is beyond `distance + SPAWN_AHEAD`, and every ghost has `|x| ≤ GHOST_LIMIT`. *Validates 6.1, 6.5, 6.6.*
 - **Property 20: Seeds.** `normaliseSeed` returns an integer in 0..2³²−1 for any number, and `hash01` and `nextRandom` return values in [0, 1). `createGame` never throws. *Validates 1.2.*
 - **Property 21: No skipped obstacles.** On a straight road with `steer = 0`, a lantern placed in the hearse's lane at any `z` between the hearse's start and end position of one step (any `dt` up to `MAX_DT`, any speed) is collected in that step, and a hazard placed there costs one life unless the hearse is invulnerable. *Validates 7.1, 7.3, 7.4.*
 
