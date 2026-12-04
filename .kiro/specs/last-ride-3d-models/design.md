@@ -13,24 +13,26 @@ Nothing here needs a canvas or WebGL. Building is plain maths on typed arrays, s
 
 ```
 apps/last-ride/src/view3d/models/
-  index.ts        the contract: types and the five build functions (the only file the world imports)
+  index.ts        the contract: the five build functions (the only file the world imports)
+  types.ts        the contract's types
   palette.ts      colour numbers, mirrored once from kit/styles/tokens.css
-  kit.ts          building blocks: Sculpt (collect, colour, transform, merge), rounded box, lathe, tube, materials
+  kit.ts          building blocks: Sculpt (collect, colour, transform, merge), rounded box, lathe, tube,
+                  prism, shared materials, a seeded random
   karts/
     rig.ts        the shared kart rig: groups, wheels, flames, brake glow, and the one `tick`
-    parts.ts      parts many karts share: wheel, lantern, face helpers
+    parts.ts      parts many karts share: wheels, lantern, axles, tail lights, arms
     ghost.ts witch.ts skeleton.ts pumpkin.ts vampire.ts mummy.ts scarecrow.ts reaper.ts plain.ts
     index.ts      id lookup and `buildKart`
   scenery/
-    stones.ts trees.ts lights.ts ironwork.ts buildings.ts figures.ts
-    index.ts      `buildScenery`, `SCENERY_KINDS`
+    shared.ts stones.ts trees.ts pumpkins.ts ironwork.ts buildings.ts figures.ts candles.ts coffins.ts
+    index.ts      `buildScenery`, `SCENERY_KINDS`; measures `radius` and `height` from the built geometry
   arch.ts         `buildArch`
   mansion.ts      `buildMansion`
   obstacles.ts    `buildObstacle`
   gallery.html, gallery.ts   the dev-only viewing page
 ```
 
-Imports go one way: `index.ts` → the builders → `kit.ts`, `palette.ts` → `three`. The only imports from
+Imports go one way: `index.ts` → the builders → `kit.ts`, `palette.ts`, `types.ts` → `three`. The only imports from
 outside the folder are `ROSTER` (`../../race`) and `OBSTACLE_SPECS` (`../../logic`).
 
 ## Components and interfaces
@@ -131,6 +133,12 @@ Wheels stay on the ground and do not lean. `tick` writes only numbers into exist
   mesh where the contract says it glows; no lights inside; variants differ from each other; fallbacks.
 - Property tests (`tests/property/last-ride-3d-models.property.test.ts`), 200 or more runs each, for Properties 1 to 8.
 - Looks are checked by eye on the gallery page at 1280 by 720: each kart from behind and from the front quarter.
+
+## Which way things face
+
+- Karts drive towards +Z. A rival is seen from its -Z side, so each kart's own colour and outline are strongest there.
+- Scenery, the arch and the mansion show their front to +Z. A fence runs along X. The world turns them to face the road.
+- Obstacles show their face to -Z, towards the kart that is driving at them.
 
 ## Assumptions about the world (#41)
 
