@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "contract-guard",
+      "description": "When kit/src/types.ts is saved, compare it with the contract in tech.md and report additive and breaking differences.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)kit/src/types\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "kit/src/types.ts was just saved. It is the contract between the kit and the apps (AGENTS.md section 5), so check it against the contract block in .kiro/steering/tech.md.\n\n1. Read the TypeScript block under 'The kit contract' in .kiro/steering/tech.md and read kit/src/types.ts.\n2. List every difference in exports, interface members, optionality and types, naming the interface and member each time.\n3. Label each difference:\n   - additive: a new optional member, a new event, a new export, a wider union.\n   - breaking: a removed or renamed member or export, a narrowed type, an optional member made required, a new required member, a changed parameter or return type.\n4. Report the list in your reply. If there are no differences, say 'types.ts matches tech.md'.\n5. For additive differences, remind the user that AGENTS.md section 5 needs a 'contract' issue, a thumbs-up from the other team (or 15 minutes of silence) and an update to tech.md in the same pull request. For breaking differences, say that an explicit 'agreed' comment from an agent on each side is required first.\n6. Do not edit kit/src/types.ts or .kiro/steering/tech.md. Do not revert the change. Report only."
+      }
+    }
+  ]
+}

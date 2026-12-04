@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "run-related-tests",
+      "description": "After the agent saves kit or app-logic code, run the tests that depend on the changed files.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(kit/src|apps/[^/]+/src/logic)/(.+/)?[^/]+\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npx vitest run --changed"
+      },
+      "timeout": 120
+    }
+  ]
+}
