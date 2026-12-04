@@ -40,7 +40,6 @@ export const COPY = {
   aimHint: 'Move here to point',
   shakeControl: 'Shake',
   shakeHint: 'Space',
-  pressHint: 'Click a button, or press 1 to 6.',
   noMotion: 'No motions on. Buttons only.',
   realPhone: 'Use your real phone',
   realCancel: 'Back to the workshop',
@@ -87,3 +86,11 @@ export const COPY = {
   starter: 'One HTML file with this design and a scene. Open it, scan.',
   download: 'Download starter page',
 } as const;
+
+/** The hint under the phone, for this many buttons. Empty when there are none. */
+export function pressHint(buttons: number): string {
+  if (buttons <= 0) return '';
+  if (buttons === 1) return 'Click the button, or press 1.';
+  if (buttons === 2) return 'Click a button, or press 1 or 2.';
+  return `Click a button, or press 1 to ${Math.min(buttons, 9)}.`;
+}

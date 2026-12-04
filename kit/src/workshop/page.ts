@@ -14,13 +14,14 @@ import '../../styles/workshop.css';
 import { connect, type DisplayPatch, type Pad, type PadLayout, type PadStatus, type Transport } from '../index';
 import { loopbackPair } from '../transport/loopback';
 import { offerPageApi, type FrameApi } from './bridge';
-import { codeForm, sampleDisplay, type CodeForm } from './codegen';
-import { COPY } from './copy';
+import { codeForm, previewDisplay, type CodeForm } from './codegen';
+import { COPY, pressHint } from './copy';
 import { kitModuleUrl, starterName, writeStarter } from './starter';
 import { createDesignForm, segmented } from './form';
 import { createHand } from './hand';
 import { createMeters } from './meters';
 import { presetDesign, reduceDesign, startPreset, toLayout, type Design, type DesignAction } from './model';
+import { stageFit } from './stage';
 
 /** The phone's screen in CSS px, before it is scaled to fit its column. */
 const SCREEN = { portrait: { w: 360, h: 720 }, landscape: { w: 720, h: 340 } } as const;
@@ -32,6 +33,8 @@ const TURN_DEG = 14;
 const RENAME_MS = 700;
 /** "It moves." shows for 900 ms and the overlay lifts in 400 ms: then the box can go. */
 const REAL_LIFT_MS = 1400;
+/** The one-column layout. Must match the media query in workshop.css. */
+const NARROW = '(max-width: 1080px), (max-height: 600px)';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -82,6 +85,18 @@ function paint(code: string, into: HTMLElement): void {
     else out.push(document.createTextNode(text));
   }
   into.replaceChildren(...out);
+}
+
+/** A small slide picture in the page's colours, for picture read-outs on the preview phone. */
+function samplePicture(): string {
+  const css = getComputedStyle(document.documentElement);
+  const token = (name: string): string => css.getPropertyValue(name).trim();
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="${token('--ink-3')}"/>` +
+    `<rect x="14" y="16" width="70" height="8" rx="4" fill="${token('--bone')}"/>` +
+    `<rect x="14" y="34" width="110" height="5" rx="2.5" fill="${token('--bone-dim')}"/>` +
+    `<rect x="14" y="46" width="92" height="5" rx="2.5" fill="${token('--bone-dim')}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
 const typing = (target: EventTarget | null): boolean =>
@@ -150,7 +165,7 @@ export function startPage(root: HTMLElement): void {
   phone.append(body);
   stage.append(phone);
 
-  const press = el('p', 'ws-hint', COPY.pressHint);
+  const press = el('p', 'ws-hint');
   const realLine = el('p', 'ws-real-line');
   realLine.setAttribute('role', 'status');
   realLine.hidden = true;
@@ -202,9 +217,10 @@ export function startPage(root: HTMLElement): void {
 
   /** Read-out values sent with "Talk back". They win over the examples from the code. */
   let told: DisplayPatch = {};
+  let picture = '';
   /** What each read-out shows: the example from the code, or what was sent by hand. */
   const shownValues = (): DisplayPatch => {
-    const out: DisplayPatch = sampleDisplay(design);
+    const out: DisplayPatch = previewDisplay(design, (picture ||= samplePicture()));
     for (const id of Object.keys(out)) {
       const mine = told[id];
       if (mine !== undefined) out[id] = mine;
@@ -290,9 +306,9 @@ export function startPage(root: HTMLElement): void {
     frame.style.height = `${screen.h}px`;
     phone.dataset.orientation = layout.orientation;
     const box = stage.getBoundingClientRect();
-    // Leave room for the turn: a turned phone reaches further than a straight one.
-    const room = layout.gestures.includes('tilt') ? 0.92 : 0.98;
-    fit = Math.max(0.2, Math.min(1.2, (box.width * room) / w, (box.height * room) / h));
+    const sized = stageFit(box, w, h, layout.gestures.includes('tilt') ? TURN_DEG : 0, window.matchMedia(NARROW).matches);
+    fit = sized.fit;
+    stage.style.height = sized.height === null ? '' : `${sized.height}px`;
     placePhone();
   }
   new ResizeObserver(sizePhone).observe(stage);
@@ -337,10 +353,12 @@ export function startPage(root: HTMLElement): void {
         // The design may have moved on while the phone woke.
         pad.layout(layout);
         pad.display(shownValues());
-        press.textContent = COPY.pressHint;
+        showHint();
       },
       () => {
-        if (run === previewRun) press.textContent = COPY.wakeFailed;
+        if (run !== previewRun) return;
+        press.textContent = COPY.wakeFailed;
+        press.hidden = false;
       },
     );
   }
@@ -427,6 +445,13 @@ export function startPage(root: HTMLElement): void {
     page.dataset.theme = design.theme;
     sizePhone();
     showCode();
+    showHint();
+  }
+
+  /** The key hint follows the number of buttons. None: no hint. */
+  function showHint(): void {
+    press.textContent = pressHint(layout.zones.length);
+    press.hidden = press.textContent === '';
   }
 
   /** Paint the code, label and steps for the chosen form. Copy copies `code`. */

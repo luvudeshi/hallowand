@@ -57,8 +57,9 @@ body::before {
 
 .ws {
   --ws-gap: 14px;
-  --ws-design-w: 336px;
-  --ws-gets-w: 436px;
+  /* The same on both tabs, so the phone column never moves when the tab changes. */
+  --ws-design-w: 320px;
+  --ws-gets-w: 520px;
   --ws-bezel: 12px;
   --ws-glow: var(--ember);
   position: relative;
@@ -73,11 +74,6 @@ body::before {
 
 .ws[data-theme='spectral'] {
   --ws-glow: var(--spectral);
-}
-
-.ws[data-tab='code'] {
-  --ws-design-w: 320px;
-  --ws-gets-w: 580px;
 }
 
 .ws-top {

@@ -72,3 +72,8 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 - [x] 27. `kit.css`: keep the pairing address on one line. _Requirements: 12.6_
 - [x] 28. Update `tests/unit/screen-css.test.ts` to pin the new floors, the hidden strip and the one-line address. _Requirements: 12.2, 12.3, 12.5, 12.6_
 - [x] 29. Pictures at 1280x720: Last Ride title and race with the ghost phone, the pairing address, Clicker with the ghost phone. _Requirements: 12.1, 12.5_
+
+## Issue #95: name the real motion
+
+- [x] 30. A pure `motionStep(gestures)` in `steps.ts` with its words in `copy.ts`; the pairing view carries the layout's motions; the overlay writes step 2 from it. Tests in `screen-steps.test.ts` and `screen-connect.test.ts`. _Requirements: 13.1, 13.2_
+- [x] 31. Pictures of the pairing card for wheel, remote and Blank in the Workshop, and for Last Ride and Clicker. _Requirements: 13.1_

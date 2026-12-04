@@ -304,8 +304,9 @@ describe('site: the page itself', () => {
     expect(hrefs).toContain('https://github.com/luvudeshi/hallowand/blob/main/LICENSE');
     expect(hrefs).toContain('/kit/pad/');
     expect(visible).toMatch(/MIT licence/);
-    // The Workshop five times: the top bar, the hero button, its picture, its own link and the code section (14.1 to 14.6).
-    expect(hrefs.filter((h) => h === '/kit/workshop/')).toHaveLength(5);
+    // The Workshop six times: the top bar, the hero button, its picture, its own link, the code section
+    // (14.1 to 14.6) and the ghost phone line in the hero (15.1).
+    expect(hrefs.filter((h) => h === '/kit/workshop/')).toHaveLength(6);
   });
 
   it('has exactly one ember call to action, and it opens the Workshop (14.1, replaces 1.4)', () => {
@@ -336,7 +337,7 @@ describe('site: the page itself', () => {
   it('explains the Skeleton Crew idea and the ghost phone (3.1, 3.7)', () => {
     expect(visible).toMatch(/One skeleton, two apps\./);
     expect(visible).toMatch(/each in its own folder/);
-    expect(visible).toMatch(/No phone\? Borrow a ghost one\./);
+    expect(visible).toMatch(/No phone\?\s+Borrow a ghost one\s*\./);
     expect(visible).toMatch(/apps\/last-ride/);
     expect(visible).toMatch(/apps\/clicker/);
   });
@@ -575,7 +576,9 @@ describe('site: kit first (requirement 14)', () => {
     const hero = body.slice(body.indexOf('<section class="hero'), body.indexOf('<section class="section'));
     expect(hero).not.toContain('href="#try"');
     expect(text(hero)).not.toContain('How to try it');
-    expect(text(hero)).toContain('No phone? Borrow a ghost one.');
+    expect(text(hero)).toContain('No phone? Borrow a ghost one .');
+    // The ghost phone is one click away (15.1).
+    expect(hero).toContain('<p class="note">No phone? <a href="/kit/workshop/">Borrow a ghost one</a>.');
     expect(hero).toContain('id="seance-stage"');
   });
 

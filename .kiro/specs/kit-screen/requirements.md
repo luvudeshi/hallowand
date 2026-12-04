@@ -173,3 +173,10 @@ The owner asked on 4 December for a much stronger look on every screen. The tone
 12.4 IF the words no longer fit the screen THEN THE ghost phone SHALL drop a row (the app name in landscape) rather than shrink the text.
 12.5 THE ghost phone SHALL keep its size of 208 by 368 px (368 by 208 px in landscape), so Clicker's layout around it does not move.
 12.6 THE pairing address SHALL stay on one line and never break inside a word.
+
+## Requirement 13: Name the real motion (issue #95)
+
+**User story:** As a player, I want the pairing card to tell me the motion this app uses, so that I do not tilt a phone the app never reads.
+
+13.1 THE second step on the pairing card SHALL name the motion the layout uses: "Tilt" if it has tilt, else "Point" if it has point, else "Shake" if it has shake. WITH no motion it SHALL say "Move the phone".
+13.2 THE public API and `kit/src/types.ts` SHALL NOT change. The overlay SHALL learn the motions from the layout the kit already holds.

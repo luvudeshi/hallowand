@@ -53,3 +53,8 @@ Kit first (issue #79):
 - [x] 36. Look at the running page at 1280 x 720, 1440 x 900 and 390 x 844; fix what is seen; save pictures. _Requirements: 14.11_
 - [x] 37. `section#kiro`: heading, the line, three tiles with counts, the "How Kiro was used" link; a test that counts the files in `.kiro` and fails when the page differs. _Requirements: 14.13, 14.14_
 - [x] 38. Shoot `site/shots/workshop.png` again after the Workshop fixes in #87 (no cut read-out, no empty editor box), still 1280 x 720. _Requirements: 14.4_
+
+Ghost phone link (issue #95):
+
+- [x] 39. Link "Borrow a ghost one" to `/kit/workshop/` in `index.html`, its style in `site/site.css`, and the test in `tests/unit/site-style.test.ts`. _Requirements: 15.1_
+- [x] 40. Picture of the hero with the link focused at 1280 x 720 and 390 x 844. _Requirements: 15.1_

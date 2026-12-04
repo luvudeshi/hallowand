@@ -4,7 +4,7 @@
 
 import type { DisplayPatch, Pad, PadEvents, PadLayout } from '../types';
 import { COPY } from './copy';
-import { EMPTY_LOG, logEvent, num, type EventLog, type LoggedEvent } from './log';
+import { EMPTY_LOG, logEvent, logForLayout, num, type EventLog, type LoggedEvent } from './log';
 
 export interface Meters {
   readonly element: HTMLElement;
@@ -187,6 +187,9 @@ export function createMeters(send: Senders): Meters {
     element,
     setLayout(next) {
       layout = next;
+      const before = log;
+      log = logForLayout(log, next);
+      if (log !== before) drawLog();
       tiltBox.hidden = !next.gestures.includes('tilt');
       pointBox.hidden = !next.gestures.includes('point');
       shakeBox.hidden = !next.gestures.includes('shake');

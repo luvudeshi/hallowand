@@ -82,8 +82,21 @@ export function readLayoutLiteral(code: string): string | null {
   return null;
 }
 
-/** A value a read-out of this kind can show. The preview phone shows these too. */
-export function sampleValue(kind: DisplaySpec['kind']): string | number {
+/**
+ * Samples for the presets' text read-outs, by id, so each box shows something of its own.
+ * Short, so they fit the boxes of the preview phone. Any other text read-out gets "Go".
+ */
+export const TEXT_SAMPLES: ReadonlyMap<string, string> = new Map([
+  ['place', '1st'],
+  ['lap', '1/3'],
+  ['speed', '88 km/h'],
+  ['status', 'Tilt to steer.'],
+  ['slide', '2'], // the remote's big box fits two digits at most
+  ['timer', '4:20'],
+]);
+
+/** A value a read-out of this kind can show. The preview phone, the code and the starter all use it. */
+export function sampleValue(kind: DisplaySpec['kind'], id = ''): string | number {
   switch (kind) {
     case 'number':
       return 42;
@@ -95,13 +108,23 @@ export function sampleValue(kind: DisplaySpec['kind']): string | number {
       return 'Notes for this moment.';
     case 'text':
     default:
-      return 'Go'; // short, so the big top read-out on a phone shows it whole
+      return TEXT_SAMPLES.get(id) ?? 'Go'; // short, so the big top read-out on a phone shows it whole
   }
 }
 
 /** The example display() values for a design, one per read-out. */
 export function sampleDisplay(design: Design): DisplayPatch {
-  return Object.fromEntries(design.display.map((spec) => [spec.id, sampleValue(spec.kind)]));
+  return Object.fromEntries(design.display.map((spec) => [spec.id, sampleValue(spec.kind, spec.id)]));
+}
+
+/**
+ * What the preview phone shows: the samples, with `picture` (a data URL) in each picture
+ * read-out, so none shows a label with no value. The code keeps '' there, with a note.
+ */
+export function previewDisplay(design: Design, picture: string): DisplayPatch {
+  const out = sampleDisplay(design);
+  for (const spec of design.display) if (spec.kind === 'image') out[spec.id] = picture;
+  return out;
 }
 
 /** A key that needs no quotes stays bare. */
@@ -155,7 +178,7 @@ export function writeCode(design: Design, options: CodeOptions = {}): string {
   if (layout.display !== undefined && layout.display.length > 0) {
     out.push('', '// Update what the phone shows. Send only what changed.', 'pad.display({');
     for (const spec of layout.display) {
-      const value = sampleValue(spec.kind);
+      const value = sampleValue(spec.kind, spec.id);
       const note = spec.kind === 'image' ? ' // a picture, as a data URL' : '';
       out.push(`  ${key(spec.id)}: ${typeof value === 'number' ? String(value) : quote(value)},${note}`);
     }

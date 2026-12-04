@@ -1,8 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { COPY } from '../../kit/src/screen/copy';
-import { stepMark, stepStates } from '../../kit/src/screen/steps';
+import { motionStep, stepMark, stepStates } from '../../kit/src/screen/steps';
 
-// Spec: .kiro/specs/kit-screen/ (requirements 11.1, 11.4).
+// Spec: .kiro/specs/kit-screen/ (requirements 11.1, 11.4, 13.1).
+
+describe('step 2 names the real motion (13.1)', () => {
+  const line = (gestures: Parameters<typeof motionStep>[0]): string => {
+    const step = motionStep(gestures);
+    return `${step.name} ${step.does}`;
+  };
+
+  it('says tilt for a layout with tilt, first of all', () => {
+    expect(line(['tilt', 'shake'])).toBe('Tilt the phone in your hand.');
+    expect(line(['shake', 'point', 'tilt'])).toBe('Tilt the phone in your hand.');
+  });
+
+  it('says point when there is no tilt, then shake', () => {
+    expect(line(['point'])).toBe('Point the phone at the screen.');
+    expect(line(['shake', 'point'])).toBe('Point the phone at the screen.');
+    expect(line(['shake'])).toBe('Shake the phone in your hand.');
+  });
+
+  it('says "Move the phone." with no motion', () => {
+    expect(line([])).toBe('Move the phone.');
+  });
+});
 
 describe('scan, tilt, done', () => {
   it('has the person on "scan" while the code is up, and after a give-up', () => {

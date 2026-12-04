@@ -8,7 +8,7 @@ import type { Pad } from '../types';
 import { COPY, typedAddress } from './copy';
 import type { PairingView, ScreenActions, ScreenUi } from './connect';
 import { QR_QUIET, matrixFromBytes, qrPath, qrSpan, squareInCircle } from './qr';
-import { stepMark, stepStates, type OverlayState } from './steps';
+import { motionStep, stepMark, stepStates, type OverlayState } from './steps';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -207,7 +207,7 @@ export function createOverlay(mount: HTMLElement): ScreenUi {
     mark.setAttribute('aria-hidden', 'true');
     item.append(mark, el('span', 'pl-step__name', step.name), el('span', 'pl-step__does', step.does));
     steps.append(item);
-    return { item, mark };
+    return { item, mark, name: item.children[1], does: item.children[2] };
   });
 
   const code = el('p', 'pl-pair__code');
@@ -293,6 +293,12 @@ export function createOverlay(mount: HTMLElement): ScreenUi {
       toast.hidden = true;
       say.textContent = COPY.scan;
       borrow.hidden = !view.virtual;
+      const motion = motionStep(view.motions);
+      const second = stepNodes[1];
+      if (second?.name && second.does) {
+        second.name.textContent = motion.name;
+        second.does.textContent = motion.does;
+      }
       setRoom(view);
       qrDark.setAttribute('d', '');
       root.dataset.plQr = 'loading';

@@ -1,7 +1,7 @@
 // The last few events, as short mono lines. Pure: no DOM.
 // Spec: .kiro/specs/kit-workshop/ (requirement 5.3; property 5).
 
-import type { PadEvents, PadStatus } from '../types';
+import type { PadEvents, PadLayout, PadStatus } from '../types';
 
 export type LoggedEvent =
   | { event: 'tilt'; payload: PadEvents['tilt'] }
@@ -13,6 +13,9 @@ export type LoggedEvent =
 export interface LogLine {
   readonly id: number;
   readonly text: string;
+  readonly event: LoggedEvent['event'];
+  /** For a zone line: the button it came from. */
+  readonly zone?: string;
 }
 
 export interface EventLog {
@@ -66,11 +69,29 @@ export function logEvent(log: EventLog, e: LoggedEvent, now: number): EventLog {
     if (last !== undefined && t - last < STREAM_GAP_MS && t >= last) return log;
     if (log.lastText[e.event] === text) return log;
   }
-  const line: LogLine = { id: log.next, text };
+  const line: LogLine = e.event === 'zone' ? { id: log.next, text, event: e.event, zone: e.payload.id } : { id: log.next, text, event: e.event };
   return {
     lines: [line, ...log.lines].slice(0, LOG_SIZE),
     lastAt: streaming ? { ...log.lastAt, [e.event]: t } : log.lastAt,
     lastText: streaming ? { ...log.lastText, [e.event]: text } : log.lastText,
     next: log.next + 1,
   };
+}
+
+/**
+ * The log for a new layout: lines the layout can no longer send are dropped (a motion that
+ * is off, a button that is gone), so the list never shows an event the design cannot make.
+ */
+export function logForLayout(log: EventLog, layout: Pick<PadLayout, 'gestures' | 'zones'>): EventLog {
+  const zones = new Set(layout.zones.map((z) => z.id));
+  const keep = (line: LogLine): boolean =>
+    line.event === 'status' ||
+    (line.event === 'zone' ? zones.has(line.zone ?? '') : layout.gestures.includes(line.event));
+  const lines = log.lines.filter(keep);
+  if (lines.length === log.lines.length) return log;
+  // Forget a motion that is off, so its first line after it comes back is not held back.
+  const on = ([kind]: [string, unknown]): boolean => layout.gestures.some((g) => g === kind);
+  const lastAt = Object.fromEntries(Object.entries(log.lastAt).filter(on));
+  const lastText = Object.fromEntries(Object.entries(log.lastText).filter(on));
+  return { ...log, lines, lastAt, lastText };
 }

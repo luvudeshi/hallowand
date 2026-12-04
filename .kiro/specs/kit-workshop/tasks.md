@@ -41,3 +41,12 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 18. Add `codeForm` and the "Any page" and "This repo" copy, with unit tests for both forms and property 7. _Requirements: 11.2 to 11.4_
 - [x] 19. Add the choice to the code bar in `page.ts`, with Copy copying the shown code, and its styles in `workshop.css`. _Requirements: 11.1, 11.5, 11.6_
 - [x] 20. Paste the "Any page" code from the running Workshop into an empty HTML file, open it from disk, and check pairing and the ghost phone. Pictures at 1280 x 720 and 390 x 844 of both choices. _Requirements: 11_
+
+## Issue #95: first-look fixes
+
+- [x] 21. Sample values per read-out id in `codegen.ts`, used by the code, the starter and the preview; a sample picture for picture read-outs on the preview. _Requirements: 12.1, 12.2_
+- [x] 22. Drop stale lines from "Last events" when the layout changes (`log.ts`, `meters.ts`). _Requirements: 12.3_
+- [x] 23. Build the key hint from the button count (`copy.ts`, `page.ts`). _Requirements: 12.4_
+- [x] 24. One set of column widths for both tabs in `workshop.css`. _Requirements: 12.5_
+- [x] 25. Stage height from the phone on narrow screens (`stage.ts`, `page.ts`). _Requirements: 12.6_
+- [x] 26. Pictures at 1280 x 720 and 390 x 844 of wheel, remote and Blank; measure cut read-outs, the Phone heading on both tabs and the hint. _Requirements: 12_

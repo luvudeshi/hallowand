@@ -41,6 +41,8 @@ export interface PairingView {
   tabsUrl: string | null;
   /** Offer the ghost phone. */
   virtual: boolean;
+  /** The layout's motions, so step 2 can name the one it uses. */
+  motions: PadLayout['gestures'];
 }
 
 export interface ScreenActions {
@@ -328,7 +330,7 @@ export function openPad(options: ConnectOptions, env: ScreenEnv): Promise<Pad> {
 
   function pairingView(): PairingView {
     const url = pairUrl(env.origin, room);
-    return { room, url, tabsUrl: env.devTabs ? `${url}&dev=tabs` : null, virtual: offerGhost };
+    return { room, url, tabsUrl: env.devTabs ? `${url}&dev=tabs` : null, virtual: offerGhost, motions: session.layout.gestures };
   }
 
   function startPairing(): void {
