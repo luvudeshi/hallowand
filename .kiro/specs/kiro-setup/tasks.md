@@ -11,7 +11,7 @@ Order matters: the scanner and its tests come first because three later tasks ca
   - [x] 3.4 Property 5: the allow marker suppresses. _Requirements 4.7_
   - [x] 3.5 Property 7 (`scanText` part): total, valid line numbers. _Requirements 4.9_
   - [x] 3.6 Property 8: scanning is line-local. _Requirements 4.9_
-- [ ] 4. Diff, hook event and CLI: add `scanDiff`, `collectStrings`, `scanHookEvent`, `isCommitCommand`, `run` and the `main` entry to `secret-scan.mjs` and `.d.mts`. _Requirements 4.2, 4.3, 4.4, 4.5, 4.8, 4.10_
+- [x] 4. Diff, hook event and CLI: add `scanDiff`, `collectStrings`, `scanHookEvent`, `isCommitCommand`, `run` and the `main` entry to `secret-scan.mjs` and `.d.mts`. _Requirements 4.2, 4.3, 4.4, 4.5, 4.8, 4.10_
 - [ ] 5. Unit tests for task 4 in `tests/unit/secret-scan.test.ts`: diff with renamed and deleted files, hook event for write and shell input, commit command adds the changed scan, exit codes (0, 1, 2), malformed stdin, `run` with fake `RunIo`, and a real run of the CLI in a temporary git repository (`--staged` and `--changed`). _Requirements 4.3, 4.4, 4.5, 4.10_
 - [ ] 6. Property tests in `tests/property/secret-scan.property.test.ts` for the structured scanner:
   - [ ] 6.1 Property 4: diffs scan added lines only, at new-file line numbers. _Requirements 4.8_
