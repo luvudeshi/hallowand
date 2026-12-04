@@ -449,10 +449,11 @@ names) and the R key.
 One line, written in `index.html` three times, so no script is needed and nothing in the race changes:
 
 ```html
-<p class="ride__kit">Built with the Hallowand kit. <a class="ride__link" href="/kit/workshop/?start=wheel">Open this controller in the Workshop</a></p>
+<p class="ride__kit">Built with the Hallowand kit. <a class="ride__link" href="/kit/workshop/?start=wheel">Open this controller in the Workshop</a>.</p>
 ```
 
 - It is the last child of `#title .ride__col` (after the keys row) and of the `#finished` and `#over` cards (after "Try Clicker next" and "Home"). The panels are shown only on their own screen with no layer over them (`render()` in `overlays.ts`), so the line is never on screen during the countdown, the race, the pause panel or the how-to card. `overlays.ts` does not change.
 - `.ride__link` is reused for the link: underlined, `--bone`, 44 px tall, the spectral focus ring. `.ride__kit` sets the sentence to 1rem in `--bone-dim` (the contrast pair `--bone-dim` on `--ink` is already held at 4.5:1 or more).
 - The title already hides its steps and note when the full list of controls is open; the line joins that rule.
 - `?start=wheel` names the Workshop's racing wheel preset (issue #81). Until that lands the Workshop opens on its default.
+- Found in the pictures: with the line, the finished card with eight rows was 745 px tall at 1280 x 720 and the panel scrolled, cutting the heading. Three changes bring it back under 720 px. Inside the line the link is inline, with 10.5 px padding above and below, so the tap target stays 44 px tall but the line adds only two text rows. In a card the line sits 0.75rem closer to the links. The end panel's block padding is 1.5vh, not 3vh. The card is centred, so this only shows when the card is nearly as tall as the window.

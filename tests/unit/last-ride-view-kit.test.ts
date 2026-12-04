@@ -77,6 +77,16 @@ describe('Last Ride points back to the kit (requirement 30)', () => {
     expect(rule('.ride__link:focus-visible')).toMatch(/outline:\s*3px solid var\(--spectral\);/);
   });
 
+  it('keeps the link in the line inline, on one row, with padding for a 44 px tap target (30.3)', () => {
+    // Inline so the line adds two text rows, not a 44 px row: the results card must still fit 1280 x 720.
+    const inLine = rule('.ride__kit .ride__link');
+    expect(inLine).toMatch(/display:\s*inline;/);
+    expect(inLine).toMatch(/white-space:\s*nowrap;/);
+    const pad = Number(/padding-block:\s*([\d.]+)px;/.exec(inLine)?.[1]);
+    // About 23 px of text box at 18 px, plus padding above and below, makes 44 px (measured in the browser).
+    expect(pad).toBeGreaterThanOrEqual(10.5);
+  });
+
   it('is put away with the steps when the full list of controls is open (30.5)', () => {
     expect(css).toMatch(/\.ride__col:has\(\.ride__all:not\(\[hidden\]\)\) \.ride__kit[\s,{]/);
   });
