@@ -460,3 +460,15 @@ not have to read a list before the race.
 3. WHEN a panel opens THE SYSTEM SHALL bring it in over 280 ms.
 4. THE SYSTEM SHALL keep the phone read-outs `place`, `lap`, `speed`, `boost` and `status` with the same
    ids and formats as round 1.
+
+### Requirement 21: HUD final look (issue #70)
+
+**User story:** As a player, I want every HUD plaque to say what it counts and every hint to mean one thing, so that I never have to guess during a race.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL label the candles plaque "Lives" and the lantern plaque "Lanterns", at 18 px or more at 1280 by 720, in the same font and colour as the Lap and Time labels.
+2. THE SYSTEM SHALL keep each label and its picture or count inside its own plaque, and SHALL not move any plaque, so no plaque overlaps another or the hint card.
+3. THE SYSTEM SHALL draw the brake hint as a down chevron over a bar, never as two upright bars (the pause sign).
+4. WHILE a soul boost is running THE SYSTEM SHALL show no hint card.
+5. THE SYSTEM SHALL write the drift hint as "Drift" over "Hold a hard turn", so the word is said once.

@@ -85,3 +85,12 @@
   - [ ] 14.2 Looked at in a browser at 1280 by 720 and 1920 by 1080: title, countdown, race with a full boost, a hint card, pause, results. _Requirements: 15.3, 16.7_
     - Seen so far: title, countdown and the drift hint card at 1280 by 720; race, pause, results and loader at both sizes. Results and loader were put up by hand, not by finishing a race.
     - Still to see: a full boost with its glow, the boost, brake and pass cards, title and countdown at 1920 by 1080, a real finish, candles out.
+
+## Final look pass (issue #70)
+
+- [ ] 15. HUD labels and hints
+  - [ ] 15.1 `draw-hud.ts`: "Lives" and "Lanterns" labels inside their plaques, 18 px; candles and lantern count moved beside them. _Requirements: 21.1, 21.2_
+  - [ ] 15.2 `draw-hud.ts`: brake glyph as a down chevron over a bar. _Requirements: 21.3_
+  - [ ] 15.3 `hud-hints.ts`: no card while boosting; drift text "Hold a hard turn". _Requirements: 21.4, 21.5_
+  - [ ] 15.4 Tests: no card while boosting (fails without the change), the new drift copy, labels drawn at 18 px inside their plaques. _Requirements: 21.1, 21.2, 21.4, 21.5_
+  - [ ] 15.5 Pictures at 1280x720: a race frame with the labels and a frame with the brake hint. _Requirements: 21.1, 21.3_
