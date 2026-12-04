@@ -164,7 +164,7 @@ describe('site: motion (2.9, 2.10)', () => {
       expect(pressed(before, selector), selector).toBe('scale(0.97)');
       expect(pressed(motion, selector), selector).toBe('scale(0.97)');
     }
-    for (const selector of ['.card', '.shot']) {
+    for (const selector of ['.card', '.shot', '.kiro-tile']) {
       expect(pressed(before, selector), selector).toBe('scale(0.99)');
       expect(pressed(motion, selector), selector).toBe('scale(0.99)');
     }
@@ -321,7 +321,7 @@ describe('site: the page itself', () => {
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1]?.trim());
     expect(h1).toEqual(['Turn any phone into a motion controller for any web page.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
-    expect((body.match(/<h2\b/g) ?? []).length).toBe(4);
+    expect((body.match(/<h2\b/g) ?? []).length).toBe(5);
     expect(html).toMatch(/<html lang="en">/);
   });
 
@@ -479,9 +479,9 @@ describe('site: the first minute (requirement 13)', () => {
       .trim();
   const section = /<section class="section wrap" id="try"[\s\S]*?<\/section>/.exec(body)?.[0] ?? '';
 
-  it('comes last, after the kit and the apps it tells you to try (13.1, 14.7)', () => {
+  it('comes after the kit and the apps it tells you to try, before the Kiro files (13.1, 14.7, 14.13)', () => {
     const sections = [...body.matchAll(/<section class="([^"]+)"(?: id="([^"]+)")?/g)].map((m) => m[2] ?? m[1]);
-    expect(sections.at(-1)).toBe('try');
+    expect(sections.slice(-2)).toEqual(['try', 'kiro']);
     expect(sections.indexOf('try')).toBeGreaterThan(sections.indexOf('apps'));
     expect(section).toContain('<h2 id="try-title">Try it in one minute.</h2>');
     expect(section).toContain('aria-labelledby="try-title"');
@@ -562,7 +562,7 @@ describe('site: kit first (requirement 14)', () => {
 
   it('puts the kit first: hero, Workshop, code, then the two apps and how to try them (14.4, 14.6, 14.7)', () => {
     const sections = [...body.matchAll(/<section class="([^"]+)"(?: id="([^"]+)")?/g)].map((m) => m[2] ?? m[1]);
-    expect(sections).toEqual(['hero wrap', 'workshop', 'build', 'apps', 'try']);
+    expect(sections).toEqual(['hero wrap', 'workshop', 'build', 'apps', 'try', 'kiro']);
   });
 
   it('leads the hero with "Build a controller", then the two apps as quiet links (14.1, 14.2)', () => {
@@ -645,7 +645,34 @@ describe('site: kit first (requirement 14)', () => {
 
   it('hides no section without the reveal script (14.10)', () => {
     expect(body).not.toMatch(/<section\b[^>]*\bhidden\b/);
-    for (const id of ['workshop', 'build', 'apps', 'try']) expect(sectionOf(id)).not.toMatch(/style="[^"]*(opacity|display|visibility)/);
+    for (const id of ['workshop', 'build', 'apps', 'try', 'kiro']) expect(sectionOf(id)).not.toMatch(/style="[^"]*(opacity|display|visibility)/);
+  });
+
+  it('ends with the Kiro files, each tile a link into the repo (14.13, 14.14)', () => {
+    const kiro = sectionOf('kiro');
+    expect(kiro).toContain('aria-labelledby="kiro-title"');
+    expect(kiro).toContain('<h2 id="kiro-title">Built spec first, with Kiro.</h2>');
+    expect(text(/<div class="section-head reveal">([\s\S]*?)<\/div>/.exec(kiro)?.[1] ?? '')).toBe(
+      "Built spec first, with Kiro. Every feature starts as a spec in the repo's .kiro folder. The steering docs pin the kit's API and the sensor maths. Hooks guard the contract and keep secrets out.",
+    );
+    const tiles = [...kiro.matchAll(/<a class="kiro-tile" href="([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2] ?? '')]);
+    const repo = 'https://github.com/luvudeshi/hallowand';
+    expect(tiles.map(([href]) => href)).toEqual([`${repo}/tree/main/.kiro/specs`, `${repo}/tree/main/.kiro/steering`, `${repo}/tree/main/.kiro/hooks`]);
+    expect(tiles.map(([, words]) => (words ?? '').replace(/^\d+ /, ''))).toEqual(['Specs', 'Steering docs', 'Hooks']);
+    expect(links(kiro).filter(([, cls]) => cls === 'quiet')).toEqual([[`${repo}/blob/main/docs/kiro.md`, 'quiet', 'How Kiro was used']]);
+    expect(siteCss).toMatch(/\.kiro-tile \{[^}]*border: 1px solid var\(--ink-3\);[^}]*background-color: var\(--ink-2\);/);
+  });
+
+  it('shows the real number of specs, steering docs and hooks in .kiro (14.14)', () => {
+    // Counted from the files, so the page goes stale only with a failing test.
+    const specs = readdirSync('.kiro/specs', { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
+    const steering = readdirSync('.kiro/steering').filter((name) => name.endsWith('.md')).length;
+    const hooks = readdirSync('.kiro/hooks').filter((name) => name.endsWith('.json')).length;
+    const shown = Object.fromEntries(
+      [...sectionOf('kiro').matchAll(/<span class="kiro-n" data-count="(\w+)">(\d+)<\/span>/g)].map((m) => [m[1], Number(m[2])]),
+    );
+    expect(shown).toEqual({ specs, steering, hooks });
+    expect(specs).toBeGreaterThan(0);
   });
 });
 

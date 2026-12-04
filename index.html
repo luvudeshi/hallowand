@@ -399,6 +399,39 @@
         </div>
       </section>
 
+      <!-- where the Kiro files are. The counts are checked against .kiro by tests/unit/site-style.test.ts. -->
+      <section class="section wrap" id="kiro" aria-labelledby="kiro-title">
+        <div class="section-head reveal">
+          <h2 id="kiro-title">Built spec first, with Kiro.</h2>
+          <p>
+            Every feature starts as a spec in the repo's <code>.kiro</code> folder. The steering docs pin the kit's API
+            and the sensor maths. Hooks guard the contract and keep secrets out.
+          </p>
+        </div>
+
+        <ul class="kiro-tiles reveal">
+          <li>
+            <a class="kiro-tile" href="https://github.com/luvudeshi/hallowand/tree/main/.kiro/specs">
+              <span class="kiro-n" data-count="specs">17</span>
+              <span class="kiro-name">Specs</span>
+            </a>
+          </li>
+          <li>
+            <a class="kiro-tile" href="https://github.com/luvudeshi/hallowand/tree/main/.kiro/steering">
+              <span class="kiro-n" data-count="steering">6</span>
+              <span class="kiro-name">Steering docs</span>
+            </a>
+          </li>
+          <li>
+            <a class="kiro-tile" href="https://github.com/luvudeshi/hallowand/tree/main/.kiro/hooks">
+              <span class="kiro-n" data-count="hooks">4</span>
+              <span class="kiro-name">Hooks</span>
+            </a>
+          </li>
+        </ul>
+
+        <p class="kiro-more reveal"><a class="quiet" href="https://github.com/luvudeshi/hallowand/blob/main/docs/kiro.md">How Kiro was used</a></p>
+      </section>
     </main>
 
     <footer class="foot wrap">
