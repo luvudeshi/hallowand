@@ -1,6 +1,6 @@
 # Last Ride race layer
 
-The kart race on top of the game logic in `../logic`: seven rivals, your place, three laps, a countdown, drifting and the soul boost. Pure TypeScript: no canvas, no DOM, no timers, no `Math.random`. It wraps `createGame` and `step` and never edits them.
+The kart race on top of the game logic in `../logic`: seven rivals, your place, three laps, a countdown, drifting and the soul boost. Pure TypeScript: no canvas, no DOM, no timers, no `Math.random`. It wraps `createGame` and `step` and never edits them. For a fair first race it owns four fields of the game state: the candles (`lives`), the safe time after a hit (`invulnerable`), `gameOver` and the thinned `obstacles`.
 
 ```ts
 import { createRace, stepRace } from './race';
@@ -17,7 +17,7 @@ for (const e of race.events) { /* sounds, sparks, haptics */ }
 | Field | Meaning |
 |---|---|
 | `game` | The wrapped `GameState`: road, obstacles, lives, lanterns, score. The player is at `game.distance`, `game.x`. |
-| `phase` | `'countdown'`, `'racing'`, `'finished'` or `'dnf'` (the game ran out of lives first). |
+| `phase` | `'countdown'`, `'racing'`, `'finished'` or `'dnf'` (the last candle went out first). |
 | `count` | The countdown number to show: 3, 2, 1, then 0 once racing. `countdown` is the seconds left. |
 | `rivals` | Seven `Rival`s in id order. Draw each at `rival.z - game.distance` metres ahead, `rival.x` metres from the road centre. `kind` picks the character, `name` is its label, `place` its place, `vx` its sideways speed (for a lean). |
 | `position`, `racers` | Your place, 1..8. |
@@ -39,15 +39,16 @@ for (const e of race.events) { /* sounds, sparks, haptics */ }
 
 ## Rules in short
 
-- **Drift:** gas held, no brake, 12 m/s or more, on the road, steer of 0.6 or more. Holding it fills the charge in 2.4 s: tier 1 at 0.8 s, tier 2 at 1.6 s, tier 3 at 2.4 s. A lantern adds 0.15.
-- **Soul boost:** letting go of the drift, or a shake, spends a charge of tier 1 or more: 15, 25 or 38 percent more pace for 0.8, 1.2 or 1.8 s. Below tier 1 the charge is kept for next time. A hit empties it.
+- **Drift:** gas held, no brake, 12 m/s or more, on the road, steer of 0.6 or more. Holding it fills the charge in 2.4 s: tier 1 at 0.8 s, tier 2 at 1.6 s, tier 3 at 2.4 s. A lantern adds 0.34, which is tier 1 by itself, and every race starts with that much.
+- **Soul boost:** letting go of the drift, or a shake, spends a charge of tier 1 or more: 30, 40 or 50 percent more pace for 1.5, 2.2 or 3 s. Below tier 1 the charge is kept for next time. A hit empties it.
+- **Fair play** (`fair.ts`): no hazard in the first 150 m, 60 m or more between two hazards and 180 m or more between two in one lane (a ghost counts for every lane). A hit takes one candle and half the speed, then the kart is safe for 3 s. A candle relights after 100 clean metres and at each lap line, up to three. The kerb trims the steer so steering alone never takes the kart off the road.
 - **Rivals** drive at 93 to 100 percent of your top speed. Far ahead they ease off, far behind they push (the rubber band), and within 20 m they race at their own pace. They move out of your lane when they close in, and never leave the road.
 - **Bumps** shove you and the rival apart and cost a moment of pace. They never cost a life.
-- **The end:** crossing the line after `laps × lapLength` metres, or `dnf` if the lives run out first. After that the state is frozen.
+- **The end:** crossing the line after `laps × lapLength` metres, or `dnf` if the last candle goes out first. After that the state is frozen.
 
 ## Events
 
-`countdown`, `go`, `drift-start`, `drift-end`, `charge` (a tier was reached), `boost` (with tier and `source`), `boost-end`, `bump`, `overtake`, `overtaken`, `lap`, `finish`, `dnf`, and the game's own `hit`, `lantern`, `offroad`, `gameover`.
+`countdown`, `go`, `drift-start`, `drift-end`, `charge` (a tier was reached), `boost` (with tier and `source`), `boost-end`, `bump`, `overtake`, `overtaken`, `lap`, `candle` (one relit, with the new count and `source`), `finish`, `dnf`, and the game's `hit`, `lantern`, `offroad`, `gameover`.
 
 ## Options
 

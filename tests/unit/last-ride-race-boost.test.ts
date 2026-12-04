@@ -193,8 +193,9 @@ describe('spend, addCharge and tickBoost', () => {
   it('ends the boost when its time runs out', () => {
     const events: RaceEvent[] = [];
     let boost = spend(charged(0.4));
-    expect(boost.remaining).toBe(0.8);
-    for (let i = 0; i < 7; i += 1) boost = tickBoost(boost, 0.1, events);
+    expect(boost.remaining).toBe(BOOST_SECONDS[1]);
+    const ticks = Math.round(BOOST_SECONDS[1] / 0.1);
+    for (let i = 0; i < ticks - 1; i += 1) boost = tickBoost(boost, 0.1, events);
     expect(boost.active).toBe(true);
     expect(events).toEqual([]);
     boost = tickBoost(boost, 0.1, events);
@@ -226,7 +227,8 @@ describe('drift and boost through stepRace', () => {
       return first !== undefined && first.kind !== 'ghost' && first.x <= 0;
     });
     expect(seed).toBeDefined();
-    let s = createRace(seed as number, config);
+    // Start with an empty charge, so the numbers below are the drift's alone.
+    let s: RaceState = { ...createRace(seed as number, config), boost: NO_BOOST };
     // Get up to speed while moving to the left side, without steering hard enough to drift.
     s = run(s, { steer: -0.5, gas: true, brake: false }, 18, events);
     s = run(s, { steer: 0, gas: true, brake: false }, 6, events);
@@ -257,8 +259,8 @@ describe('drift and boost through stepRace', () => {
     // The boost is nothing but a scaled dt (Req 11.5).
     expect(s.game).toEqual(step(gameBefore, { steer: 0, gas: true, brake: false }, DT * BOOST_FACTOR[1]));
 
-    // 0.8 s later the burst is over.
-    s = run(s, { steer: 0, gas: true, brake: false }, 16, events);
+    // When its time is up the burst is over.
+    s = run(s, { steer: 0, gas: true, brake: false }, Math.round(BOOST_SECONDS[1] / DT), events);
     expect(s.boost).toEqual({ charge: 0, tier: 0, active: false, activeTier: 0, remaining: 0, factor: 1 });
     expect(events.filter((e) => e.type === 'boost-end')).toHaveLength(1);
     s = run(s, { steer: 0, gas: true, brake: false }, 1, events);
@@ -276,7 +278,7 @@ describe('drift and boost through stepRace', () => {
     const next = stepRace(s, input, 0.1);
     const half = (0.1 * BOOST_FACTOR[3]) / 2;
     expect(next.game).toEqual(step(step(s.game, input, half), input, half));
-    expect(next.game.time).toBeCloseTo(0.138, 12);
+    expect(next.game.time).toBeCloseTo(0.1 * BOOST_FACTOR[3], 12);
     expect(next.time).toBeCloseTo(0.1, 12);
     expect(next.pace).toBe(BOOST_FACTOR[3]);
   });
