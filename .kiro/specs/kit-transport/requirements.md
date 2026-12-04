@@ -82,6 +82,7 @@ Acceptance criteria:
 15. THE transport SHALL load the `peerjs` module only when `host()` or `join()` is first called, so that importing the kit does not need WebRTC.
 16. WHERE a `createPeer` option is given, THE transport SHALL use it instead of the real PeerJS (for tests), and WHERE `peerOptions` is given it SHALL pass them to PeerJS (to use another broker).
 17. IF PeerJS cannot be loaded or constructed, THEN `host()` and `join()` SHALL reject with a `TransportError` coded `unsupported` or `failed`.
+18. WHEN `close()` is called on the transport object, THE transport SHALL reject every waiting `host()` and `join()` with a `TransportError` coded `closed` and destroy their peers.
 
 ## 5. Errors
 

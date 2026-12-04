@@ -2,8 +2,28 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createChannelCore, type ChannelWire } from '../../kit/src/transport/channel-core';
 import { TransportError, peerErrorCode, transportError } from '../../kit/src/transport/errors';
 import { broadcastTransport } from '../../kit/src/transport/broadcast';
-import { createFakeBroadcastBus } from '../../kit/src/transport/fakes';
+import { FakeBroker, createFakeBroadcastBus } from '../../kit/src/transport/fakes';
 import { loopbackPair, loopbackTransport } from '../../kit/src/transport/loopback';
+import { hostPeerId, peerTransport } from '../../kit/src/transport/peer';
+
+const realPeer = vi.hoisted(() => ({ loads: 0, constructed: [] as unknown[][], destroyed: 0 }));
+vi.mock('peerjs', () => {
+  realPeer.loads++;
+  return {
+    Peer: class {
+      constructor(...args: unknown[]) {
+        realPeer.constructed.push(args);
+      }
+      on(): void {}
+      connect(): undefined {
+        return undefined;
+      }
+      destroy(): void {
+        realPeer.destroyed++;
+      }
+    },
+  };
+});
 
 /** Let every pending microtask run. */
 async function flush(): Promise<void> {
@@ -583,5 +603,328 @@ describe('broadcast transport', () => {
     expect(got).toEqual(['one', 'two', 'three']);
     phone.close();
     await closed;
+  });
+});
+
+describe('peer transport', () => {
+  function setup(joinTimeoutMs?: number) {
+    const broker = new FakeBroker();
+    const transport = peerTransport({ createPeer: broker.createPeer, ...(joinTimeoutMs ? { joinTimeoutMs } : {}) });
+    return { broker, transport };
+  }
+  async function pairUp(room = 'ABCDE', joinTimeoutMs?: number) {
+    const { broker, transport } = setup(joinTimeoutMs);
+    const hosting = transport.host(room);
+    const phone = await transport.join(room);
+    const screen = await hosting;
+    const [screenPeer, phonePeer] = [broker.created[0]!, broker.created[1]!];
+    const conn = (peer: typeof screenPeer, label: string) => peer.conns.find((c) => c.label === label)!;
+    return { broker, transport, screen, phone, screenPeer, phonePeer, conn };
+  }
+
+  // Requirement 4.1, 4.2
+  it('registers the host under planchette-v1-<room> and resolves once a phone is connected', async () => {
+    const { broker, transport } = setup();
+    let resolved = false;
+    const hosting = transport.host('ABCDE').then((c) => {
+      resolved = true;
+      return c;
+    });
+    await flush();
+    expect(broker.created[0]?.id).toBe('planchette-v1-ABCDE');
+    expect(hostPeerId('ABCDE')).toBe('planchette-v1-ABCDE');
+    expect(resolved).toBe(false);
+    await transport.join('ABCDE');
+    await hosting;
+    expect(resolved).toBe(true);
+  });
+
+  // Requirement 4.5, 4.6
+  it('joins with two raw-serialised connections: reliable (ordered) and motion (unordered)', async () => {
+    const { broker } = await pairUp();
+    const phoneCalls = broker.opened.filter((o) => o.from !== 'planchette-v1-ABCDE');
+    expect(phoneCalls).toEqual([
+      { from: 'anon-1', to: 'planchette-v1-ABCDE', label: 'reliable', reliable: true, serialization: 'raw' },
+      { from: 'anon-1', to: 'planchette-v1-ABCDE', label: 'motion', reliable: false, serialization: 'raw' },
+    ]);
+  });
+
+  // Requirement 1.3, 4.9
+  it('sends reliable messages in order on the reliable connection and unreliable ones on motion', async () => {
+    const { phone, screen, phonePeer, conn } = await pairUp();
+    const got: string[] = [];
+    screen.onMessage((d) => got.push(d));
+    await flush();
+    phone.send('a');
+    phone.send('m1', { reliable: false });
+    phone.send('b', { reliable: true });
+    phone.send('m2', { reliable: false });
+    await flush();
+    expect(conn(phonePeer, 'reliable').sent).toEqual(['a', 'b']);
+    expect(conn(phonePeer, 'motion').sent).toEqual(['m1', 'm2']);
+    expect(got).toEqual(['a', 'm1', 'b', 'm2']);
+  });
+
+  // Requirement 4.9, 4.12
+  it('falls back to the reliable connection when motion never opens', async () => {
+    const { broker, transport } = setup();
+    broker.neverOpen.add('motion');
+    const hosting = transport.host('ABCDE');
+    const phone = await transport.join('ABCDE');
+    const screen = await hosting;
+    const got: string[] = [];
+    screen.onMessage((d) => got.push(d));
+    phone.send('m1', { reliable: false });
+    phone.send('r1');
+    await flush();
+    expect(got).toEqual(['m1', 'r1']);
+  });
+
+  it('keeps working when only the motion connection closes', async () => {
+    const { phone, screen, phonePeer, screenPeer, conn } = await pairUp();
+    await flush();
+    const got: string[] = [];
+    let closed = 0;
+    screen.onMessage((d) => got.push(d));
+    screen.onClose(() => closed++);
+    conn(phonePeer, 'motion').close();
+    await flush();
+    phone.send('m', { reliable: false });
+    screen.send('s', { reliable: false });
+    await flush();
+    expect(closed).toBe(0);
+    expect(got).toEqual(['m']);
+    expect(conn(phonePeer, 'reliable').sent).toEqual(['m']);
+    expect(conn(screenPeer, 'reliable').sent).toEqual(['s']);
+  });
+
+  // Requirement 4.10
+  it('delivers data from the motion connection too, and ignores non-strings', async () => {
+    const { screen, phonePeer, conn } = await pairUp();
+    const got: string[] = [];
+    screen.onMessage((d) => got.push(d));
+    conn(phonePeer, 'motion').send('from-motion');
+    conn(phonePeer, 'reliable').send(42 as unknown as string);
+    conn(phonePeer, 'reliable').send({ k: 'x' } as unknown as string);
+    conn(phonePeer, 'reliable').send('from-reliable');
+    await flush();
+    expect(got).toEqual(['from-motion', 'from-reliable']);
+  });
+
+  // Requirement 4.3
+  it('rejects host with unavailable-id when the broker says the id is taken, and destroys the peer', async () => {
+    const { broker, transport } = setup();
+    void transport.host('ABCDE');
+    await flush();
+    const second = transport.host('ABCDE');
+    await expect(second).rejects.toBeInstanceOf(TransportError);
+    await expect(second).rejects.toMatchObject({ code: 'unavailable-id' });
+    expect(broker.created[1]?.destroyed).toBe(true);
+    expect(broker.created[0]?.destroyed).toBe(false);
+  });
+
+  // Requirement 4.4
+  it('rejects host and join with broker-unreachable when the broker is down', async () => {
+    const { broker, transport } = setup();
+    broker.down = true;
+    await expect(transport.host('ABCDE')).rejects.toMatchObject({ code: 'broker-unreachable' });
+    await expect(transport.join('ABCDE')).rejects.toMatchObject({ code: 'broker-unreachable' });
+  });
+
+  it('rejects host with broker-unreachable if the broker socket drops before pairing', async () => {
+    const { broker, transport } = setup();
+    const hosting = transport.host('ABCDE');
+    await flush();
+    broker.created[0]!.loseBroker();
+    await expect(hosting).rejects.toMatchObject({ code: 'broker-unreachable' });
+    expect(broker.created[0]!.destroyed).toBe(true);
+  });
+
+  // Requirement 4.7
+  it('rejects join with peer-unavailable when the room is not hosted, and destroys the peer', async () => {
+    const { broker, transport } = setup();
+    await expect(transport.join('NOPE2')).rejects.toMatchObject({ code: 'peer-unavailable' });
+    expect(broker.created[0]!.destroyed).toBe(true);
+  });
+
+  // Requirement 4.8
+  it('rejects join with timeout when the reliable connection never opens, and destroys the peer', async () => {
+    vi.useFakeTimers();
+    const { broker, transport } = setup(5000);
+    void transport.host('ABCDE').catch(() => {});
+    await vi.advanceTimersByTimeAsync(0);
+    broker.neverOpen.add('reliable');
+    const outcome = transport.join('ABCDE').then(
+      () => 'resolved',
+      (e: unknown) => e,
+    );
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(broker.created[1]!.destroyed).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await outcome).toMatchObject({ code: 'timeout' });
+    expect(broker.created[1]!.destroyed).toBe(true);
+  });
+
+  it('defaults the join timeout to 15 seconds', async () => {
+    vi.useFakeTimers();
+    const { broker, transport } = setup();
+    void transport.host('ABCDE').catch(() => {});
+    await vi.advanceTimersByTimeAsync(0);
+    broker.neverOpen.add('reliable');
+    const outcome = transport.join('ABCDE').then(
+      () => 'resolved',
+      (e: unknown) => e,
+    );
+    await vi.advanceTimersByTimeAsync(14999);
+    expect(broker.created[1]!.destroyed).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await outcome).toMatchObject({ code: 'timeout' });
+  });
+
+  // Requirement 4.11, 4.13
+  it('close() on either end closes both ends and destroys both peers', async () => {
+    for (const closer of ['screen', 'phone'] as const) {
+      const { screen, phone, screenPeer, phonePeer } = await pairUp();
+      const fired: string[] = [];
+      screen.onClose(() => fired.push('screen'));
+      phone.onClose(() => fired.push('phone'));
+      (closer === 'screen' ? screen : phone).close();
+      await flush();
+      expect(fired.sort()).toEqual(['phone', 'screen']);
+      expect(screenPeer.destroyed).toBe(true);
+      expect(phonePeer.destroyed).toBe(true);
+    }
+  });
+
+  it('closes the channel when the reliable connection drops, and releases the broker id', async () => {
+    const { broker, screen, phone, phonePeer, conn } = await pairUp();
+    let screenClosed = 0;
+    let phoneClosed = 0;
+    screen.onClose(() => screenClosed++);
+    phone.onClose(() => phoneClosed++);
+    conn(phonePeer, 'reliable').close();
+    await flush();
+    expect(screenClosed).toBe(1);
+    expect(phoneClosed).toBe(1);
+    expect(broker.peers.has('planchette-v1-ABCDE')).toBe(false);
+  });
+
+  it('closes the channel when its peer closes under it', async () => {
+    const { screen, screenPeer } = await pairUp();
+    let closed = 0;
+    screen.onClose(() => closed++);
+    screenPeer.destroy();
+    await flush();
+    expect(closed).toBe(1);
+  });
+
+  it('lets the screen host the same room again after a close', async () => {
+    const { broker, transport, screen } = await pairUp();
+    screen.close();
+    await flush();
+    const again = transport.host('ABCDE');
+    const phone = await transport.join('ABCDE');
+    const screen2 = await again;
+    const got: string[] = [];
+    screen2.onMessage((d) => got.push(d));
+    phone.send('hello again');
+    await flush();
+    expect(got).toEqual(['hello again']);
+    expect(broker.created.length).toBe(4);
+  });
+
+  it('does not reconnect or retry by itself', async () => {
+    const { broker, screen } = await pairUp();
+    screen.close();
+    await flush();
+    expect(broker.created.length).toBe(2);
+  });
+
+  // Requirement 4.14
+  it('turns away a second phone and leaves the first undisturbed', async () => {
+    const { transport, screen, phone, screenPeer } = await pairUp();
+    const atScreen: string[] = [];
+    let screenClosed = 0;
+    screen.onMessage((d) => atScreen.push(d));
+    screen.onClose(() => screenClosed++);
+    const intruder = await transport.join('ABCDE'); // the fake opens it, then the host closes it
+    const intruderClosed = new Promise<void>((resolve) => intruder.onClose(resolve));
+    await intruderClosed;
+    phone.send('still me');
+    await flush();
+    expect(atScreen).toEqual(['still me']);
+    expect(screenClosed).toBe(0);
+    const strangers = screenPeer.conns.filter((c) => c.peer === 'anon-2');
+    expect(strangers.length).toBeGreaterThan(0);
+    expect(strangers.every((c) => !c.open)).toBe(true);
+  });
+
+  it('copes with the motion connection opening before the reliable one', async () => {
+    const { broker, transport } = setup();
+    const hosting = transport.host('ABCDE');
+    await flush();
+    const phonePeer = await broker.createPeer(undefined);
+    const other = await broker.createPeer(undefined);
+    await flush();
+    const options = { reliable: false, serialization: 'raw' as const };
+    phonePeer.connect('planchette-v1-ABCDE', { label: 'motion', ...options });
+    other.connect('planchette-v1-ABCDE', { label: 'motion', ...options });
+    await flush();
+    phonePeer.connect('planchette-v1-ABCDE', { label: 'reliable', reliable: true, serialization: 'raw' });
+    const screen = await hosting;
+    await flush();
+    const host = broker.created[0]!;
+    const motionOf = (id: string) => host.conns.find((c) => c.label === 'motion' && c.peer === id)!;
+    expect(motionOf('anon-1').open).toBe(true); // attached to the paired phone
+    expect(motionOf('anon-2').open).toBe(false); // someone else's, closed
+    screen.send('via-motion', { reliable: false });
+    await flush();
+    expect(motionOf('anon-1').sent).toEqual(['via-motion']);
+  });
+
+  // Requirement 4.15, 4.16
+  it('loads peerjs only when host() or join() is first called, and passes peerOptions', async () => {
+    const options = { host: 'broker.example', port: 9000 };
+    const transport = peerTransport({ peerOptions: options });
+    await flush();
+    expect(realPeer.loads).toBe(0);
+    const hosting = transport.host('ABCDE');
+    const joining = transport.join('ABCDE');
+    await vi.waitFor(() => expect(realPeer.constructed.length).toBe(2));
+    expect(realPeer.loads).toBe(1);
+    expect(realPeer.constructed).toEqual([['planchette-v1-ABCDE', options], [options]]);
+    transport.close();
+    await expect(hosting).rejects.toMatchObject({ code: 'closed' });
+    await expect(joining).rejects.toMatchObject({ code: 'closed' });
+    expect(realPeer.destroyed).toBe(2);
+  });
+
+  // Requirement 4.17
+  it('passes a createPeer failure through as the rejection', async () => {
+    const failure = transportError('unsupported');
+    const transport = peerTransport({ createPeer: () => Promise.reject(failure) });
+    await expect(transport.host('ABCDE')).rejects.toBe(failure);
+    await expect(transport.join('ABCDE')).rejects.toBe(failure);
+  });
+
+  it('close() rejects waiting calls with closed and destroys their peers', async () => {
+    const { broker, transport } = setup();
+    const hosting = transport.host('ABCDE');
+    await flush();
+    transport.close();
+    await expect(hosting).rejects.toMatchObject({ code: 'closed' });
+    expect(broker.created[0]!.destroyed).toBe(true);
+    await expect(transport.host('FGHJK')).rejects.toMatchObject({ code: 'closed' });
+  });
+
+  // Requirement 5.1, 5.4
+  it('always rejects with a TransportError and never throws synchronously', async () => {
+    const { broker, transport } = setup();
+    broker.down = true;
+    let outcome: unknown;
+    expect(() => {
+      outcome = transport.host('ABCDE');
+    }).not.toThrow();
+    await expect(outcome).rejects.toBeInstanceOf(TransportError);
   });
 });

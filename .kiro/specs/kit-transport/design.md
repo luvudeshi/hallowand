@@ -122,7 +122,11 @@ export interface PeerTransportOptions {
   peerOptions?: PeerJSOption;
   joinTimeoutMs?: number;   // default 15000
 }
-export function peerTransport(options?: PeerTransportOptions): Transport;
+export interface PeerTransport extends Transport {
+  /** Reject every host() and join() still waiting and release their peers. */
+  close(): void;
+}
+export function peerTransport(options?: PeerTransportOptions): PeerTransport;
 export const PEER_ID_PREFIX = 'planchette-v1-';
 export function hostPeerId(room: string): string;
 ```
