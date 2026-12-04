@@ -123,6 +123,8 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
 - Bloom: `EffectComposer` with `RenderPass`, `UnrealBloomPass` and `OutputPass`. Glowing parts have emissive
   strength of 2 or more, so a bloom threshold near 1 picks them up and leaves lit surfaces alone.
 - Quality steps: 0 full, 1 no bloom, 2 shadow map 1024, 3 pixel ratio 1.
+- Title: the WebGL canvas gets a 2 px CSS blur (and a 2 % scale to hide the blur's clear edge) while the
+  title screen is up. It is set once when the screen changes, not every frame.
 - Looks (the V key): `LOOKS3` in `palette3d.ts` holds three gradings, each a fog colour, a moon light tint,
   two sky light tints, a tint for the sky dome and the moon, and an exposure. The first is the default.
   A look changes at once on the key press; nothing fades or cycles by itself.

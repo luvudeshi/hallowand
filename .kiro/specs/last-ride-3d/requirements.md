@@ -149,6 +149,8 @@ steer by what I see.
 1. THE SYSTEM SHALL draw the HUD and the countdown from `last-ride-view` unchanged, on a clear 2D canvas
    stacked above the WebGL canvas.
 2. THE SYSTEM SHALL keep the title text easy to read over the 3D scene (the dark gradient behind it stays).
+3. WHILE the title screen is up THE SYSTEM SHALL show the scene a little out of focus, so the words come
+   first.
 
 ### Requirement 9: The flat world is the fallback
 

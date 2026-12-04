@@ -163,6 +163,7 @@ export function makeRenderer3d(world: HTMLCanvasElement, hud: HTMLCanvasElement,
   let lastHit = 0;
   let lastLanterns = 0;
   let fov = 58;
+  let wasSoft = false;
   const range = { first: 0, count: 0 };
   const pose = makePose();
   const input: CameraInput = { mode: 'orbit', distance: 0, lateral: 0, time: 0, lean: 0, slide: 0, boost: 0, hit: 0, countdown: 0, close: false, reduced: false };
@@ -453,6 +454,14 @@ export function makeRenderer3d(world: HTMLCanvasElement, hud: HTMLCanvasElement,
     const dim = s.gameOver ? 0.3 : 1;
     headlight.intensity = 900 * dim;
     lantern.intensity = 26 * dim;
+
+    // Behind the title the scene sits a little out of focus, so the words come first.
+    const soft = f.screen === 'title';
+    if (soft !== wasSoft) {
+      wasSoft = soft;
+      world.style.filter = soft ? 'blur(2px)' : '';
+      world.style.transform = soft ? 'scale(1.02)' : ''; // hides the blur's clear edge
+    }
 
     if (settings.bloom) composer.render(dt);
     else gl.render(scene, camera);
