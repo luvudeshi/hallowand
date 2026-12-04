@@ -4,10 +4,220 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <title>Planchette — any phone is a controller</title>
+    <title>Planchette: any phone is a motion controller</title>
+    <meta
+      name="description"
+      content="Planchette turns any phone into a motion controller for any web page. Scan a code, then tilt, point or tap. No app, no account, no server of ours."
+    />
+    <!-- An empty icon stops the browser asking for /favicon.ico. site/main.ts draws the real one from the tokens. -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/site/site.css" />
   </head>
   <body>
-    <main id="app"></main>
+    <a class="skip" href="#apps">Skip to the apps</a>
+
+    <header class="top wrap">
+      <a class="wordmark" href="/" aria-label="Planchette, home">
+        <svg class="mark" viewBox="-30 -46 60 80" width="27" height="36" aria-hidden="true" focusable="false">
+          <path
+            class="mark-body"
+            d="M0 -42 C8 -28 25 -12 25 4 A25 25 0 0 1 -25 4 C-25 -12 -8 -28 0 -42 Z"
+          />
+          <circle class="mark-window" cx="0" cy="2" r="9" />
+        </svg>
+        <span>Planchette</span>
+      </a>
+      <nav class="top-nav" aria-label="Site">
+        <a class="wide-only" href="#apps">The apps</a>
+        <a class="wide-only" href="#build">Build your own</a>
+        <a href="https://github.com/luvudeshi/planchette">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="app">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero-text">
+          <h1 id="hero-title">Turn any phone into a motion controller for any web page.</h1>
+          <p class="lede">
+            Scan a code with the phone camera, then tilt, point or tap. No app to install, no account, no server of
+            ours.
+          </p>
+          <div class="actions">
+            <a class="button" href="/apps/last-ride/">Play Last Ride</a>
+            <a class="quiet" href="/apps/clicker/">Present with Clicker</a>
+          </div>
+          <p class="note">No phone? Borrow a ghost one. Both apps also run from the keyboard.</p>
+        </div>
+
+        <figure class="seance" id="seance">
+          <div
+            class="seance-stage"
+            id="seance-stage"
+            role="img"
+            aria-label="A phone tilts from side to side. On a spirit board, a planchette follows it from letter to letter and spells: it moves."
+          ></div>
+          <figcaption>
+            <span class="readout" id="seance-readout" aria-hidden="true"></span>
+            <span class="caption">Tilt the phone. The planchette follows.</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="section wrap" id="apps" aria-labelledby="apps-title">
+        <div class="section-head">
+          <h2 id="apps-title">One skeleton, two apps.</h2>
+          <p>
+            The kit is the skeleton: pairing, motion and gestures in one small folder. A game and a work tool are built
+            on it, each in its own folder. They share the kit and nothing else.
+          </p>
+        </div>
+
+        <div class="cards">
+          <article class="card card-ember">
+            <svg class="card-art" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+              <rect class="v-sky" width="480" height="220" />
+              <circle class="v-moon-glow" cx="372" cy="60" r="62" />
+              <circle class="v-moon" cx="372" cy="60" r="28" />
+              <circle class="v-crater" cx="362" cy="52" r="5" />
+              <circle class="v-crater" cx="381" cy="68" r="3.5" />
+              <path class="v-ground" d="M0 134 Q120 112 240 128 T480 120 V220 H0 Z" />
+              <!-- gravestones and a bare tree on the hill -->
+              <path class="v-stone" d="M52 138 V114 a12 12 0 0 1 24 0 V136 Z" />
+              <path class="v-stone" d="M96 132 V116 a9 9 0 0 1 18 0 V131 Z" />
+              <path class="v-line" d="M150 130 V104 M141 112 H159" />
+              <path class="v-line" d="M430 126 V86 M430 104 L414 88 M430 96 L446 78 M446 78 L452 66 M414 88 L408 74 M430 86 L426 70" />
+              <!-- the road, running to the horizon -->
+              <path class="v-road" d="M233 128 H247 L404 220 H112 Z" />
+              <path class="v-dash" d="M241.6 136 L243.5 146 M245.9 158 L249 174 M252.1 190 L256.8 214" />
+              <!-- a rival far ahead -->
+              <path class="v-rival" d="M246 138 h8 l3 5 -2 9 h-10 l-2 -9 Z" />
+              <!-- the coffin kart, seen from behind, with its ghost driver -->
+              <ellipse class="v-kart-glow" cx="212" cy="206" rx="46" ry="9" />
+              <rect class="v-wheel" x="180" y="170" width="9" height="16" rx="3" />
+              <rect class="v-wheel" x="235" y="170" width="9" height="16" rx="3" />
+              <rect class="v-wheel" x="183" y="194" width="9" height="16" rx="3" />
+              <rect class="v-wheel" x="232" y="194" width="9" height="16" rx="3" />
+              <path class="v-coffin" d="M199 160 H225 L236 178 L228 210 H196 L188 178 Z" />
+              <path class="v-coffin-cross" d="M212 172 V198 M204 180 H220" />
+              <path class="v-ghost" d="M201 162 V150 a11 11 0 0 1 22 0 V162 Z" />
+              <circle class="v-eye" cx="208" cy="150" r="1.8" />
+              <circle class="v-eye" cx="216" cy="150" r="1.8" />
+            </svg>
+            <div class="card-body">
+              <p class="card-kind">Play</p>
+              <h3><a href="/apps/last-ride/">Last Ride</a></h3>
+              <p>
+                A Halloween kart race. You are a ghost in a coffin kart, racing seven rivals through a graveyard. Hold
+                the phone sideways like a steering wheel and shake it to boost.
+              </p>
+              <dl class="meta">
+                <dt>Gestures</dt>
+                <dd>tilt, shake, hold zones</dd>
+                <dt>Folder</dt>
+                <dd>apps/last-ride</dd>
+              </dl>
+              <p class="card-go" aria-hidden="true">
+                Start the race
+                <svg class="arrow" viewBox="0 0 24 12" width="24" height="12" focusable="false"><path d="M0 6 H21 M16 1 L22 6 L16 11" /></svg>
+              </p>
+            </div>
+          </article>
+
+          <article class="card card-spectral">
+            <svg class="card-art" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+              <rect class="v-sky" width="480" height="220" />
+              <!-- the slide on the wall -->
+              <rect class="v-slide" x="64" y="26" width="300" height="168" rx="6" />
+              <rect class="v-slide-title" x="88" y="50" width="136" height="12" rx="2" />
+              <rect class="v-slide-line" x="88" y="80" width="210" height="6" rx="2" />
+              <rect class="v-slide-line" x="88" y="98" width="188" height="6" rx="2" />
+              <rect class="v-slide-line" x="88" y="116" width="120" height="6" rx="2" />
+              <rect class="v-slide-line" x="88" y="160" width="60" height="6" rx="2" />
+              <!-- the laser: a trail, a soft glow and a dot with a dark outline -->
+              <path class="v-trail" d="M176 152 C204 160 236 150 262 128" />
+              <circle class="v-laser-glow" cx="262" cy="128" r="20" />
+              <circle class="v-laser" cx="262" cy="128" r="7" />
+              <!-- the phone, aimed at the slide -->
+              <path class="v-aim" d="M398 132 L276 128" />
+              <g transform="translate(418 176) rotate(-16)">
+                <rect class="v-phone" x="-30" y="-56" width="60" height="118" rx="10" />
+                <rect class="v-phone-screen" x="-24" y="-48" width="48" height="102" rx="5" />
+                <rect class="v-phone-line" x="-17" y="-40" width="34" height="4" rx="2" />
+                <rect class="v-phone-line" x="-17" y="-30" width="26" height="4" rx="2" />
+                <rect class="v-phone-zone" x="-18" y="-14" width="15" height="30" rx="3" />
+                <rect class="v-phone-zone" x="3" y="-14" width="15" height="30" rx="3" />
+              </g>
+            </svg>
+            <div class="card-body">
+              <p class="card-kind">Work</p>
+              <h3><a href="/apps/clicker/">Clicker</a></h3>
+              <p>
+                A presentation remote. Drop in a PDF and the phone becomes a laser pointer, a slide clicker and a
+                speaker notes screen. The file never leaves the computer.
+              </p>
+              <dl class="meta">
+                <dt>Gestures</dt>
+                <dd>point, tap zones, hold zones</dd>
+                <dt>Folder</dt>
+                <dd>apps/clicker</dd>
+              </dl>
+              <p class="card-go" aria-hidden="true">
+                Open the clicker
+                <svg class="arrow" viewBox="0 0 24 12" width="24" height="12" focusable="false"><path d="M0 6 H21 M16 1 L22 6 L16 11" /></svg>
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <p class="aside">
+          Every app works with no phone. The pairing screen lends you a virtual one, driven by the keyboard and the
+          mouse.
+        </p>
+      </section>
+
+      <section class="section wrap" id="build" aria-labelledby="build-title">
+        <div class="section-head">
+          <h2 id="build-title">Build a third in ten lines.</h2>
+          <p>
+            <code>connect()</code> shows the code to scan, pairs the phone and hands you its motion as plain numbers.
+            You write no phone code, no sensor code and no networking.
+          </p>
+        </div>
+
+        <div class="build">
+          <div class="code">
+            <p class="code-bar"><span class="code-dot" aria-hidden="true"></span>tilted-page.ts</p>
+            <pre
+              class="code-box"
+              tabindex="0"
+              role="region"
+              aria-label="Code sample: a page that leans when you tilt the phone"
+            ><code id="sample"></code></pre>
+          </div>
+          <div class="build-notes">
+            <p>Tilt the phone and the whole page leans with it. Those ten lines also get you:</p>
+            <ul>
+              <li>a code to scan and a five-letter room code</li>
+              <li>a phone page that needs no install</li>
+              <li>tilt, point and shake as numbers</li>
+              <li>a virtual phone for desks with no phone</li>
+            </ul>
+            <p><a class="quiet" href="https://github.com/luvudeshi/planchette/tree/main/kit">Read the kit on GitHub</a></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot wrap">
+      <p class="foot-line">Nothing leaves the room. Motion goes from the phone to the screen directly.</p>
+      <ul class="foot-links">
+        <li><a href="https://github.com/luvudeshi/planchette">Source on GitHub</a></li>
+        <li><a href="https://github.com/luvudeshi/planchette/blob/main/LICENSE">MIT licence</a></li>
+        <li><a href="/kit/pad/">Have a room code? Open the phone page</a></li>
+      </ul>
+      <p class="foot-small">Made for Kiroween 2026, in the Skeleton Crew category.</p>
+    </footer>
+
     <script type="module" src="/site/main.ts"></script>
   </body>
 </html>

@@ -158,7 +158,7 @@ export const SCENE = {
   width: 640,
   height: 560,
   board: { x: 40, y: 24, tiltDeg: -2 },
-  phone: { x: 512, y: 420 },
+  phone: { x: 552, y: 452, scale: 0.85 },
   candle: { x: 92, y: 452 },
 } as const;
 
@@ -208,11 +208,11 @@ export function seanceCss(timeline: Timeline): string {
         { at: READOUT_CLEAR_AT, opacity: 1 },
         { at: 1, opacity: LETTER_DIM },
       ]),
-      `.readout [data-letter="${i}"] { animation: seance-letter-${i} ${duration} linear infinite; }`,
+      `.seance .readout [data-letter="${i}"] { animation: seance-letter-${i} ${duration} linear infinite; }`,
     );
   });
 
-  rules.push('.seance.is-paused .planchette, .seance.is-paused .phone { animation-play-state: paused; }');
+  rules.push('.seance.is-paused * { animation-play-state: paused; }');
 
   const indented = rules.join('\n').replace(/^/gm, '  ');
   return `@media (prefers-reduced-motion: no-preference) {\n${indented}\n}\n`;

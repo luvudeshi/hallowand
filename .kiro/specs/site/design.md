@@ -18,8 +18,8 @@ First-time lens: in the first ten seconds a judge reads one sentence, sees a pho
 
 ```
 index.html                     words, links, card pictures (static SVG), mount points
-site/main.ts                   entry: fonts, styles, mounts the illustration and the sample
-site/site.css                  every style for the page; colours only through tokens
+site/main.ts                   entry: fonts, mounts the illustration and the sample, tab icon
+site/site.css                  every style for the page; colours only through tokens; linked from index.html
 site/hero/board.ts             pure: board size, where each letter sits
 site/hero/seance.ts            pure: the timeline, the phone pose, keyframe text
 site/hero/render.ts            DOM: builds the SVG and the read-out from the pure parts
@@ -32,7 +32,11 @@ tests/unit/site-style.test.ts
 tests/property/site.property.test.ts
 ```
 
-`site/main.ts` imports, in this order: `@fontsource-variable/fraunces/full.css` (the soft and wonky axes are used on the headline only), `@fontsource/ibm-plex-sans/400.css`, `500.css`, `600.css`, `@fontsource/ibm-plex-mono/400.css`, `500.css`, `../kit/styles/tokens.css`, `./site.css`.
+`site/main.ts` imports the fonts: `@fontsource-variable/fraunces/full.css` (the soft and wonky axes are used on the headline only), `@fontsource/ibm-plex-sans/400.css`, `500.css`, `600.css`, `@fontsource/ibm-plex-mono/400.css`, `500.css`.
+
+`index.html` links `site/site.css` itself, and `site.css` starts with `@import '../kit/styles/tokens.css'`. So the page is styled before any script runs, and without script (2.13). Until the fonts arrive the token stacks fall back to Georgia and the system fonts.
+
+`main.ts` also draws the tab icon and sets the browser's toolbar colour from the token values it reads with `getComputedStyle`, so those two need no colour written in `index.html`.
 
 ## Page structure
 
@@ -52,7 +56,7 @@ Section headers use one pattern: the `h2` on the left and its paragraph on the r
 | Window | Layout | Body | Headline | Code |
 |---|---|---|---|---|
 | 390 px | one column; illustration under the hero text; cards stacked | 17 px | 40 px | 14 px, box scrolls sideways |
-| 1280 x 720 | hero two columns (text 6, art 6); cards side by side | 18 px | about 59 px | 18 px |
+| 1280 x 720 | hero two columns (text a little wider than the art); cards side by side | 18 px | about 56 px | 18 px |
 | 1920 x 1080 | same, content column capped at 1200 px and centred | 19 px | 68 px | 18 px |
 
 The hero is `min-height: calc(100dvh - top bar)` from 900 px up, so the first screen is the hero and nothing else (1.6). Links and buttons are at least 48 px tall. Mono labels (folder names, gesture lists) are 16 px, `--bone-dim`, never smaller (6.5, 7.3).
@@ -71,6 +75,7 @@ Computed from `kit/styles/tokens.css` by `tests/unit/site-style.test.ts`:
 | `--ember` | `--ink-2` | Last Ride accents, keywords in code | 4.5 |
 | `--spectral` | `--ink` | focus ring, lit read-out | 4.5 |
 | `--spectral` | `--ink-2` | Clicker accents, strings in code | 4.5 |
+| `--ink` | `--bone` | the slide and the ghost in the card pictures | 7 |
 
 Glows that need a see-through colour use `color-mix(in srgb, var(--token) N%, transparent)` after a plain declaration, so a browser without `color-mix` keeps a solid border and loses only the glow. The grain is an SVG noise filter in a data URL; it holds no colour value.
 
@@ -140,12 +145,18 @@ With no letters the timeline is two stops at `HOME`. "IT MOVES" takes about 10 s
 ### Render (`site/hero/render.ts`)
 
 ```ts
-export function mountSeance(host: HTMLElement, readout: HTMLElement): void;
+export function mountSeance(figure: HTMLElement, stage: HTMLElement, readout: HTMLElement): void;
 ```
 
-Builds the SVG with `createElementNS` (no `innerHTML`), sets `aria-hidden="true"` on it (the host already has `role="img"` and a label in `index.html`, 2.12), fills the read-out with one `span` per character of `BOARD_WORD`, and starts an `IntersectionObserver` that adds `is-paused` to the host while it is off screen (2.11). Where `IntersectionObserver` is missing the animation simply keeps running.
+Builds the SVG inside `stage` with `createElementNS` (no `innerHTML`), sets `aria-hidden="true"` on it (the stage already has `role="img"` and a label in `index.html`, 2.12), fills the read-out with one `span` per character of `BOARD_WORD`, and starts an `IntersectionObserver` that adds `is-paused` to the `figure` that holds both while the stage is off screen (2.11). Where `IntersectionObserver` is missing the animation simply keeps running.
 
 The planchette is a teardrop path with a round hole (fill rule `evenodd`), so the letter under the window shows through. Its window ring is `--spectral` with a soft glow. The phone shows a room code in mono (`K7M2Q`, a valid code) and the word "connected" beside a ring, so the state is not carried by colour alone. The candle flame flickers with a transform and opacity loop defined in `site.css` under the same media query.
+
+Where things sit in the picture is one constant, `SCENE` in `seance.ts`: the board's corner at `(40, 24)`, the candle at `(92, 452)` in front of the board's lower left corner, and the phone at `(552, 452)`, drawn at 0.85 size so it covers the board's lower right corner and no letter.
+
+## The cards
+
+Each card is an `article` with a picture, a mono label ("Play" or "Work"), an `h3` that holds the link, one sentence, the gestures and the folder. The link's `::after` is stretched over the card, so the whole card is one target and its name for a screen reader is just the app's name (3.6). The pictures are static SVG in `index.html`: a ghost in a coffin kart on a moonlit graveyard road for Last Ride (the kart race in `product.md`), and a slide with a laser dot and an aimed phone for Clicker.
 
 ## The sample
 
