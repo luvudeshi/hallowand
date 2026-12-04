@@ -115,3 +115,11 @@
   - [x] 18.3 `hud-hints.ts`: no card while boosting; drift text "Hold a hard turn". _Requirements: 29.4, 29.5_
   - [x] 18.4 Tests: no card while boosting (fails without the change), the new drift copy, labels drawn at 18 px inside their plaques. _Requirements: 29.1, 29.2, 29.4, 29.5_
   - [x] 18.5 Pictures at 1280x720: a race frame with the labels and a frame with the brake hint. _Requirements: 29.1, 29.3_
+
+## Back to the kit (issue #85)
+
+- [x] 19. One quiet line to the Workshop
+  - [x] 19.1 `index.html`: `p.ride__kit` with an `a.ride__link` to `/kit/workshop/?start=wheel` at the end of `#title`'s column and of the `#finished` and `#over` cards. _Requirements: 30.1, 30.2, 30.4_
+  - [x] 19.2 `last-ride.css`: `.ride__kit` at 16 px or more in `--bone-dim`, put away with the steps when the full list of controls is open. _Requirements: 30.3, 30.5_
+  - [x] 19.3 Tests in `tests/unit/last-ride-view-kit.test.ts`: the three links (href and text), the line only inside the three panels and never in the bar, coach, how-to or pause panel, and the CSS sizes. _Requirements: 30.1 to 30.5_
+  - [x] 19.4 Pictures before and after at 1280x720 and 1440x900: the title and the finished panel. _Requirements: 30.6_

@@ -12,6 +12,7 @@ import {
 } from './adapter';
 import { candle, moonAndBats, startScreenDecor } from './decor';
 import { el, keyCap, planchetteMark } from './dom';
+import { KIT_LINE_HREF, KIT_LINE_LEAD, KIT_LINE_LINK } from './kit-line';
 import { createLoader } from './loader-view';
 
 export interface StartScreenOptions {
@@ -54,6 +55,9 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
     keyCap('?'),
     ' in a deck for every key.',
   ]);
+  // Back to the kit: the remote in this app is a Workshop design anyone can open and change.
+  const kitLink = el('a', { class: 'ck-kit-link', text: KIT_LINE_LINK, attrs: { href: KIT_LINE_HREF } });
+  const kitLine = el('p', { class: 'ck-kit' }, [`${KIT_LINE_LEAD} `, kitLink, '.']);
 
   // --- right column: the drop area -----------------------------------------------
   const input = el('input', {
@@ -81,7 +85,7 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
 
   const screen = el('div', { class: 'ck-start-wrap' }, [
     startScreenDecor(),
-    el('div', { class: 'ck-start' }, [el('div', { class: 'ck-start-about' }, [moonAndBats(), home, title, lead, steps, noPhone]), drop]),
+    el('div', { class: 'ck-start' }, [el('div', { class: 'ck-start-about' }, [moonAndBats(), home, title, lead, steps, noPhone, kitLine]), drop]),
   ]);
   root.replaceChildren(screen);
 

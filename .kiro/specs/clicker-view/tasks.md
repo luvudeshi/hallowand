@@ -54,3 +54,9 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 36. A soft moon with no hard edge. _Requirements: 14.6_
 - [x] 37. Re-break the sample deck's second slide in `scripts/make-sample-deck.mjs` and commit the new `apps/clicker/public/sample-deck.pdf`. _Requirements: 14.7_
 - [x] 38. Pictures at 1280 x 720: start screen, slides 1 to 6 with the virtual phone, slide 4 with it hidden; measure every card and panel against the drawn slide and its text. _Requirements: 14.2, 14.5_
+
+## Back to the kit (issue #85)
+
+- [x] 39. `view/kit-line.ts` (the words and the link, pure) and the line in `start-screen.ts` under the "No phone?" line; `.ck-kit` styles in `clicker.css`. _Requirements: 15.1 to 15.3_
+- [x] 40. Tests in `tests/unit/clicker-view-kit.test.ts`: the link's href and text, the start screen uses it, the presenter view and its helpers do not, and the CSS size and colours. _Requirements: 15.1, 15.3, 15.4_
+- [x] 41. Pictures before and after of the start screen at 1280 x 720, 1440 x 900 and 390 x 844; check nothing scrolls, wraps badly or is cut. _Requirements: 15.5_

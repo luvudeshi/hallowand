@@ -606,3 +606,16 @@ drive.
 3. THE SYSTEM SHALL draw the brake hint as a down chevron over a bar, never as two upright bars (the pause sign).
 4. WHILE a soul boost is running THE SYSTEM SHALL show no hint card.
 5. THE SYSTEM SHALL write the drift hint as "Drift" over "Hold a hard turn", so the word is said once.
+
+### Requirement 30: The game points back to the kit (issue #85)
+
+**User story:** As a judge who has just played, I want to learn that the phone controller I used is kit code I can open and change, so that I see the game as an example of the kit.
+
+#### Acceptance criteria
+
+1. THE title screen (`#title`), under its buttons, and both end screens (`#finished`, `#over`) SHALL each show one line: "Built with the Hallowand kit. Open this controller in the Workshop." Only "Open this controller in the Workshop" SHALL be a link, to `/kit/workshop/?start=wheel`.
+2. THE line SHALL be quieter than the main actions: plain text with an underlined link, no button shape, after "Choose your controller" and after "Ride again" and "Change controller".
+3. THE line SHALL be 16 px or more, with the text in `--bone-dim` (4.5:1 or more on the panel's ink) and the link in `--bone`, and the link SHALL have the visible focus ring of the other links and be at least 44 px tall.
+4. THE line SHALL live only inside those three panels, so it is not shown during the countdown, the race, the pause panel or the how-to card.
+5. WHEN the full list of controls is open on the title, THE line SHALL be put away with the steps and the note, so the title still fits the screen.
+6. ADDING the line SHALL NOT move the title's or the end screens' buttons off screen at 1280 by 720 or 1440 by 900.

@@ -237,6 +237,29 @@ body {
   color: var(--bone-dim);
 }
 
+/* Back to the kit: one quiet line, plain text with an underlined link. */
+.ck-kit {
+  max-width: 34em;
+  margin: 6px 0 0;
+  color: var(--bone-dim);
+  font-size: 1rem;
+}
+
+.ck-kit-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--bone-dim) 70%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
+.ck-kit-link:hover {
+  text-decoration-color: var(--bone);
+}
+
 /* Key and what it does, one pair to a row. Used by the keys sheet. */
 .ck-keys {
   display: grid;
