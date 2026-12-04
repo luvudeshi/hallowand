@@ -11,6 +11,10 @@ import type { DemoName } from './query';
 import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from './sample-layouts';
 
 const TICK_MS = 100;
+/** m/s², the kit's default shake threshold (DEFAULT_TUNING.shakeThreshold). */
+const SHAKE = 14;
+const LAPS = 3;
+const LAP_LENGTH = 1500;
 
 const NOTES: readonly string[] = [
   'Open with the table. One phone, one screen, nothing to install.',
@@ -48,7 +52,9 @@ function runScreen(end: Channel, name: DemoName): void {
   const held = new Set<string>();
   let greeted = false;
   let speed = 0;
-  let steer = 0;
+  let boost = 0;
+  let boostFlash = 0;
+  let distance = 0;
   let slide = 1;
   let elapsed = 0;
   let shown: DisplayPatch = {};
@@ -69,9 +75,25 @@ function runScreen(end: Channel, name: DemoName): void {
 
   const showAll = (): void => {
     if (name === 'last-ride') {
-      const lean = steer > 0.25 ? 'Leaning right.' : steer < -0.25 ? 'Leaning left.' : 'Steady.';
-      const status = held.has('brake') ? 'Braking.' : held.has('gas') ? `Rolling. ${lean}` : lean;
-      show({ speed: Math.round(speed), lanterns: 3, status });
+      const place = speed >= 110 ? '1st' : speed >= 80 ? '2nd' : speed >= 40 ? '3rd' : '5th';
+      const lap = 1 + (Math.floor(distance / LAP_LENGTH) % LAPS);
+      const status =
+        boostFlash > 0
+          ? 'Soul boost.'
+          : held.has('brake')
+            ? 'Braking.'
+            : boost >= 1
+              ? 'Boost is full. Shake to spend it.'
+              : held.has('gas')
+                ? 'Rolling.'
+                : 'Hold Gas to roll.';
+      show({
+        place: `${place} of 8`,
+        lap: `Lap ${lap} / ${LAPS}`,
+        speed: `${Math.round(speed)} mph`,
+        boost: Math.round(boost * 100) / 100,
+        status,
+      });
     } else {
       show({
         slide: `${slide} / ${NOTES.length}`,
@@ -87,12 +109,35 @@ function runScreen(end: Channel, name: DemoName): void {
     elapsed += TICK_MS;
     if (name === 'last-ride') {
       const push = held.has('brake') ? -6 : held.has('gas') ? 2.5 : -0.8;
-      speed = Math.min(120, Math.max(0, speed + push));
+      // Top speed is 120; a spent boost can carry it past that for a moment.
+      speed = Math.max(0, speed > 120 ? speed - 1.5 : Math.min(120, speed + push));
+      if (held.has('gas')) boost = Math.min(1, boost + 0.012);
+      boostFlash = Math.max(0, boostFlash - TICK_MS);
+      distance += speed * (TICK_MS / 1000);
     }
     showAll();
   }, TICK_MS);
 
-  end.onClose(() => clearInterval(timer));
+  /** A shake, or a click on the meter, empties the boost. A full one gives a push. */
+  const spendBoost = (): void => {
+    if (!greeted || boost <= 0) return;
+    if (boost >= 1) {
+      speed = Math.min(160, speed + 40);
+      boostFlash = 2000;
+      send({ k: 'vibrate', pattern: [30, 30, 60] });
+    }
+    boost = 0;
+    showAll();
+  };
+  const onPoke = (event: Event): void => {
+    if (event.target instanceof Element && event.target.closest('[data-display="boost"]') !== null) spendBoost();
+  };
+  if (name === 'last-ride') document.addEventListener('pointerdown', onPoke);
+
+  end.onClose(() => {
+    clearInterval(timer);
+    document.removeEventListener('pointerdown', onPoke);
+  });
   end.onMessage((text) => {
     const result = decode(text);
     if (!result.ok) return;
@@ -103,9 +148,8 @@ function runScreen(end: Channel, name: DemoName): void {
       send({ k: 'welcome', v: PROTOCOL_VERSION, app, layout });
       showAll();
     } else if (msg.k === 'motion') {
-      // Sideways lean in the pose the layout is held in: enough to show that motion arrives.
-      const up = msg.frame.up;
-      steer = layout.orientation === 'landscape' ? up[1] * Math.sign(up[0] || 1) : up[0];
+      const { ax, ay, az } = msg.frame;
+      if (name === 'last-ride' && Math.hypot(ax, ay, az) >= SHAKE) spendBoost();
     } else if (msg.k === 'zone') {
       if (msg.phase === 'down') {
         held.add(msg.id);

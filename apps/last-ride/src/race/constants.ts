@@ -9,16 +9,26 @@ export const DEFAULT_LAPS = 3;
 export const DEFAULT_LAP_LENGTH = 800;
 export const DEFAULT_COUNTDOWN = 3;
 
+// Fair play: the road, the safe time after a hit and candles coming back (see fair.ts)
+export const CLEAR_START = 150; // metres with no hazard at the start
+export const HAZARD_GAP = 60; // least metres between two hazards
+export const HAZARD_LANE_GAP = 180; // least metres between two hazards in one lane
+export const SAFE_SECONDS = 3; // safe time after a hit, so one cluster takes one candle
+export const RELIGHT_METRES = 100; // clean metres that relight one candle
+export const SPARE_LIVES = 8; // lent to the wrapped game for one step, so only the race ends it
+export const KERB_MARGIN = 0.05; // metres the kerb keeps the kart inside the road edge
+
 // Drift and charge
 export const DRIFT_STEER = 0.6;
 export const DRIFT_STEER_BUTTON = 0.45;
 export const DRIFT_MIN_SPEED = 12;
 export const CHARGE_SECONDS = 2.4;
-export const LANTERN_CHARGE = 0.15;
+export const LANTERN_CHARGE = 0.34; // one lantern is a tier 1 charge
+export const START_CHARGE = 0.34; // every race starts with one small boost ready
 
 // Soul boost, by tier 0..3
-export const BOOST_FACTOR: readonly [number, number, number, number] = [1, 1.15, 1.25, 1.38];
-export const BOOST_SECONDS: readonly [number, number, number, number] = [0, 0.8, 1.2, 1.8];
+export const BOOST_FACTOR: readonly [number, number, number, number] = [1, 1.3, 1.4, 1.5];
+export const BOOST_SECONDS: readonly [number, number, number, number] = [0, 1.5, 2.2, 3];
 
 // Rival karts
 export const RIVAL_HALF_WIDTH = 0.7;
@@ -30,8 +40,8 @@ export const RIVAL_LATERAL = 4;
 export const RIVAL_STEER_GAIN = 3;
 
 // Rival pace, as a share of the game's top speed
-export const PACE_MIN = 0.93;
-export const PACE_MAX = 1;
+export const PACE_MIN = 0.88;
+export const PACE_MAX = 1.04;
 export const PACE_WAVE = 0.02;
 export const PACE_WAVE_MIN = 160;
 export const PACE_WAVE_MAX = 320;
@@ -40,7 +50,7 @@ export const PACE_WAVE_MAX = 320;
 export const BAND_NEAR = 20;
 export const BAND_FAR = 160;
 export const BAND_SLOW = 0.14;
-export const BAND_FAST = 0.12;
+export const BAND_FAST = 0.2;
 
 // Starting grid
 export const GRID_FIRST = 6;

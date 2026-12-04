@@ -32,9 +32,9 @@ export interface Overlay {
 }
 
 const PULSE_MS = 520;
-const SPOTLIGHT_DIM = 0.78;
+const SPOTLIGHT_DIM = 0.9;
 /** The spotlight's edge is soft: clear inside this share of the radius. */
-const SPOTLIGHT_CLEAR = 0.82;
+const SPOTLIGHT_CLEAR = 0.8;
 const TAU = Math.PI * 2;
 
 export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean): Overlay {
@@ -104,6 +104,12 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     dim.addColorStop(1, toRgba(tokens.ink, SPOTLIGHT_DIM));
     c.fillStyle = dim;
     c.fillRect(0, 0, stage.width, stage.height);
+    // A thin rim, so the lit circle reads on a dark slide too.
+    c.strokeStyle = toRgba(tokens.spectral, 0.35);
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(centre.x, centre.y, radius * 0.9, 0, TAU);
+    c.stroke();
   }
 
   function drawLaser(c: CanvasRenderingContext2D, now: number, opacity: number): void {
@@ -112,18 +118,23 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
     // In the spotlight the circle does the pointing, so the dot steps back.
     const radius = laserRadius(stage) * (state.spotlight ? 0.6 : 1);
 
-    c.lineCap = 'round';
-    for (const segment of trailSegments(trail, now)) {
-      if (segment.alpha <= 0) continue;
-      const from = unitToStage(segment.from, stage);
-      const to = unitToStage(segment.to, stage);
-      const width = Math.max(1, radius * 1.7 * segment.width);
-      for (const pass of [
-        { style: toRgba(tokens.ink, 0.3 * segment.alpha * opacity), width: width + 3 },
-        { style: toRgba(tokens.spectral, 0.55 * segment.alpha * opacity), width },
-      ]) {
-        c.strokeStyle = pass.style;
-        c.lineWidth = pass.width;
+    // The trail is a will-o'-the-wisp: a soft glow that thins and fades behind the dot.
+    // A faint dark layer goes under it, so the glow still shows on a white slide.
+    const segments = trailSegments(trail, now);
+    // Flat ends: round ones would overlap along the trail and pile the faint layers up into a solid line.
+    c.lineCap = 'butt';
+    for (const pass of [
+      { colour: tokens.ink, alpha: 0.14, width: 3.6 },
+      { colour: tokens.spectral, alpha: 0.1, width: 3.2 },
+      { colour: tokens.spectral, alpha: 0.2, width: 2 },
+      { colour: tokens.spectral, alpha: 0.55, width: 0.8 },
+    ]) {
+      for (const segment of segments) {
+        if (segment.alpha <= 0) continue;
+        const from = unitToStage(segment.from, stage);
+        const to = unitToStage(segment.to, stage);
+        c.strokeStyle = toRgba(pass.colour, pass.alpha * segment.alpha * opacity);
+        c.lineWidth = Math.max(1, radius * pass.width * segment.width);
         c.beginPath();
         c.moveTo(from.x, from.y);
         c.lineTo(to.x, to.y);
@@ -138,13 +149,13 @@ export function createOverlay(tokens: CanvasTokens, reducedMotion: () => boolean
       c.fill();
     };
 
-    // A soft glow for dark slides, then a soft shadow and a hard ring for white ones.
-    const glow = c.createRadialGradient(centre.x, centre.y, radius, centre.x, centre.y, radius * 3.2);
-    glow.addColorStop(0, toRgba(tokens.spectral, 0.32 * opacity));
+    // A soft glow for dark slides, then a soft shadow and a solid dark outline for white ones.
+    const glow = c.createRadialGradient(centre.x, centre.y, radius, centre.x, centre.y, radius * 3.6);
+    glow.addColorStop(0, toRgba(tokens.spectral, 0.38 * opacity));
     glow.addColorStop(1, toRgba(tokens.spectral, 0));
-    circle(radius * 3.2, glow);
-    circle(radius + 6, toRgba(tokens.ink, 0.22 * opacity));
-    circle(radius + 2.5, toRgba(tokens.ink, 0.92 * opacity));
+    circle(radius * 3.6, glow);
+    circle(radius + 7, toRgba(tokens.ink, 0.25 * opacity));
+    circle(radius + 3, toRgba(tokens.ink, opacity));
     circle(radius, toRgba(tokens.spectral, opacity));
     circle(radius * 0.36, toRgba(tokens.bone, 0.9 * opacity));
   }

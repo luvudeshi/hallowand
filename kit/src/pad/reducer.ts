@@ -195,9 +195,19 @@ function release(model: PadModel, kit: ZoneKit, send: boolean): Step {
   return [{ ...model, zones: send ? zones : kit.emptyZoneState(), pointers: NO_POINTERS }, effects];
 }
 
+/**
+ * True when the layout asks for a gesture and the phone gives no motion. The plan then
+ * keeps a row for the "keeps its secrets" line.
+ */
+export function showsMotionNotice(model: PadModel): boolean {
+  if (model.layout === null || model.layout.gestures.length === 0) return false;
+  return model.motion === 'denied' || model.motion === 'unavailable';
+}
+
 function replan(model: PadModel): PadModel {
   if (model.layout === null) return model.plan === null ? model : { ...model, plan: null };
-  return { ...model, plan: planLayout(model.layout, model.viewport, model.insets, model.side) };
+  const plan = planLayout(model.layout, model.viewport, model.insets, model.side, showsMotionNotice(model));
+  return { ...model, plan };
 }
 
 function samePlace(a: PadPlan | null, b: PadPlan | null): boolean {
@@ -332,7 +342,7 @@ function apply(model: PadModel, event: PadEvent, kit: ZoneKit): Step {
       return model.tapped ? [model, []] : [{ ...model, tapped: true }, [{ type: 'wake-lock' }]];
     case 'permission':
       if (model.motion !== 'unknown') return [model, []];
-      return [{ ...model, motion: event.result === 'granted' ? 'granted' : 'denied' }, []];
+      return [replan({ ...model, motion: event.result === 'granted' ? 'granted' : 'denied' }), []];
     case 'joined':
       if (model.link !== 'joining' && model.link !== 'reconnecting') return [model, []];
       return [{ ...model, link: 'open', attempts: 0, helloSent: false, welcomed: false }, []];
@@ -382,7 +392,8 @@ function apply(model: PadModel, event: PadEvent, kit: ZoneKit): Step {
       return [next, effects];
     }
     case 'motion-unavailable':
-      return model.motion === 'granted' ? [{ ...model, motion: 'unavailable' }, []] : [model, []];
+      // The zones move down a row for the notice; fingers that are down stay down.
+      return model.motion === 'granted' ? [replan({ ...model, motion: 'unavailable' }), []] : [model, []];
     case 'pointer':
       return onPointer(model, event, kit);
     case 'resize': {

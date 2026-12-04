@@ -7,6 +7,7 @@ import {
   BUMP_SECONDS,
   GRID_FIRST,
   GRID_GAP,
+  START_CHARGE,
   autopilot,
   createRace,
   standings,
@@ -40,7 +41,12 @@ describe('createRace', () => {
   // Req 1.1
   it('wraps a fresh game and waits on the grid', () => {
     const s = createRace(7);
-    expect(s.game).toEqual(createGame(7, { curveScale: 1 }));
+    // The game is the fresh one, with some of its hazards taken off the road (Req 15.1).
+    const fresh = createGame(7, { curveScale: 1 });
+    expect({ ...s.game, obstacles: [] }).toEqual({ ...fresh, obstacles: [] });
+    for (const o of s.game.obstacles) expect(fresh.obstacles).toContainEqual(o);
+    const lanterns = fresh.obstacles.filter((o) => o.kind === 'lantern');
+    expect(s.game.obstacles.filter((o) => o.kind === 'lantern')).toEqual(lanterns);
     expect(s.seed).toBe(s.game.seed);
     expect(s.phase).toBe('countdown');
     expect(s.countdown).toBe(3);
@@ -58,7 +64,8 @@ describe('createRace', () => {
     expect(s.dnf).toBe(false);
     expect(s.finishTime).toBeNull();
     expect(s.finishPlace).toBeNull();
-    expect(s.boost).toEqual({ charge: 0, tier: 0, active: false, activeTier: 0, remaining: 0, factor: 1 });
+    // One small boost is ready from the start (Req 11.7).
+    expect(s.boost).toEqual({ charge: START_CHARGE, tier: 1, active: false, activeTier: 0, remaining: 0, factor: 1 });
     expect(s.drift).toEqual({ active: false, direction: 0, time: 0 });
     expect(s.pace).toBe(1);
     expect(s.displaySpeed).toBe(0);
@@ -248,9 +255,14 @@ describe('laps and the finish', () => {
 
 describe('did not finish', () => {
   // Req 9.1
-  it('ends as dnf when the wrapped game runs out of lives', () => {
-    // Straight down the middle with the gas held: sooner or later three hazards are in the way.
-    const { state, events } = drive(createRace(4, { countdown: 0, rivals: 0 }), () => GAS, ended);
+  it('ends as dnf when the last candle goes out', () => {
+    // Three headstones in the kart's lane, each after the safe time of the one before and
+    // too soon for a candle to relight. Straight down the middle with the gas held.
+    const start = createRace(4, { countdown: 0, rivals: 0, curveScale: 0 });
+    const wall = [30, 110, 190].map((z, i) => ({ id: -3 + i, kind: 'headstone' as const, z, x: 0, vx: 0, spent: false }));
+    const lanterns = start.game.obstacles.filter((o) => o.kind === 'lantern' && o.x !== 0);
+    const blocked = { ...start, game: { ...start.game, obstacles: [...wall, ...lanterns] } };
+    const { state, events } = drive(blocked, () => GAS, ended);
     expect(state.phase).toBe('dnf');
     expect(state.dnf).toBe(true);
     expect(state.finished).toBe(false);

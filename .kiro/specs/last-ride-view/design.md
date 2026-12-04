@@ -137,6 +137,7 @@ export type RideEvent =
   | { type: 'charge'; tier: number }   // the boost meter reached a tier
   | { type: 'bump' }                   // a rival's kart touched ours
   | { type: 'boost'; tier: number } | { type: 'lap'; lap: number }
+  | { type: 'candle'; lives: number; atLap: boolean }   // one candle relit (race Req 15.4)
   | { type: 'finish'; place: number; time: number };
 export interface RideInput { steer: number; gas: boolean; brake: boolean; boost: boolean }
 ```
