@@ -4,24 +4,24 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## Pure pieces
 
-- [ ] 1. Add `copy.ts` (voice table lines word for word) and `query.ts` (`readQuery`) with example tests. _Requirements: 1.1, 1.2, 1.5, 1.6, 11.6_
-  - [ ] 1.1 Property 13: the URL reader is total. _Requirements: 1.6_
-- [ ] 2. Add `geometry.ts`: `nextSide`, `rotationFor`, `stageSize`, `toStage`, `toViewport`, `rotateInsets`, `contains`, with example tests for each rotation. _Requirements: 7.1 to 7.5_
-  - [ ] 2.1 Property 5: rotation choice. _Requirements: 7.1, 7.2, 7.3_
-  - [ ] 2.2 Property 6: coordinates turn exactly. _Requirements: 7.4, 7.5_
-- [ ] 3. Add `sample-layouts.ts` (Last Ride, Clicker) and `plan.ts`: `planLayout`, `hitTest`, with example tests at 390 × 844 and 844 × 390. _Requirements: 4.1 to 4.4, 4.7, 4.9, 4.10_
-  - [ ] 3.1 Property 1: at most one zone. _Requirements: 4.1, 4.5_
-  - [ ] 3.2 Property 2: no dead gaps. _Requirements: 4.3, 4.6_
-  - [ ] 3.3 Property 3: order is kept. _Requirements: 4.2, 4.4_
-  - [ ] 3.4 Property 4: reference layouts are thumb-sized. _Requirements: 4.8, 4.9, 4.10_
-- [ ] 4. Add `display.ts`: `keepValues`, `applyPatch`, `meterFraction`, `safeImageSrc`, `readoutText`, `displayLabel`, with example tests. _Requirements: 6.1 to 6.4, 6.6_
-  - [ ] 4.1 Property 11: read-outs stay in bounds. _Requirements: 6.2, 6.3, 6.4_
+- [x] 1. Add `copy.ts` (voice table lines word for word) and `query.ts` (`readQuery`) with example tests. _Requirements: 1.1, 1.2, 1.5, 1.6, 11.6_
+  - [x] 1.1 Property 13: the URL reader is total. _Requirements: 1.6_
+- [x] 2. Add `geometry.ts`: `nextSide`, `rotationFor`, `stageSize`, `toStage`, `toViewport`, `rotateInsets`, `contains`, with example tests for each rotation. _Requirements: 7.1 to 7.5_
+  - [x] 2.1 Property 5: rotation choice. _Requirements: 7.1, 7.2, 7.3_
+  - [x] 2.2 Property 6: coordinates turn exactly. _Requirements: 7.4, 7.5_
+- [x] 3. Add `sample-layouts.ts` (Last Ride, Clicker) and `plan.ts`: `planLayout`, `hitTest`, with example tests at 390 × 844 and 844 × 390. _Requirements: 4.1 to 4.4, 4.7, 4.9, 4.10_
+  - [x] 3.1 Property 1: at most one zone. _Requirements: 4.1, 4.5_
+  - [x] 3.2 Property 2: no dead gaps. _Requirements: 4.3, 4.6_
+  - [x] 3.3 Property 3: order is kept. _Requirements: 4.2, 4.4_
+  - [x] 3.4 Property 4: reference layouts are thumb-sized. _Requirements: 4.8, 4.9, 4.10_
+- [x] 4. Add `display.ts`: `keepValues`, `applyPatch`, `meterFraction`, `safeImageSrc`, `readoutText`, `displayLabel`, with example tests. _Requirements: 6.1 to 6.4, 6.6_
+  - [x] 4.1 Property 11: read-outs stay in bounds. _Requirements: 6.2, 6.3, 6.4_
 
 ## Touch points with other issues
 
-- [ ] 5. Add `standin/zones.ts` to the gestures spec's signatures, with example tests (tap, slow press, left the zone, cancel, hold, two fingers, unknown ids). _Requirements: 5.2_
-  - [ ] 5.1 Property 14: the stand-in zone helper keeps its promises. _Requirements: 5.2_
-- [ ] 6. Add `kit-adapter.ts` (`zoneKit`, `loadSensors`, `loadTransport`, `errorCode`) and `standin/sensors.ts`. Type-check only for the DOM half. _Requirements: 1.5, 2.2, 2.6, 12.2_
+- [x] 5. Add `standin/zones.ts` to the gestures spec's signatures, with example tests (tap, slow press, left the zone, cancel, hold, two fingers, unknown ids). _Requirements: 5.2_
+  - [x] 5.1 Property 14: the stand-in zone helper keeps its promises. _Requirements: 5.2_
+- [x] 6. Add `kit-adapter.ts` (`zoneKit`, `loadSensors`, `loadTransportFactory`, `errorCode`) and `standin/sensors.ts`. Type-check only for the DOM half. _Requirements: 1.5, 2.2, 2.6, 12.2_
 
 ## The reducer
 

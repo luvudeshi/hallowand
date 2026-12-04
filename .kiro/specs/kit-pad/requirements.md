@@ -25,7 +25,7 @@ Sources: `.kiro/steering/tech.md` (contract, protocol), `sensors.md` (points 1, 
 1. WHEN the page opens with `?r=` holding a valid room code (after `normaliseRoomCode`) THE pad SHALL start joining that room at once, before the first tap.
 2. WHEN the page opens with no `r`, or with an `r` that is not a room code, THE pad SHALL show a five-letter input and a join button.
 3. WHEN the person submits text that `normaliseRoomCode` accepts THE pad SHALL join that room.
-4. IF the submitted text is not a room code, or the first join fails with `peer-unavailable` or `timeout`, THEN THE pad SHALL show the input again with "No table by that name. Check the five letters under the code."
+4. IF the submitted text is not a room code, or the first join still fails with `peer-unavailable` or `timeout` after two more tries (1 s and 2 s later), THEN THE pad SHALL show the input again with "No table by that name. Check the five letters under the code." The extra tries are there because a reloaded phone page can ask in the moment between the screen dropping its old channel and hosting again.
 5. WHERE the URL has `dev=tabs` THE pad SHALL join through the broadcast transport, so two tabs of one browser can pair.
 6. Reading the URL SHALL be a pure function that never throws and returns either a valid room code or null.
 
@@ -83,7 +83,7 @@ Sources: `.kiro/steering/tech.md` (contract, protocol), `sensors.md` (points 1, 
 
 1. THE pad SHALL render one read-out per `DisplaySpec`, with its `label` (or its `id` when there is no label): `text` and `number` as mono text, `meter` as a bar, `image` as a thumbnail, `notes` as a scrollable panel of large text.
 2. WHEN a `display` message arrives THE pad SHALL update only the read-outs whose id is in the current layout, and SHALL ignore other keys.
-3. A `meter` value SHALL be shown as a fraction clamped to 0..1. A value that is not a finite number SHALL show as 0.
+3. A `meter` value SHALL be read as a fraction of full and clamped to 0..1 (the contract does not give a range; 0..1 is this spec's reading). A value that is not a finite number SHALL show as 0.
 4. An `image` value SHALL be shown only if it is a string that starts with `data:image/`. Anything else SHALL show no picture, so the page never loads a remote address.
 5. `notes` text SHALL be at least 20 px and SHALL scroll inside its own panel without moving the page.
 6. WHEN a new layout arrives THE pad SHALL keep the values of read-outs whose id and kind are unchanged and drop the rest.
@@ -123,7 +123,8 @@ Sources: `.kiro/steering/tech.md` (contract, protocol), `sensors.md` (points 1, 
 
 **User story:** As a user whose connection blinked, I want the page to say so and fix itself.
 
-1. WHEN the channel closes without a `bye` THE pad SHALL show "The spirits wandered off. Hold on — calling them back." and join again after 1 s, then 2 s, then 4 s four more times (about 19 s in all, matching the screen side).
+1. WHEN the channel closes without a `bye` THE pad SHALL show "The spirits wandered off. Hold on — calling them back." and join again after 1 s, then 2 s, then 4 s five more times (23 s of waiting in all, a little longer than the screen side's 20 s, so the phone is never the first to give up).
+5. Every join after the first SHALL use a new transport object and a join timeout of 4 s, and SHALL be retried on any failure, `timeout` and `peer-unavailable` included. A returning phone that the screen turns away only finds out by timeout, and a closed transport stays closed.
 2. WHEN a rejoin succeeds THE pad SHALL go back to the pad with the new `welcome`.
 3. IF every rejoin fails, or the first join fails for a reason other than a wrong code, THEN THE pad SHALL show "No answer from the other side. Scan again, or use the virtual phone." with a button that starts over.
 4. THE status text SHALL sit in an element with `role="status"` so screen readers announce it.

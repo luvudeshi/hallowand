@@ -169,9 +169,10 @@ export interface PadModel {
   readonly insets: Insets;              // viewport frame
   readonly side: Side;
   readonly plan: PadPlan | null;
-  readonly zones: ZoneStateLike;        // owned by the zone helper, opaque here
+  readonly zones: ZoneStateLike | null; // owned by the zone helper, opaque here
   readonly pointers: Readonly<Record<string, TrackedPointer>>;
   readonly reading: boolean;            // sensors are on
+  readonly clock: number;               // latest phone-clock time seen; stamps the `up` of a forced release
 }
 
 export type PadEvent =
@@ -192,14 +193,16 @@ export type PadEvent =
   | { type: 'retry' };
 
 export type PadEffect =
-  | { type: 'join'; room: string; delayMs: number }
+  | { type: 'join'; room: string; delayMs: number; retry: boolean }
   | { type: 'send'; msg: PhoneMessage; reliable: boolean }
   | { type: 'vibrate'; pattern: number[] }
   | { type: 'sensors'; on: boolean }
   | { type: 'wake-lock' }
   | { type: 'hang-up' };
 
-export const RETRY_DELAYS_MS: readonly number[];   // [1000, 2000, 4000, 4000, 4000, 4000]
+export const RETRY_DELAYS_MS: readonly number[];        // [1000, 2000, 4000, 4000, 4000, 4000, 4000], after a drop
+export const FIRST_JOIN_DELAYS_MS: readonly number[];   // [1000, 2000], before calling a code wrong
+export const RETRY_JOIN_TIMEOUT_MS = 4000;              // joinTimeoutMs for every join with retry: true
 export function initialModel(): PadModel;
 export function reduce(model: PadModel, event: PadEvent, kit: ZoneKit): [PadModel, PadEffect[]];
 export type Screen = 'code' | 'tap' | 'wait' | 'pad' | 'lost' | 'ended';
@@ -222,8 +225,8 @@ Rules, in the order `reduce` applies them:
 | `tap` | `tapped = true`, effect `wake-lock`. |
 | `permission` | `motion = granted` or `denied` (only from `unknown`). |
 | `joined` | link `open`, `attempts = 0`, `helloSent = false`, `welcomed = false`. |
-| `join-failed` | First join: `peer-unavailable` or `timeout` gives `no-table`, anything else `lost`. While reconnecting: `attempts + 1`; if a delay is left, effect `join` with it, else `lost`. |
-| `closed` | From `open` or `joining`: link `reconnecting`, forget pointers, effect `join` after the first delay. From `ended`, `lost`, `idle`, `no-table`: nothing. |
+| `join-failed` | `attempts + 1`. First join: if a `FIRST_JOIN_DELAYS_MS` entry is left (and the code is not `unsupported`), effect `join` with it; else `peer-unavailable` or `timeout` gives `no-table`, anything else `lost`. While reconnecting: if a `RETRY_DELAYS_MS` entry is left, effect `join` with it, else `lost`. Every such join has `retry: true`. |
+| `closed` | From `open`: link `reconnecting`, forget pointers, effect `join` after the first delay. From any other link: nothing. |
 | `message welcome` | Link open only. Store app, layout, values kept by id and kind, new plan, `welcomed = true`. Release pointers first. |
 | `message layout` | After welcome only. Release pointers (sends `up`), then as above. |
 | `message display` | After welcome only. `applyPatch`. |
@@ -241,7 +244,7 @@ Rules, in the order `reduce` applies them:
 
 Pointers: `down` maps the point with `toStage`, runs `hitTest`, and if a zone is hit and the pointer is new, records it and feeds `{ phase: 'down', pointer, zone, t }` to the zone helper. `move` feeds `{ phase: 'move', pointer, inside }` where `inside` means the point still hits the zone it went down on. `up` and `cancel` feed through and forget the pointer. Each event the helper returns becomes a reliable `zone` message. "Release pointers" feeds a `cancel` for every tracked pointer, which makes the helper emit `up` for held `hold` zones. The reducer never reads inside the helper's state.
 
-`screenOf`: `code` when there is no room or the link is `no-table`; `lost`; `ended`; `tap` while not tapped; `pad` when welcomed (also under the reconnecting notice); otherwise `wait`.
+`screenOf`: `code` when there is no room or the link is `no-table`; `lost`; `ended`; `tap` while not tapped; `pad` once a layout has arrived (it stays up, dimmed, under the reconnecting notice until the next `welcome`); otherwise `wait`.
 
 ### kit-adapter.ts (the only touch point with other issues)
 
@@ -263,24 +266,30 @@ export interface SensorKit {
 export const zoneKit: ZoneKit;                         // gestures/zones.ts when present, else the stand-in
 export const zoneKitSource: 'kit' | 'stand-in';
 export function loadSensors(): Promise<SensorKit>;     // sensors/index.ts when present, else the stand-in
-export function loadTransport(dev: 'tabs' | null): Promise<Transport>;
+export type TransportFactory = (options?: { joinTimeoutMs?: number }) => Transport;
+export function loadTransportFactory(dev: 'tabs' | null): Promise<TransportFactory>;   // a new transport per join
 export function errorCode(error: unknown): string;     // TransportError.code, or 'failed'
 ```
 
 The adapter finds the other issues' files with `import.meta.glob`, which gives an empty result when a file is not there yet. So this branch builds and type-checks on its own, and picks up the real modules with no edit the moment they are on `main`. Each export it needs is checked with `typeof … === 'function'`; a missing one falls back to the stand-in and logs one `[planchette]` warning.
 
-## Assumptions about code that has not landed
+## What the pad relies on in code from other issues
 
-Read from `origin/task/2-transport` and `origin/task/3-gestures` on 4 December. To be checked again when they merge.
+Read from `origin/task/2-transport` at 7f04c47 (pull request #18, with its cross-team review) and `origin/task/3-gestures` at 7b11937 (pull request #21) on 4 December. Neither is on `main` yet, so nothing here has run against the real modules.
 
-1. `kit/src/transport/index.ts` exports `broadcastTransport(): Transport` now and `peerTransport(): Transport` later. Until `peerTransport` exists, a normal join rejects and the page shows the "No answer" message; `?dev=tabs` works as soon as the broadcast transport is present.
-2. `join()` rejects with a `TransportError` that has a string `code` (`peer-unavailable`, `timeout`, `broker-unreachable`, `unsupported`, `closed`, `failed`).
-3. `Channel.send(data, { reliable: false })` is how motion is sent unreliably.
-4. `kit/src/sensors/index.ts` will export `needsPermission()`, `requestPermission(): Promise<'granted' | 'denied'>` and `readMotion(onFrame, { onUnavailable }) → stop`. Only the pure half is pushed so far.
-5. `kit/src/gestures/zones.ts` will export `emptyZoneState()` and `zoneStep(state, touch, zones) → [state, events]` with the `ZoneTouch` shape above, and a `cancel` releases a held `hold` zone (their requirement 7.4). `releaseAll` is not used, because their requirements and design give it different parameters.
-6. The zone helper runs on the phone, because the `zone` message in `protocol.ts` already carries `down`, `up` and `tap`. The diagram in the gestures design draws it on the screen side; the message shape decides.
-7. The screen side waits for `hello` after the channel opens (issue #4: "On `hello`: send `welcome`"). The pad joins before the tap to save time, so there can be a pause between the channel opening and `hello`.
-8. After a drop the screen hosts the same room code again, so the pad rejoins the same code.
+1. `kit/src/transport/index.ts` exports `peerTransport(options)` and `broadcastTransport(options)`; both take `joinTimeoutMs`. `join()` rejects with a `TransportError` that has a string `code`.
+2. A closed transport stays closed, so the pad makes a new transport for every join.
+3. A phone that comes back has a new peer id. While the screen still holds the old channel it turns the phone away, and the phone only learns by `timeout` (15 s by default). So every retry passes `joinTimeoutMs: 4000` and is retried on `timeout` and `peer-unavailable` alike.
+4. With `?dev=tabs` both tabs must carry the flag. `join()` announces for 8 s, then rejects with `peer-unavailable`.
+5. Messages are not chunked and a failed send closes the connection. The pad only ever sends small messages (`hello`, `motion`, `zone`, `pong`).
+6. `Channel.send(data, { reliable: false })` is how motion is sent unreliably.
+7. `kit/src/sensors/index.ts` exports `needsPermission()`, `requestPermission(): Promise<'granted' | 'denied'>` (never rejects) and `readMotion(onFrame, { onUnavailable }) → stop`.
+8. `kit/src/gestures/zones.ts` exports `emptyZoneState()` and `zoneStep(state, touch, zones) → [state, events]` with the `ZoneTouch` shape above. A `cancel` gives `up` for a held `hold` zone. It ignores touches whose `t` is not finite, so the reducer drops those first. `releaseAll` is not used: a `cancel` per tracked pointer does the same and keeps the pad's own pointer table in step.
+9. The zone helper runs on the phone, because the `zone` message in `protocol.ts` already carries `down`, `up` and `tap`.
+10. The screen side waits for `hello` after the channel opens (issue #4: "On `hello`: send `welcome`"). The pad joins before the tap to save time, so there can be a pause between the channel opening and `hello`.
+11. After a drop the screen hosts the same room code again, so the pad rejoins the same code.
+
+Open question for #4: a sleeping phone may not see its channel close. The screen's ping closes its own end; the pad has no timer of its own yet and relies on `onClose`.
 
 ## Data models
 
