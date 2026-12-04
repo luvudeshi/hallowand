@@ -42,3 +42,13 @@ First minute (issue #57):
 - [x] 28. Tests for 25 to 27 in `tests/unit/site-style.test.ts`. _Requirements: 13.1 to 13.6, 13.8, 13.9_
 - [x] 29. The Last Ride picture from the deployed 3D race, or the slot left as it is with the reason written down. _Requirements: 13.7_
 - [x] 30. Look at the running page at 1280 x 720, 1920 x 1080 and 375 x 812; fix what looks weak; save pictures. _Requirements: 13.5, 13.6, 13.9_
+
+Kit first (issue #79):
+
+- [x] 31. Hero and top bar: "Build a controller" as the one ember button to `/kit/workshop/`, the two apps as quiet links, no "How to try it", the new nav, the skip link to `#workshop`. _Requirements: 14.1 to 14.3, 14.8_
+- [x] 32. `section#workshop` in `index.html`: heading, the framed picture link, three numbered steps, the outlined "Open the Workshop" link; the picture at `site/shots/workshop.png`. _Requirements: 14.4, 14.5, 14.9_
+- [x] 33. Order and words: `#build` third with "Or start from ten lines." and the Workshop link; `#apps` then `#try`, reworded as examples. _Requirements: 14.6, 14.7, 14.12_
+- [x] 34. Styles for the frame, the stacked steps and the press, hover and focus states; nothing hidden without the reveal script. _Requirements: 14.5, 14.10, 14.11_
+- [x] 35. Tests for 31 to 34 in `tests/unit/site-style.test.ts`; property tests still at 200 runs or more. _Requirements: 14.1 to 14.10_
+- [x] 36. Look at the running page at 1280 x 720, 1440 x 900 and 390 x 844; fix what is seen; save pictures. _Requirements: 14.11_
+- [x] 37. `section#kiro`: heading, the line, three tiles with counts, the "How Kiro was used" link; a test that counts the files in `.kiro` and fails when the page differs. _Requirements: 14.13, 14.14_
