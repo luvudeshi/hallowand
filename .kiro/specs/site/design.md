@@ -272,3 +272,67 @@ Each is a fast-check test with at least 200 runs in `tests/property/site.propert
 - The apps will be served at `/apps/last-ride/` and `/apps/clicker/` and the phone page at `/kit/pad/` (the Vite entries in `vite.config.ts` and `tech.md`). The page only links to them.
 - `connect()` keeps the signature in `kit/src/types.ts`. The page never calls it. Only the sample is typed against it.
 - The kit folder on GitHub is `kit/` on the `main` branch.
+
+## Round 2 (issue #44)
+
+Design read, unchanged: a candle-lit seance table. Dials move to variance 6, motion 6, density 3. The first-time lens gets sharper: in the first five seconds the judge moves the mouse and the planchette answers.
+
+### The live hero (requirement 11)
+
+New pure module `site/hero/live.ts`. No DOM, tested in Node.
+
+```ts
+export interface Tilt { steer: number; pitch: number }          // both -1..1; plus is right and down the board
+export function tiltFromPointer(x: number, y: number, width: number, height: number): Tilt;
+export function tiltFromDevice(beta: number | null, gamma: number | null, restBeta: number): Tilt;
+export function targetPose(tilt: Tilt): Pose;                    // where on the board that tilt puts the planchette
+export function follow(from: Pose, to: Pose, dtMs: number): Pose; // one eased step, never past the target
+export function nearestLetter(point: Point): Glyph;              // for the reduced-motion snap
+export function letterUnder(point: Point): string | null;        // the letter inside the window, or null
+export function arrived(from: Pose, to: Pose): boolean;         // close enough that the eye cannot tell
+export interface Dwell { letter: string | null; sinceMs: number; taken: boolean; text: string }
+export function dwell(state: Dwell, letter: string | null, dtMs: number): Dwell;  // adds a letter after 350 ms on it, once per rest
+```
+
+- Pointer: `steer = 2 * x / width - 1`, `pitch = 2 * y / height - 1`, clamped. The whole window is the control surface, so the planchette is not glued to the cursor: the phone is what the visitor moves, and the planchette follows the phone.
+- Device: `gamma` (left and right) over 30 degrees is `steer`. `beta` (front and back) less the first reading, over 25 degrees, is `pitch`. Missing readings count as level.
+- `targetPose` maps a tilt onto the rectangle the window may visit (`STEER_AREA`: the border less the planchette's own outline, so the whole planchette stays on the board, not only its window), and leans the planchette a little with `steer`. Every letter is inside that rectangle.
+- `follow` moves a fraction `1 - exp(-dt / 110 ms)` of the way, so it eases and cannot overshoot. A frame of any length is safe.
+- `render.ts` owns the loop: pointer and device events set the target; one `requestAnimationFrame` loop writes the planchette's and the phone's `transform` and slides the dot on the phone's screen. While it runs the figure has the class `is-live`, which switches the loop keyframes off. After 6 s with no input the planchette glides home, the class comes off and the loop starts again from home, so there is no jump (11.7).
+- Taking over has no jump either: the first input reads where the loop has the planchette (its computed transform) and steering starts from there.
+- The phone leads and the planchette follows: the drawn phone uses the same follow step at two and a half times the speed.
+- A real phone starts steering only after it has tilted 8 percent of full tilt from where it was first held, and counts as still in use only while it moves 2 percent or more. So a phone lying on a table leaves the loop alone.
+- Steering is ignored while the picture is off screen.
+- The caption teaches at the moment of need. Script sets it to "Move the mouse. The phone tilts and the planchette follows." where there is a mouse, and to "Tilt this phone, or drag across the picture. The planchette follows." elsewhere. On the first input it becomes "It moves. Rest on a letter to write it down." While steering, the read-out shows the letters written so far and a dim dot for each empty place.
+- The stage has `touch-action: pan-y`: a finger dragged sideways on the picture steers, and up and down still scrolls the page.
+- Reduced motion: no loop, no glide. Each input places the planchette on `nearestLetter` of the target (11.8).
+- Motion events are listened to from the start. The motion button is in the markup, hidden. Having `DeviceOrientationEvent.requestPermission` is not proof that a tap is needed (some browsers have it and send motion anyway), so script shows the button only when that function exists, the screen is a touch screen, and no motion reading has arrived by itself after one second (11.3). A reading that arrives later hides it again.
+- Loader (11.10): the stage holds a small static block in `index.html` (the mark, a ring, "Setting the table."). `mountSeance` replaces it.
+
+### Depth (12.1)
+
+- A fixed haze layer behind everything: two very large soft pools of `--ink-3` and `--bone` at a few percent, drifting slowly with `transform` (opt-in). It is clipped by its own fixed box, so it cannot widen the page.
+- Each section gets one pool of light behind its focal piece, and the hard top borders become hairlines that fade out at both ends.
+- Cards and the code box sit on a soft shadow and lift a little on hover. The Last Ride card's glow is ember-tinted but faint; the one solid ember thing is still the button.
+
+### Card pictures (12.2 to 12.4)
+
+- `site/shots/clicker.png`: the presenter view of the running Clicker with the sample deck, 1280 x 720, taken from the dev server. Shown with `<img>` at 16:9, lazy, with width and height set so nothing jumps.
+- Last Ride: `main.ts` looks for `site/shots/last-ride.{png,webp,jpg}` with `import.meta.glob`. If the file is there at build time it is swapped in over the drawn picture. If not, the drawn race from round 1 stays. One file, no code change.
+- Both card pictures are 16:9 now, so the two cards match.
+
+### Copy button and colours (12.5, 12.6)
+
+`site/sample/copy.ts`: `copyLabel(state)` (pure) and `mountCopy(button, code)`, which copies the text the code box shows. States: idle "Copy", done "Copied", manual "Press Ctrl+C to copy". The button has `aria-live="polite"`. Keywords are ember mixed half way to bone, strings spectral mixed towards bone, comments `--bone-dim`.
+
+### Reveals and press states (12.7, 12.8)
+
+`main.ts` adds `reveal-on` to `<html>` only when `IntersectionObserver` exists, then marks each `.reveal` block `is-seen` when a tenth of it is in view. If the observer has reported nothing after 2.5 s, the class comes off again and everything shows. The hidden state is written only under `.reveal-on` inside the motion media query, so no script or reduced motion means a complete page. Only blocks below the first screen are marked `.reveal`; the first screen arrives with a short CSS-only rise instead. Press: `transform: scale(0.97)` with an 80 ms transition on buttons, quiet links and cards (0.99 for the large cards).
+
+### Correctness properties, round 2
+
+**Property 9: Steering keeps the window on the board.** For any tilt (any numbers, NaN included), `targetPose` is finite and its window lies inside the border; and `follow` from any pose inside the border towards any target inside it, for any frame time, stays inside and never moves away from the target. Validates 11.4.
+
+**Property 10: The pointer and the device agree on sides.** For any pointer left of the middle `steer` is negative, right of it positive; for any `gamma`, `steer` has the sign of `gamma`; both are always in -1..1. Validates 11.1, 11.2.
+
+**Property 11: The read-out only grows by letters rested on.** For any sequence of (letter or null, time step) pairs, `dwell` never holds more than eight letters, adds a letter only after 350 ms without a change, and adds it once per rest. Validates 11.5.

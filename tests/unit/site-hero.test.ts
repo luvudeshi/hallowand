@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BOARD, HOME, LETTERS, boardDigits, boardGlyphs, glyphFor } from '../../site/hero/board';
 import {
@@ -15,6 +16,25 @@ import {
   seanceCss,
   spell,
 } from '../../site/hero/seance';
+import {
+  DEVICE_PITCH_DEG,
+  DEVICE_STEER_DEG,
+  DWELL_MS,
+  FOLLOW_MS,
+  LEAN_DEG,
+  NO_DWELL,
+  PLANCHETTE_REACH,
+  READOUT_LENGTH,
+  STEER_AREA,
+  arrived,
+  dwell,
+  follow,
+  letterUnder,
+  nearestLetter,
+  targetPose,
+  tiltFromDevice,
+  tiltFromPointer,
+} from '../../site/hero/live';
 
 describe('board', () => {
   const glyphs = boardGlyphs();
@@ -289,5 +309,148 @@ describe('seanceCss', () => {
   it('pauses with the is-paused class', () => {
     expect(css).toContain('.seance.is-paused');
     expect(css).toContain('animation-play-state: paused');
+  });
+});
+
+describe('steering the hero by hand (11.1 to 11.5)', () => {
+  const glyphs = boardGlyphs();
+  const pad = BOARD.inset + BOARD.windowRadius;
+
+  it('reads the pointer: the middle of the window is level, the edges are full tilt', () => {
+    expect(tiltFromPointer(640, 360, 1280, 720)).toEqual({ steer: 0, pitch: 0 });
+    expect(tiltFromPointer(0, 0, 1280, 720)).toEqual({ steer: -1, pitch: -1 });
+    expect(tiltFromPointer(1280, 720, 1280, 720)).toEqual({ steer: 1, pitch: 1 });
+    expect(tiltFromPointer(320, 540, 1280, 720)).toEqual({ steer: -0.5, pitch: 0.5 });
+  });
+
+  it('treats a pointer outside the window, a window of no size and NaN as safe values', () => {
+    expect(tiltFromPointer(-500, 9000, 1280, 720)).toEqual({ steer: -1, pitch: 1 });
+    expect(tiltFromPointer(10, 10, 0, 0)).toEqual({ steer: 0, pitch: 0 });
+    expect(tiltFromPointer(Number.NaN, Number.NaN, 1280, 720)).toEqual({ steer: 0, pitch: 0 });
+  });
+
+  it('reads a real phone: gamma steers, beta from where it was first held is the pitch', () => {
+    expect(tiltFromDevice(40, 0, 40)).toEqual({ steer: 0, pitch: 0 });
+    expect(tiltFromDevice(40, DEVICE_STEER_DEG, 40)).toEqual({ steer: 1, pitch: 0 });
+    expect(tiltFromDevice(40, -DEVICE_STEER_DEG / 2, 40)).toEqual({ steer: -0.5, pitch: 0 });
+    expect(tiltFromDevice(40 + DEVICE_PITCH_DEG, 0, 40)).toEqual({ steer: 0, pitch: 1 });
+    expect(tiltFromDevice(40, 170, 40).steer).toBe(1);
+    expect(tiltFromDevice(null, null, 40)).toEqual({ steer: 0, pitch: 0 });
+    expect(tiltFromDevice(10, 0, Number.NaN)).toEqual({ steer: 0, pitch: 0.4 });
+  });
+
+  it('puts a level phone on the middle line of the board and leans the planchette with the tilt', () => {
+    expect(targetPose({ steer: 0, pitch: 0 }).x).toBe(BOARD.width / 2);
+    expect(targetPose({ steer: 0, pitch: 0 }).rotate).toBe(0);
+    expect(targetPose({ steer: -1, pitch: 0 })).toMatchObject({ x: STEER_AREA.left, rotate: -LEAN_DEG });
+    expect(targetPose({ steer: 1, pitch: 0 })).toMatchObject({ x: STEER_AREA.right, rotate: LEAN_DEG });
+    expect(targetPose({ steer: 0, pitch: 1 }).y).toBe(STEER_AREA.bottom);
+    expect(targetPose({ steer: 0, pitch: -1 }).y).toBe(STEER_AREA.top);
+  });
+
+  it('keeps the whole planchette, not only its window, inside the border at every edge of its reach', () => {
+    const { up, side, down } = PLANCHETTE_REACH;
+    expect(STEER_AREA.left - side).toBeGreaterThanOrEqual(BOARD.inset);
+    expect(STEER_AREA.right + side).toBeLessThanOrEqual(BOARD.width - BOARD.inset);
+    expect(STEER_AREA.top - up).toBeGreaterThanOrEqual(BOARD.inset);
+    expect(STEER_AREA.bottom + down).toBeLessThanOrEqual(BOARD.height - BOARD.inset);
+    // The window is well inside too.
+    expect(STEER_AREA.left).toBeGreaterThanOrEqual(pad);
+    expect(STEER_AREA.bottom).toBeLessThanOrEqual(BOARD.height - pad);
+    // The outline the reach is measured from is the one render.ts draws.
+    const render = readFileSync('site/hero/render.ts', 'utf8');
+    expect(render).toContain(`'M0 -${up} C12 -45 ${side} -19 ${side} 7 A${side} ${side} 0 0 1 -${side} 7`);
+    expect(7 + side).toBe(down);
+  });
+
+  it('can reach every letter: some tilt puts the window right on it', () => {
+    const left = targetPose({ steer: -1, pitch: -1 });
+    const right = targetPose({ steer: 1, pitch: 1 });
+    for (const glyph of glyphs) {
+      const tilt = {
+        steer: ((glyph.x - left.x) / (right.x - left.x)) * 2 - 1,
+        pitch: ((glyph.y - left.y) / (right.y - left.y)) * 2 - 1,
+      };
+      expect(Math.abs(tilt.steer)).toBeLessThanOrEqual(1);
+      expect(Math.abs(tilt.pitch)).toBeLessThanOrEqual(1);
+      const pose = targetPose(tilt);
+      expect(pose.x).toBeCloseTo(glyph.x, 6);
+      expect(pose.y).toBeCloseTo(glyph.y, 6);
+      expect(letterUnder(pose)).toBe(glyph.char);
+    }
+  });
+
+  it('follows with an eased step: nothing in no time, 63 percent in the follow time, all of it in the end', () => {
+    const from = { x: 100, y: 200, rotate: 0 };
+    const to = { x: 300, y: 250, rotate: 10 };
+    expect(follow(from, to, 0)).toEqual(from);
+    expect(follow(from, to, -16)).toEqual(from);
+    expect(follow(from, to, FOLLOW_MS).x).toBeCloseTo(100 + 200 * (1 - Math.exp(-1)), 6);
+    const late = follow(from, to, 60000);
+    expect(late.x).toBeCloseTo(300, 6);
+    expect(arrived(late, to)).toBe(true);
+    expect(arrived(from, to)).toBe(false);
+  });
+
+  it('names the letter under the window, and no letter where there is none', () => {
+    for (const glyph of glyphs) {
+      expect(letterUnder(glyph)).toBe(glyph.char);
+      expect(nearestLetter({ x: glyph.x + 3, y: glyph.y - 3 })).toBe(glyph);
+    }
+    for (const point of [
+      { x: BOARD.width / 2, y: 60 },
+      { x: BOARD.width / 2, y: 360 },
+      { x: 40, y: 340 },
+    ]) {
+      const gap = Math.min(...glyphs.map((g) => Math.hypot(g.x - point.x, g.y - point.y)));
+      expect(gap).toBeGreaterThan(BOARD.windowRadius);
+      expect(letterUnder(point)).toBeNull();
+    }
+    expect(letterUnder({ x: Number.NaN, y: 200 })).toBeNull();
+  });
+
+  it('writes a letter down after a rest of 350 ms, once', () => {
+    // The frame that first finds the letter starts the count.
+    let state = dwell(NO_DWELL, 'G', 16);
+    expect(state.text).toBe('');
+    state = dwell(state, 'G', DWELL_MS - 1);
+    expect(state.text).toBe('');
+    state = dwell(state, 'G', 1);
+    expect(state.text).toBe('G');
+    // Staying longer adds nothing.
+    for (let i = 0; i < 100; i += 1) state = dwell(state, 'G', 16);
+    expect(state.text).toBe('G');
+  });
+
+  it('starts the count again when the window leaves a letter', () => {
+    let state = dwell(NO_DWELL, 'G', 0);
+    state = dwell(state, 'G', 300);
+    state = dwell(state, null, 16);
+    state = dwell(state, 'G', 16);
+    state = dwell(state, 'G', 300);
+    expect(state.text).toBe('');
+    state = dwell(state, 'G', 60);
+    expect(state.text).toBe('G');
+    // Away and back: the same letter can be written twice.
+    state = dwell(state, null, 16);
+    state = dwell(state, 'G', 0);
+    state = dwell(state, 'G', DWELL_MS);
+    expect(state.text).toBe('GG');
+  });
+
+  it('keeps the last eight letters', () => {
+    let state = NO_DWELL;
+    for (const char of 'PLANCHETTE') {
+      state = dwell(state, char, 0);
+      state = dwell(state, char, DWELL_MS);
+      state = dwell(state, null, 16);
+    }
+    expect(state.text).toBe('ANCHETTE');
+    expect(state.text).toHaveLength(READOUT_LENGTH);
+  });
+
+  it('lets go of the loop while the visitor steers', () => {
+    const css = seanceCss(spell(BOARD_WORD));
+    expect(css).toContain('.seance.is-live .planchette, .seance.is-live .phone { animation: none; }');
   });
 });
