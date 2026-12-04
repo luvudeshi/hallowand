@@ -9,7 +9,7 @@ Planchette is a small kit (`/kit`) plus two very different apps built on it:
 
 Built for Kiroween 2026 (Skeleton Crew category) with Kiro.
 
-> Work in progress. Building? Start with [AGENTS.md](AGENTS.md).
+> Work in progress. Building? Start with [AGENTS.md](AGENTS.md). Submitting? See [docs/submission-checklist.md](docs/submission-checklist.md).
 
 ## Run it
 
