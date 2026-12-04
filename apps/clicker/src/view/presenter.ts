@@ -1,13 +1,15 @@
 // The presenter view: the stage, the chrome, the keyboard and mouse, the notes
-// panel, the timer and the first-time hint. It keeps the state and turns every
+// panel, the timer, the first-time hint, the lesson cards and the keys sheet. It keeps the state and turns every
 // input (key, button, mouse, phone) into the same actions.
 
 import { keyAction, type Action } from './actions';
+import { LESSON_COPY, lessonForAction, markTaught, nextLesson, readTaught, writeTaught, type LessonId } from './coach';
 import { NOTES_KEY_PREFIX, builtInNotes, logic, phoneThumbnail, startingNotes, type Deck, type LoadedDeck } from './adapter';
 import { el, keyCap, prefersReducedMotion, safeLocalStorage } from './dom';
 import { forgetNotes } from './forget';
 import { fitRect, stageUnitToSlideUnit, type Size, type UnitPoint } from './geometry';
 import { markHintDone, shouldShowHint } from './hint';
+import { createLoader } from './loader-view';
 import { NO_HOLDS, applyHold, isInking, isSpotlight, type HoldEvent, type Holds } from './holds';
 import { createOverlay } from './overlay';
 import { slideLabel, slidePatch } from './pad-layout';
@@ -36,6 +38,30 @@ const TICK_MS = 250;
 const CENTRE: UnitPoint = { x: 0.5, y: 0.5 };
 /** Sharper than this costs drawing time on big screens and shows nothing more from the back of a room. */
 const MAX_PIXEL_RATIO = 2;
+/** Panels and cards take this long to leave. Keep in step with clicker.css. */
+const LEAVE_MS = 180;
+/** A lesson card waits this long, so the presenter first sees what their last press did. */
+const COACH_WAIT_MS = 1400;
+/** How long the kit's overlay stays after a pad says hello, by kind of pad, before it has lifted. */
+const OVERLAY_LIFT_MS = { phone: 1300, virtual: 750 } as const;
+/** The bar marks a new connection for this long. */
+const FRESH_MS = 1800;
+
+/** Every key, for the keys sheet. */
+const ALL_KEYS: ReadonlyArray<readonly [keys: readonly string[], does: string]> = [
+  [['←', '→'], 'back and next (Space and Page Down too)'],
+  [['Home', 'End'], 'first and last slide'],
+  [['Mouse'], 'the laser'],
+  [['Drag'], 'draw on the slide'],
+  [['C'], 'clear the ink'],
+  [['S'], 'spotlight'],
+  [['[', ']'], 'spotlight smaller and larger'],
+  [['N'], 'speaker notes'],
+  [['T'], 'start or pause the timer'],
+  [['R'], 're-centre the phone'],
+  [['F'], 'full screen'],
+  [['Esc'], 'close what is open'],
+];
 
 const NOTES_NOT_STORED = 'This browser will not store notes. They last until you close this deck.';
 const NOTES_NOT_SAVED = 'These notes could not be saved in this browser. They last until you close this deck.';
@@ -88,6 +114,19 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   let notesOpen = false;
   /** The hint is still owed to this browser. It is only shown while a phone is connected. */
   let hintOwed = shouldShowHint(storage);
+  /** The lessons this browser has had. One card at a time teaches the next one. */
+  let taught = readTaught(storage);
+  let coachShown: LessonId | null = null;
+  let coachTimer = 0;
+  let coachReady = false;
+  let keysOpen = false;
+  let firstDrawn = false;
+  let mouseSeen = false;
+  let awaitingFirstPoint = false;
+  let joinTimer = 0;
+  let freshTimer = 0;
+  let wasConnected = false;
+  const leaving = new Map<HTMLElement, number>();
   let clockText = '';
   let closed = false;
   let resizeTimer = 0;
@@ -128,29 +167,75 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   const nextButton = el('button', { class: 'ck-chrome-button ck-step', text: '→', attrs: { type: 'button', 'aria-label': 'Next slide' } });
   const counter = el('span', { class: 'ck-counter', attrs: { 'aria-hidden': 'true' } });
   const timerButton = chromeButton('00:00', 'T', 'ck-timer');
+  const timerState = el('span', { class: 'ck-timer-state', text: 'paused' });
+  timerState.hidden = true;
+  timerButton.label.after(' ', timerState);
   const spotlightButton = chromeButton('Spotlight', 'S');
   const clearButton = chromeButton('Clear ink', 'C');
   const notesButton = chromeButton('Notes', 'N');
   const recentreButton = chromeButton('Re-centre', 'R');
   const fullscreenButton = chromeButton('Full screen', 'F');
   const summonButton = chromeButton('Summon a phone', null);
+  const keysButton = chromeButton('Keys', '?');
+  keysButton.button.setAttribute('aria-expanded', 'false');
   const closeButton = chromeButton('Close', null);
   closeButton.button.setAttribute('aria-label', 'Close deck');
   const phoneText = el('span', { class: 'ck-phone-text', attrs: { role: 'status' } });
+  const phoneMark = el('span', { class: 'ck-phone', attrs: { 'data-phone': 'none' } }, [
+    el('span', { class: 'ck-phone-dot', attrs: { 'aria-hidden': 'true' } }),
+    phoneText,
+  ]);
   spotlightButton.button.setAttribute('aria-pressed', 'false');
   notesButton.button.setAttribute('aria-expanded', 'false');
   fullscreenButton.button.setAttribute('aria-pressed', 'false');
 
   const chrome = el('div', { class: 'ck-chrome', attrs: { role: 'toolbar', 'aria-label': 'Presenter controls' } }, [
-    el('div', { class: 'ck-chrome-group' }, [prevButton, counter, nextButton, timerButton.button]),
-    el('div', { class: 'ck-chrome-group ck-chrome-tools' }, [
+    el('div', { class: 'ck-chrome-group ck-chrome-slides', attrs: { role: 'group', 'aria-label': 'Slides and time' } }, [
+      prevButton,
+      counter,
+      nextButton,
+      el('span', { class: 'ck-chrome-rule', attrs: { 'aria-hidden': 'true' } }),
+      timerButton.button,
+    ]),
+    el('div', { class: 'ck-chrome-group ck-chrome-tools', attrs: { role: 'group', 'aria-label': 'Tools' } }, [
       spotlightButton.button,
       clearButton.button,
       notesButton.button,
       recentreButton.button,
     ]),
-    el('div', { class: 'ck-chrome-group' }, [phoneText, summonButton.button, fullscreenButton.button, closeButton.button]),
+    el('div', { class: 'ck-chrome-group ck-chrome-screen', attrs: { role: 'group', 'aria-label': 'Phone and screen' } }, [
+      phoneMark,
+      summonButton.button,
+      keysButton.button,
+      fullscreenButton.button,
+      closeButton.button,
+    ]),
   ]);
+
+  // --- lesson card -----------------------------------------------------------------
+  const coachKeys = el('span', { class: 'ck-coach-keys' });
+  const coachText = el('p', { class: 'ck-coach-text' });
+  const coachDismiss = el('button', { class: 'ck-button ck-button-small', text: 'Got it', attrs: { type: 'button' } });
+  const coach = el('div', { class: 'ck-coach', attrs: { role: 'note' } }, [coachKeys, coachText, coachDismiss]);
+  coach.hidden = true;
+
+  // --- keys sheet ------------------------------------------------------------------
+  const keyList = el('dl', { class: 'ck-keys' });
+  for (const [keys, does] of ALL_KEYS) {
+    keyList.append(el('dt', {}, keys.map((key) => keyCap(key))), el('dd', { text: does }));
+  }
+  const keysClose = el('button', { class: 'ck-button ck-button-small', text: 'Done', attrs: { type: 'button' } });
+  const keysSheet = el('section', { class: 'ck-sheet', attrs: { role: 'dialog', 'aria-labelledby': 'ck-sheet-title' } }, [
+    el('h2', { class: 'ck-sheet-title', text: 'Every key', attrs: { id: 'ck-sheet-title' } }),
+    keyList,
+    keysClose,
+  ]);
+  keysSheet.hidden = true;
+
+  // --- first slide -----------------------------------------------------------------
+  const stageLoader = createLoader();
+  const stageLoading = el('div', { class: 'ck-stage-loading' }, [stageLoader.element]);
+  stageLoader.set('slide');
 
   // --- notes panel -----------------------------------------------------------------
   const notesTitle = el('h2', { class: 'ck-notes-title', attrs: { id: 'ck-notes-title' } });
@@ -192,12 +277,37 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   const announcer = el('p', { class: 'ck-visually-hidden', attrs: { 'aria-live': 'polite' } });
 
-  stage.append(slides.element, overlay.canvas, target, hint, notesPanel, chrome, pairingMount, skipPairing, announcer);
+  stage.append(slides.element, stageLoading, overlay.canvas, target, hint, coach, notesPanel, keysSheet, chrome, pairingMount, skipPairing, announcer);
   root.replaceChildren(stage);
 
   // --- drawing the state -------------------------------------------------------------
   function currentSlideRect() {
     return fitRect(stageSize(), slides.aspect());
+  }
+
+  /** Show or put away a panel or a card. Going away takes a moment, unless motion is reduced. */
+  function reveal(node: HTMLElement, show: boolean): void {
+    window.clearTimeout(leaving.get(node));
+    leaving.delete(node);
+    node.classList.remove('is-leaving');
+    if (show) {
+      node.hidden = false;
+      return;
+    }
+    if (node.hidden) return;
+    if (reduced()) {
+      node.hidden = true;
+      return;
+    }
+    node.classList.add('is-leaving');
+    leaving.set(
+      node,
+      window.setTimeout(() => {
+        node.hidden = true;
+        node.classList.remove('is-leaving');
+        leaving.delete(node);
+      }, LEAVE_MS),
+    );
   }
 
   function wake(): void {
@@ -211,7 +321,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
       lastWakeAt,
       pointerY,
       focusInside: chrome.contains(document.activeElement),
-      panelOpen: notesOpen,
+      panelOpen: notesOpen || keysOpen,
     });
     chrome.classList.toggle('is-awake', visible);
   }
@@ -234,7 +344,9 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     const state = timer.running ? '' : ' paused';
     if (text + state === clockText) return;
     clockText = text + state;
-    timerButton.label.textContent = clockText;
+    timerButton.label.textContent = text;
+    timerState.hidden = timer.running;
+    timerButton.button.classList.toggle('is-paused', !timer.running);
     timerButton.button.setAttribute('aria-label', `Timer ${text}, ${timer.running ? 'running. Press to pause' : 'paused. Press to resume'}`);
     phone.display({ timer: text });
   }
@@ -267,7 +379,18 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     overlay.set({ strokes: logic.strokesFor(ink, deckState.index) });
     sendSlide();
     void slides.show(deckState.index).then(() => {
-      if (!closed) overlay.set({ slideRect: currentSlideRect() });
+      if (closed) return;
+      overlay.set({ slideRect: currentSlideRect() });
+      if (!firstDrawn) {
+        firstDrawn = true;
+        stageLoader.stop();
+        stageLoading.remove();
+        // The first lesson waits for the first slide.
+        coachTimer = window.setTimeout(() => {
+          coachReady = true;
+          updateCoach();
+        }, COACH_WAIT_MS);
+      }
     });
   }
 
@@ -294,6 +417,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     if (wasInking && !inking) ink = logic.endStroke(ink);
     overlay.set({ spotlight: isSpotlight(holds), inking, laserMovedAt: performance.now() });
     if (!wasInking && inking && laser !== null) addInkPoint(laser);
+    if (!wasInking && inking) learn('draw');
     spotlightButton.button.setAttribute('aria-pressed', String(isSpotlight(holds)));
     spotlightButton.label.textContent = isSpotlight(holds) ? 'Spotlight on' : 'Spotlight';
     stage.classList.toggle('is-inking', inking);
@@ -311,8 +435,63 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   /** The hint and its target are for aiming a phone, so they show only while one is connected. */
   function updateHint(): void {
     const show = hintOwed && phone.status === 'connected';
-    hint.hidden = !show;
+    reveal(hint, show);
     target.hidden = !show;
+    updateCoach();
+  }
+
+  /** The lesson card: the next lesson not yet done, when nothing else wants that corner. */
+  function updateCoach(): void {
+    const hintShowing = hintOwed && phone.status === 'connected';
+    const free = coachReady && !hintShowing && !keysOpen && phone.status !== 'pairing';
+    const lesson = free ? nextLesson(taught) : null;
+    if (lesson === coachShown) return;
+    coachShown = lesson;
+    if (lesson === null) {
+      reveal(coach, false);
+      return;
+    }
+    const copy = LESSON_COPY[lesson];
+    coachKeys.replaceChildren(...copy.keys.map((key) => keyCap(key)));
+    coachText.textContent = copy.text;
+    // Hidden and shown again, so the card comes in afresh for each lesson.
+    reveal(coach, false);
+    window.clearTimeout(leaving.get(coach));
+    leaving.delete(coach);
+    coach.classList.remove('is-leaving');
+    coach.hidden = true;
+    void coach.offsetWidth;
+    coach.hidden = false;
+  }
+
+  /** A control was used, or its card was put away: that lesson is done for good. */
+  function learn(lesson: LessonId): void {
+    const next = markTaught(taught, lesson);
+    if (next === taught) return;
+    taught = next;
+    writeTaught(storage, taught);
+    if (coachShown !== lesson) return;
+    // The card goes at once; the next one waits a little.
+    coachReady = false;
+    updateCoach();
+    window.clearTimeout(coachTimer);
+    coachTimer = window.setTimeout(() => {
+      coachReady = true;
+      updateCoach();
+    }, COACH_WAIT_MS);
+  }
+
+  function setKeysOpen(open: boolean): void {
+    if (keysOpen === open) return;
+    // One panel at a time: the sheet and the notes would sit on each other.
+    if (open && notesOpen) setNotesOpen(false);
+    keysOpen = open;
+    reveal(keysSheet, open);
+    keysButton.button.setAttribute('aria-expanded', String(open));
+    if (open) keysClose.focus({ preventScroll: true });
+    else stage.focus({ preventScroll: true });
+    updateCoach();
+    updateChrome();
   }
 
   /** Put the hint away. Returns true if it was showing. */
@@ -331,8 +510,9 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   function setNotesOpen(open: boolean): void {
     if (notesOpen === open) return;
+    if (open && keysOpen) setKeysOpen(false);
     notesOpen = open;
-    notesPanel.hidden = !open;
+    reveal(notesPanel, open);
     notesButton.button.setAttribute('aria-expanded', String(open));
     setForgetAsking(false);
     if (open) {
@@ -387,6 +567,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   function dispatch(action: Action): void {
     if (closed) return;
+    const lesson = lessonForAction(action);
+    if (lesson !== null) learn(lesson);
     switch (action.type) {
       case 'next':
         go(logic.next(deckState));
@@ -430,8 +612,12 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
         timer = timer.running ? logic.pauseTimer(timer, Date.now()) : logic.startTimer(timer, Date.now());
         updateClock();
         break;
+      case 'keys':
+        setKeysOpen(!keysOpen);
+        break;
       case 'escape':
-        if (notesOpen) setNotesOpen(false);
+        if (keysOpen) setKeysOpen(false);
+        else if (notesOpen) setNotesOpen(false);
         else if (!phone.dismissPairing()) dismissHint();
         break;
       case 'summon':
@@ -450,21 +636,50 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     phoneText.hidden = PHONE_TEXT[status] === '';
     summonButton.button.hidden = !(status === 'none' || status === 'waiting' || status === 'failed' || status === 'closed');
     skipPairing.hidden = status !== 'pairing';
+    phoneMark.dataset.phone = status;
     updateHint();
     if (status === 'connected') {
       sendSlide();
       clockText = '';
       updateClock();
+      if (!wasConnected) celebrate();
     } else if (status === 'reconnecting' || status === 'closed') {
       // Whatever the phone was holding down is let go, so ink and spotlight cannot stick.
       setHolds({ kind: 'pad-lost' });
     }
+    wasConnected = status === 'connected';
     wake();
+  }
+
+  /**
+   * The phone has just joined. The kit says so in its overlay; when that has lifted, a ring
+   * opens out from the middle of the stage, the bar marks the new connection, and the first
+   * point from the phone lands with a pulse of its own.
+   */
+  function celebrate(): void {
+    window.clearTimeout(joinTimer);
+    window.clearTimeout(freshTimer);
+    phoneMark.classList.add('is-fresh');
+    freshTimer = window.setTimeout(() => phoneMark.classList.remove('is-fresh'), FRESH_MS);
+    joinTimer = window.setTimeout(() => {
+      if (closed || phone.status !== 'connected') return;
+      overlay.pulse('join');
+      awaitingFirstPoint = true;
+      wake();
+    }, OVERLAY_LIFT_MS[phone.kind ?? 'virtual']);
+  }
+
+  function onPhonePoint(point: UnitPoint | null): void {
+    setLaser(point);
+    if (point !== null && awaitingFirstPoint) {
+      awaitingFirstPoint = false;
+      overlay.pulse('land');
+    }
   }
 
   const phone = createPhone(pairingMount, {
     onAction: dispatch,
-    onPoint: setLaser,
+    onPoint: onPhonePoint,
     onStatus: onPhoneStatus,
   });
 
@@ -479,7 +694,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
 
   /** True for parts of the stage that are controls, where the mouse should not draw. */
   function overControls(node: EventTarget | null): boolean {
-    return node instanceof Element && node.closest('.ck-chrome, .ck-notes, .ck-hint, .ck-pairing, .ck-skip') !== null;
+    return node instanceof Element && node.closest('.ck-chrome, .ck-notes, .ck-hint, .ck-coach, .ck-sheet, .ck-pairing, .ck-skip') !== null;
   }
 
   function onKeyDown(event: KeyboardEvent): void {
@@ -512,6 +727,10 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     const point = pointFromEvent(event);
     pointerY = point.y;
     setLaser(point);
+    if (!mouseSeen && firstDrawn) {
+      mouseSeen = true;
+      overlay.pulse('land');
+    }
     updateChrome();
   }
 
@@ -582,6 +801,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   click(recentreButton.button, { type: 'recenter' });
   click(fullscreenButton.button, { type: 'fullscreen' });
   click(summonButton.button, { type: 'summon' });
+  click(keysButton.button, { type: 'keys' });
   click(closeButton.button, { type: 'close' });
   click(skipPairing, { type: 'escape' });
   click(notesPrev, { type: 'prev' });
@@ -600,6 +820,11 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     stage.focus({ preventScroll: true });
   });
   notesClose.addEventListener('click', () => setNotesOpen(false));
+  keysClose.addEventListener('click', () => setKeysOpen(false));
+  coachDismiss.addEventListener('click', () => {
+    if (coachShown !== null) learn(coachShown);
+    stage.focus({ preventScroll: true });
+  });
   notesArea.addEventListener('input', saveNote);
 
   window.addEventListener('keydown', onKeyDown);
@@ -637,6 +862,11 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     closed = true;
     window.clearInterval(ticker);
     window.clearTimeout(resizeTimer);
+    window.clearTimeout(coachTimer);
+    window.clearTimeout(joinTimer);
+    window.clearTimeout(freshTimer);
+    for (const timer of leaving.values()) window.clearTimeout(timer);
+    stageLoader.stop();
     resizeObserver.disconnect();
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('resize', onResize);

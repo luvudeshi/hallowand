@@ -38,9 +38,9 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 
 ## Round 2: look and feel (issue #46)
 
-- [ ] 27. Pure helpers with tests: loader progress (`view/loader.ts`), the lesson order (`view/coach.ts`), spotlight ease (`view/spotlight.ts`), ink taper (`view/ink-shape.ts`), the `?` key. _Requirements: 13.1, 13.6, 13.9, 13.10, 13.12_
-- [ ] 28. Start screen: hero drop area with the loader and the drag-over state, depth (vignette, grain, glow), three steps in place of the key list. _Requirements: 13.1, 13.3, 13.4_
-- [ ] 29. Presenter transitions: slide change with direction, spotlight ease, notes panel and cards in and out, first-slide loader. _Requirements: 13.2, 13.5, 13.6, 13.7_
-- [ ] 30. Chrome in three plaques with a heavier timer, the lesson cards, the keys sheet. _Requirements: 13.8, 13.9, 13.10_
-- [ ] 31. The connect moment and the first-point pulse; tapered ink and an eased trail; press, hover and focus states on every button. _Requirements: 13.11, 13.12, 13.13_
+- [x] 27. Pure helpers with tests: loader progress (`view/loader.ts`), the lesson order (`view/coach.ts`), spotlight ease (`view/spotlight.ts`), ink taper (`view/ink-shape.ts`), the `?` key. _Requirements: 13.1, 13.6, 13.9, 13.10, 13.12_
+- [x] 28. Start screen: hero drop area with the loader and the drag-over state, depth (vignette, grain, glow), three steps in place of the key list. _Requirements: 13.1, 13.3, 13.4_
+- [x] 29. Presenter transitions: slide change with direction, spotlight ease, notes panel and cards in and out, first-slide loader. _Requirements: 13.2, 13.5, 13.6, 13.7_
+- [x] 30. Chrome in three plaques with a heavier timer, the lesson cards, the keys sheet. _Requirements: 13.8, 13.9, 13.10_
+- [x] 31. The connect moment and the first-point pulse; tapered ink and an eased trail; press, hover and focus states on every button. _Requirements: 13.11, 13.12, 13.13_
 - [ ] 32. Look at it at 1280 x 720 and 1920 x 1080 with the keyboard, the virtual phone and a second tab as the phone; fix what looks weak; list the hooks that changed. _Requirements: 13.14_

@@ -9,6 +9,7 @@ import { notesKey, type Notes } from '../logic';
 import type { LoadedPdf, PdfSource } from '../pdf';
 // A pure file with no pdf.js in it, so this import does not defeat the lazy one below.
 import { THUMBNAIL_MAX_CHARS } from '../pdf/thumbnail-ladder';
+import type { LoadStage } from './loader';
 
 /** Deck, notes, timer and ink functions. */
 export * as logic from '../logic';
@@ -30,6 +31,10 @@ export const MESSAGE_NOT_A_PDF = 'That is not a PDF. Drop a .pdf file, or try th
 export const MESSAGE_WOULD_NOT_OPEN = 'That file would not open. Try another PDF, or the sample deck.';
 export const MESSAGE_NO_READER = 'The PDF reader did not load. Reload the page and try again.';
 
+/** Told when opening moves on: first the reader code loads, then the file is read. */
+export type StageListener = (stage: LoadStage) => void;
+const noStage: StageListener = () => undefined;
+
 async function pdfCode(): Promise<typeof import('../pdf')> {
   try {
     return await import('../pdf');
@@ -39,16 +44,20 @@ async function pdfCode(): Promise<typeof import('../pdf')> {
 }
 
 /** Open a PDF the presenter dropped or chose. It is read in this tab and goes nowhere else. */
-export async function openDeck(source: DeckSource): Promise<LoadedDeck> {
+export async function openDeck(source: DeckSource, onStage: StageListener = noStage): Promise<LoadedDeck> {
+  onStage('reader');
   const pdf = await pdfCode();
+  onStage('file');
   return pdf.loadPdf(source);
 }
 
 const builtIn = new WeakMap<LoadedDeck, Notes>();
 
 /** Open the sample deck that ships with the app. It comes with speaker notes. */
-export async function openSampleDeck(): Promise<LoadedDeck> {
+export async function openSampleDeck(onStage: StageListener = noStage): Promise<LoadedDeck> {
+  onStage('reader');
   const pdf = await pdfCode();
+  onStage('file');
   const deck = await pdf.loadSampleDeck();
   builtIn.set(deck, pdf.sampleDeckNotes());
   return deck;

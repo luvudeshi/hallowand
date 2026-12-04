@@ -12,6 +12,7 @@ export type Action =
         | 'clear-ink'
         | 'notes'
         | 'timer'
+        | 'keys'
         | 'escape'
         | 'summon'
         | 'close';
@@ -64,6 +65,8 @@ function singlePressAction(key: string): Action | null {
       return { type: 'spotlight-size', direction: -1 };
     case ']':
       return { type: 'spotlight-size', direction: 1 };
+    case '?':
+      return { type: 'keys' };
     default:
       return null;
   }

@@ -29,6 +29,10 @@ import {
   stepSpotlightScale,
 } from '../../apps/clicker/src/view/spotlight';
 import { keyAction, zoneAction } from '../../apps/clicker/src/view/actions';
+import { LOAD_MARKS, litMarks, loadPercent, loadProgress } from '../../apps/clicker/src/view/loader';
+import { LESSONS, markTaught, nextLesson, readTaught, writeTaught, type LessonId } from '../../apps/clicker/src/view/coach';
+import { SPOTLIGHT_EASE_MS, spotlightAmount } from '../../apps/clicker/src/view/spotlight';
+import { INK_MIN_WIDTH, inkRuns, inkWidth } from '../../apps/clicker/src/view/ink-shape';
 import { NO_HOLDS, applyHold, isInking, isSpotlight, type HoldEvent, type Holds } from '../../apps/clicker/src/view/holds';
 import { slideLabel } from '../../apps/clicker/src/view/pad-layout';
 import { CHROME_AWAKE_MS, CHROME_EDGE, chromeVisible } from '../../apps/clicker/src/view/presence';
@@ -513,6 +517,125 @@ describe('clicker-view chrome, hint and colour', () => {
         expect(forgetNotes(storage, pre)).toEqual({ removed: 0, ok: true });
       }),
       RUNS,
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Round 2 (clicker-view 13)
+// ---------------------------------------------------------------------------
+
+describe('round 2 properties', () => {
+  const stageOrder = ['reader', 'file', 'slide', 'done'] as const;
+
+  it('Property 15: loader progress never goes down and is 1 only when done (13.1)', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 3 }),
+        fc.integer({ min: 0, max: 3 }),
+        fc.double({ min: 0, max: 1e7, noNaN: true }),
+        fc.double({ min: 0, max: 1e7, noNaN: true }),
+        (a, b, msA, msB) => {
+          const first = Math.min(a, b);
+          const second = Math.max(a, b);
+          const early = stageOrder[first] ?? 'reader';
+          const late = stageOrder[second] ?? 'done';
+          // A later stage, or the same stage later on, is never behind.
+          const before = loadProgress(early, first === second ? Math.min(msA, msB) : msA);
+          const after = loadProgress(late, first === second ? Math.max(msA, msB) : msB);
+          expect(after).toBeGreaterThanOrEqual(before);
+          for (const value of [before, after]) {
+            expect(value).toBeGreaterThanOrEqual(0);
+            expect(value).toBeLessThanOrEqual(1);
+          }
+          if (late !== 'done') {
+            expect(after).toBeLessThan(1);
+            expect(loadPercent(late, msB)).toBeLessThanOrEqual(99);
+            expect(litMarks(late, msB)).toBeLessThan(LOAD_MARKS);
+          }
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
+  it('Property 16: the next lesson is never one already done, and doing it moves on (13.9)', () => {
+    fc.assert(
+      fc.property(fc.subarray([...LESSONS]), (doneList) => {
+        const done = new Set<LessonId>(doneList);
+        const lesson = nextLesson(done);
+        if (lesson === null) {
+          expect(done.size).toBe(LESSONS.length);
+          return;
+        }
+        expect(done.has(lesson)).toBe(false);
+        // Every lesson before it in the order is done.
+        for (const id of LESSONS.slice(0, LESSONS.indexOf(lesson))) expect(done.has(id)).toBe(true);
+        const after = markTaught(done, lesson);
+        expect(after.size).toBe(done.size + 1);
+        expect(nextLesson(after)).not.toBe(lesson);
+        // What was written is what is read back.
+        const data = new Map<string, string>();
+        const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+        writeTaught(storage, after);
+        expect([...readTaught(storage)].sort()).toEqual([...after].sort());
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it('Property 17: the spotlight ease stays between its ends and never goes back (13.6)', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.boolean(),
+        fc.double({ min: 0, max: 2000, noNaN: true }),
+        fc.double({ min: 0, max: 2000, noNaN: true }),
+        (from, on, msA, msB) => {
+          const to = on ? 1 : 0;
+          const early = spotlightAmount(from, to, Math.min(msA, msB));
+          const late = spotlightAmount(from, to, Math.max(msA, msB));
+          const low = Math.min(from, to) - 1e-9;
+          const high = Math.max(from, to) + 1e-9;
+          for (const value of [early, late]) {
+            expect(value).toBeGreaterThanOrEqual(low);
+            expect(value).toBeLessThanOrEqual(high);
+          }
+          // Later is never further from the target.
+          expect(Math.abs(late - to)).toBeLessThanOrEqual(Math.abs(early - to) + 1e-9);
+          expect(spotlightAmount(from, to, SPOTLIGHT_EASE_MS)).toBeCloseTo(to, 9);
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
+  it('Property 18: ink widths stay in range and the runs cover the whole stroke (13.12)', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 400 }), fc.integer({ min: 0, max: 400 }), (count, index) => {
+        const width = inkWidth(Math.min(index, Math.max(0, count - 1)), count);
+        expect(width).toBeGreaterThanOrEqual(INK_MIN_WIDTH - 1e-9);
+        expect(width).toBeLessThanOrEqual(1);
+        // The same distance from either end gives the same width.
+        if (count > 0 && index < count) expect(inkWidth(index, count)).toBeCloseTo(inkWidth(count - 1 - index, count), 9);
+
+        const runs = inkRuns(count);
+        if (count < 2) {
+          expect(runs).toEqual([]);
+          return;
+        }
+        expect(runs[0]?.from).toBe(0);
+        expect(runs[runs.length - 1]?.to).toBe(count - 1);
+        let last = 0;
+        for (const run of runs) {
+          expect(run.from).toBe(last);
+          expect(run.to).toBeGreaterThan(run.from);
+          expect(run.width).toBeGreaterThanOrEqual(INK_MIN_WIDTH - 1e-9);
+          expect(run.width).toBeLessThanOrEqual(1);
+          last = run.to;
+        }
+      }),
+      { numRuns: 300 },
     );
   });
 });
