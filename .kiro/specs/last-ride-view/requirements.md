@@ -460,3 +460,97 @@ not have to read a list before the race.
 3. WHEN a panel opens THE SYSTEM SHALL bring it in over 280 ms.
 4. THE SYSTEM SHALL keep the phone read-outs `place`, `lap`, `speed`, `boost` and `status` with the same
    ids and formats as round 1.
+
+## First minute: phone first, clear choices (issue #57)
+
+A judge has a few minutes and nobody to ask. The page must lead them to a controller first, tell them
+their choices plainly, and then say how to drive with the one they picked. Nothing here changes the
+race, the HUD or the kit.
+
+### Requirement 21: The title leads to the controller
+
+**User story:** As someone who has never seen this, I want the first button to take me to the phone
+step, so that I find out the phone is the wheel before I race.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL give the title one main button, "Choose your controller", and WHEN it is pressed
+   THE SYSTEM SHALL open the controller step, not the race.
+2. THE SYSTEM SHALL show three numbered steps under the title: scan, hold like a wheel, race.
+3. WHEN a pad is already connected and the title's main button is pressed THE SYSTEM SHALL go straight
+   to the how-to card.
+4. THE SYSTEM SHALL list the C key (view) and the V key (night look) under "All controls".
+
+### Requirement 22: One choice of controller
+
+**User story:** As a judge, I want to see my three ways to drive at once, each in one sentence.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL show the kit's pairing overlay as the hero of the controller step, with its QR code
+   and its "No phone? Borrow a ghost one." button.
+2. THE SYSTEM SHALL show one plaque over the overlay that names the three choices, one sentence each:
+   a phone, the ghost phone, the keyboard. The keyboard's sentence holds the button
+   "Drive with the keyboard instead".
+3. THE SYSTEM SHALL never hide the keyboard button while the controller step is open.
+4. WHILE the controller step is open THE SYSTEM SHALL hide the screen under it from the keyboard and
+   from screen readers.
+
+### Requirement 23: How to drive
+
+**User story:** As a judge, I want three lines on how to drive with what I chose, then one button.
+
+#### Acceptance criteria
+
+1. WHEN a phone connects, the ghost phone is borrowed or the keyboard is chosen THE SYSTEM SHALL show
+   one "How to drive" card for that controller.
+2. THE SYSTEM SHALL give the card at most three lines, each with a small drawn icon and text of 18 px
+   or more, in sentence case with no exclamation mark.
+3. THE SYSTEM SHALL word the phone card to match the pad: held sideways, tilt to steer, Gas on the
+   right, Brake on the left, shake for the soul boost.
+4. THE SYSTEM SHALL word the ghost phone card to match its keys: left and right arrows, 1 for Brake,
+   2 for Gas, Space to shake.
+5. THE SYSTEM SHALL give the card one main button with keyboard focus on it: "Start the race", or
+   "Carry on" when a race is paused under it. Enter presses it. Holding Gas on a pad does the same.
+6. THE SYSTEM SHALL offer "Change controller" on the card as a quiet button.
+7. IF no phone can be asked for THEN THE SYSTEM SHALL show the keyboard card with one line that says so.
+
+### Requirement 24: Results lead somewhere
+
+**User story:** As a judge who has finished a race, I want to know what to do next.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL keep "Ride again" as the one main button on both end screens.
+2. THE SYSTEM SHALL offer "Change controller", which opens the controller step again.
+3. THE SYSTEM SHALL offer two links: "Try Clicker next" to `/apps/clicker/` and "Home" to `/`.
+
+### Requirement 25: Never far from the race
+
+**User story:** As someone with no phone, I want to be racing in three presses.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL reach the race from the title in at most three presses with the keyboard, and in at
+   most three with the ghost phone.
+2. THE SYSTEM SHALL keep the steps as a pure reducer (`setup.ts`), with the controller step and the
+   how-to card as a layer over the screens, so the screen reducer does not change.
+3. WHEN a race starts or is carried on THE SYSTEM SHALL close the layer.
+
+### Requirement 26: The loader tells the truth
+
+**User story:** As a visitor, I want the loader to stay until the road can be drawn.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL feed the loader in honest steps around the start of the 3D world: before it is
+   built, after it is built, and after its first frame is drawn.
+2. THE SYSTEM SHALL give each step a line in the house voice, then finish the loader.
+3. IF the world cannot start THEN THE SYSTEM SHALL still finish the loader.
+
+### Correctness properties, first minute
+
+- **Property 27: The setup layer.** For any sequence of setup actions: the step is always one of
+  `none`, `choose`, `howto`; `howto` always names a controller; `go` always ends in `none`; and from
+  `none`, the keyboard path (`open`, `keys`, `go`) and the ghost path (`open`, `pad` virtual, `go`)
+  reach the race in three actions.

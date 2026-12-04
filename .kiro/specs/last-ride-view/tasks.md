@@ -85,3 +85,21 @@
   - [ ] 14.2 Looked at in a browser at 1280 by 720 and 1920 by 1080: title, countdown, race with a full boost, a hint card, pause, results. _Requirements: 15.3, 16.7_
     - Seen so far: title, countdown and the drift hint card at 1280 by 720; race, pause, results and loader at both sizes. Results and loader were put up by hand, not by finishing a race.
     - Still to see: a full boost with its glow, the boost, brake and pass cards, title and countdown at 1920 by 1080, a real finish, candles out.
+
+## First minute (issue #57)
+
+- [ ] 15. Steps and words
+  - [ ] 15.1 `setup.ts`: the setup layer as a pure reducer (`none`, `choose`, `howto`), and the how-to lines for phone, ghost phone and keyboard. Property 27 and example tests. _Requirements: 23.2, 23.3, 23.4, 25.1, 25.2, 25.3_
+  - [ ] 15.2 `phone.ts`: say which kind of pad connected, and let go of a pad on "Change controller". _Requirements: 23.1, 24.2_
+
+- [ ] 16. Pages
+  - [ ] 16.1 `index.html`, `last-ride.css`, `overlays.ts`: title with "Choose your controller" and the three steps; C and V under "All controls". _Requirements: 21.1, 21.2, 21.4_
+  - [ ] 16.2 The choice plaque over the kit's overlay, with the keyboard button in it. _Requirements: 22.1, 22.2, 22.3, 22.4_
+  - [ ] 16.3 The "How to drive" card with drawn icons, one main button and "Change controller". _Requirements: 23.1, 23.2, 23.5, 23.6, 23.7_
+  - [ ] 16.4 End screens: "Change controller", "Try Clicker next", "Home". _Requirements: 24.1, 24.2, 24.3_
+  - [ ] 16.5 `app.ts`: wire the layer, Enter and Gas; feed the loader around the 3D world's start. _Requirements: 21.3, 23.5, 25.3, 26.1, 26.2, 26.3_
+  - [ ] 16.6 `apps/last-ride/README.md`: the first minute, step by step.
+
+- [ ] 17. First minute checks
+  - [ ] 17.1 `npx tsc --noEmit` and the Last Ride view tests pass.
+  - [ ] 17.2 Walked by eye at 1280 by 720: a phone tab, the ghost phone, the keyboard. Seconds and presses from page load to racing written down. _Requirements: 25.1_
