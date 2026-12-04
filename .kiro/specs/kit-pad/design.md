@@ -1,0 +1,346 @@
+# Design: kit-pad
+
+Implements `requirements.md` in this folder. The contract in `kit/src/types.ts` and the message shapes in `kit/src/protocol.ts` are used as they are and not changed.
+
+## Overview
+
+```
+ URL ──► readQuery ──┐
+ taps, pointers ─────┤                         ┌─► view.render(model)      (DOM, thin)
+ channel text ─ decode ─► reduce(model, event) ┤
+ motion frames ──────┤      pure, never throws └─► effects: join, send, vibrate,
+ resize, visibility ─┘                              sensors on/off, wake lock, hang up
+```
+
+The page is one pure reducer plus two thin shells. `main.ts` turns browser events into `PadEvent`s and runs the `PadEffect`s. `view.ts` draws the model. Everything a test can reach is in the pure modules: where zones go, which zone a point hits, which way the stage turns, what each message does.
+
+## Architecture
+
+```
+kit/pad/index.html          entry, loads kit/src/pad/main.ts
+kit/styles/pad.css          all pad styles, tokens only
+kit/src/pad/
+  copy.ts                   every string a person reads                      (pure)
+  query.ts                  readQuery                                        (pure)
+  geometry.ts               Rect, Size, Insets, side, rotation, coordinate maps (pure)
+  plan.ts                   planLayout, hitTest                              (pure)
+  display.ts                read-out values and view models                  (pure)
+  reducer.ts                PadModel, PadEvent, PadEffect, reduce            (pure)
+  sample-layouts.ts         the Last Ride and Clicker reference layouts      (pure)
+  kit-adapter.ts            the one file that touches code from #2 and #3
+  standin/zones.ts          stand-in for kit/src/gestures/zones.ts           (pure)
+  standin/sensors.ts        stand-in for kit/src/sensors (permission, readMotion)
+  demo.ts                   in-page stand-in screen for ?demo=
+  view.ts                   DOM rendering
+  main.ts                   wiring: events in, effects out
+tests/unit/pad*.test.ts
+tests/property/pad*.property.test.ts
+```
+
+## Components and interfaces
+
+### query.ts
+
+```ts
+export type DemoName = 'last-ride' | 'clicker';
+export interface PadQuery {
+  room: string | null;      // a valid room code, or null
+  dev: 'tabs' | null;
+  demo: DemoName | null;
+}
+export function readQuery(search: string): PadQuery;   // never throws
+```
+
+### geometry.ts
+
+```ts
+export interface Size { w: number; h: number }
+export interface Point { x: number; y: number }
+export interface Rect { x: number; y: number; w: number; h: number }
+export interface Insets { top: number; right: number; bottom: number; left: number }
+export type Rotation = 0 | 90 | -90;
+export type Side = 1 | -1;
+
+export const SIDE_THRESHOLD = 0.35;
+export function nextSide(side: Side, up0: number): Side;
+export function rotationFor(orientation: PadLayout['orientation'], viewport: Size, side: Side): Rotation;
+export function stageSize(viewport: Size, rotation: Rotation): Size;
+export function toStage(p: Point, viewport: Size, rotation: Rotation): Point;
+export function toViewport(p: Point, viewport: Size, rotation: Rotation): Point;
+export function rotateInsets(insets: Insets, rotation: Rotation): Insets;
+export function contains(r: Rect, p: Point): boolean;      // half-open: [x, x+w) × [y, y+h)
+```
+
+Why `up[0] > 0` means 90 degrees: with the top edge to the user's left, the device's +x edge points up (`sensors.md`, tilt table). Content must have its own "up" pointing at device +x, which is a clockwise quarter turn, CSS `rotate(90deg)`.
+
+Maps, for a viewport `vw × vh` (stage is `vh × vw` when turned):
+
+| rotation | `toStage(cx, cy)` | stage inset `left, top, right, bottom` taken from viewport |
+|---|---|---|
+| 0 | `(cx, cy)` | left, top, right, bottom |
+| 90 | `(cy, vw − cx)` | top, right, bottom, left |
+| −90 | `(vh − cy, cx)` | bottom, left, top, right |
+
+### plan.ts
+
+```ts
+export const STRIP_H = 44;
+export const MIN_ZONE = 96;
+export const PANEL_SHARE = 0.42;        // of the content height on a tall stage
+
+export interface PlacedZone {
+  index: number;       // position in layout.zones
+  spec: ZoneSpec;
+  rect: Rect;          // hit and draw rectangle, may reach the stage edge
+  inner: Rect;         // rect ∩ safe rect: where the label goes
+}
+export interface PadPlan {
+  rotation: Rotation;
+  stage: Size;
+  shape: 'tall' | 'wide';
+  safe: Rect;
+  strip: Rect;
+  panel: Rect | null;
+  zones: PlacedZone[];
+}
+export function planLayout(layout: PadLayout, viewport: Size, viewportInsets: Insets, side: Side): PadPlan;
+export function hitTest(plan: PadPlan, p: Point): PlacedZone | null;   // p in stage coordinates
+```
+
+Placement (requirement 4):
+
+```
+tall stage                         wide stage
+┌──────────────────────┐           ┌────────────────────────────────────────┐
+│ strip                │           │ strip                                  │
+├──────────────────────┤           ├────────┬───────────┬─────────┬─────────┤
+│ panel (read-outs)    │           │        │           │  top    │         │
+├──────┬────────┬──────┤           │  left  │  panel    │  center │  right  │
+│      │  top   │      │           │        │           │  bottom │         │
+│ left │ center │ right│           └────────┴───────────┴─────────┴─────────┘
+│      │ bottom │      │
+└──────┴────────┴──────┘
+```
+
+- Columns are split by weight: `left` 1, panel 1.4 (wide only), middle 1.2, `right` 1. A column with nothing in it is left out.
+- Inside a column, zones are stacked evenly. The middle stack is ordered `top`, then `center` and `full`, then `bottom`; inside one area, layout order.
+- Cuts are `start + round(total · cumWeight / sumWeight)`, so neighbours share an exact edge: no gap and no overlap.
+- Tall stage with read-outs: `panelH = clamp(PANEL_SHARE · content.h, lo, hi)` with `hi = max(0, content.h − rows · MIN_ZONE)`, `lo = min(hi, 120)`, `rows` = the longest stack.
+- No zones: the panel takes all the content. No read-outs: there is no panel.
+- After placing, any zone edge on the left, right or bottom edge of the safe rect is pushed out to the stage edge (4.7). `inner` keeps the safe part.
+
+Last Ride on a 844 × 390 stage: `brake` is the whole left third, `gas` the whole right third, speed, lanterns and status sit between the thumbs. Clicker on 390 × 844: slide, timer, next thumbnail and notes on top, out of the thumb's reach; `prev` down the whole left edge, `next` down the whole right edge, `ink`, `recenter`, `spotlight` stacked between them.
+
+### display.ts
+
+```ts
+export type DisplayValues = Readonly<Record<string, string | number>>;
+export function keepValues(values: DisplayValues, before: readonly DisplaySpec[], after: readonly DisplaySpec[]): DisplayValues;
+export function applyPatch(values: DisplayValues, specs: readonly DisplaySpec[], patch: DisplayPatch): DisplayValues;
+export function meterFraction(value: string | number | undefined): number;       // 0..1
+export function safeImageSrc(value: string | number | undefined): string | null; // data:image/… only
+export function readoutText(value: string | number | undefined): string;
+export function displayLabel(spec: DisplaySpec): string;
+```
+
+`applyPatch` returns the same object when nothing changed, so the view can skip work.
+
+### reducer.ts
+
+```ts
+export type Link = 'idle' | 'joining' | 'open' | 'reconnecting' | 'lost' | 'ended' | 'no-table';
+export type MotionState = 'unknown' | 'granted' | 'denied' | 'unavailable';
+
+export interface TrackedPointer { zone: string; index: number; x: number; y: number; lit: boolean }  // x, y: 0..1 inside the zone
+
+export interface PadModel {
+  readonly room: string | null;
+  readonly link: Link;
+  readonly attempts: number;            // failed rejoins in a row
+  readonly tapped: boolean;
+  readonly motion: MotionState;
+  readonly canVibrate: boolean;
+  readonly helloSent: boolean;
+  readonly welcomed: boolean;
+  readonly app: string | null;
+  readonly layout: PadLayout | null;
+  readonly values: DisplayValues;
+  readonly viewport: Size;
+  readonly insets: Insets;              // viewport frame
+  readonly side: Side;
+  readonly plan: PadPlan | null;
+  readonly zones: ZoneStateLike;        // owned by the zone helper, opaque here
+  readonly pointers: Readonly<Record<string, TrackedPointer>>;
+  readonly reading: boolean;            // sensors are on
+}
+
+export type PadEvent =
+  | { type: 'start'; room: string | null; canVibrate: boolean; viewport: Size; insets: Insets }
+  | { type: 'code'; input: string }
+  | { type: 'tap' }
+  | { type: 'permission'; result: 'granted' | 'denied' }
+  | { type: 'joined' }
+  | { type: 'join-failed'; code: string }
+  | { type: 'closed' }
+  | { type: 'message'; msg: Message }
+  | { type: 'frame'; frame: MotionFrame }
+  | { type: 'motion-unavailable' }
+  | { type: 'pointer'; phase: 'down' | 'move' | 'up' | 'cancel'; pointer: number; x: number; y: number; t: number }
+  | { type: 'resize'; viewport: Size; insets: Insets }
+  | { type: 'hidden'; t: number }
+  | { type: 'visible' }
+  | { type: 'retry' };
+
+export type PadEffect =
+  | { type: 'join'; room: string; delayMs: number }
+  | { type: 'send'; msg: PhoneMessage; reliable: boolean }
+  | { type: 'vibrate'; pattern: number[] }
+  | { type: 'sensors'; on: boolean }
+  | { type: 'wake-lock' }
+  | { type: 'hang-up' };
+
+export const RETRY_DELAYS_MS: readonly number[];   // [1000, 2000, 4000, 4000, 4000, 4000]
+export function initialModel(): PadModel;
+export function reduce(model: PadModel, event: PadEvent, kit: ZoneKit): [PadModel, PadEffect[]];
+export type Screen = 'code' | 'tap' | 'wait' | 'pad' | 'lost' | 'ended';
+export function screenOf(model: PadModel): Screen;
+export function safePattern(pattern: number | number[]): number[];
+export function wantsStream(model: PadModel): boolean;    // 8.1
+export function wantsSensors(model: PadModel): boolean;   // 8.3
+```
+
+Rules, in the order `reduce` applies them:
+
+1. The event's own change (table below).
+2. `hello`: if the link is open, the person has tapped, motion is not `unknown` and `helloSent` is false, add a `send hello` effect and set `helloSent` (3.1, 3.2).
+3. Sensors: if `wantsSensors(model)` differs from `model.reading`, add a `sensors` effect and store the new value (8.3).
+
+| Event | Change |
+|---|---|
+| `start` | Store viewport, insets, `canVibrate`. With a room: link `joining`, effect `join` with no delay. |
+| `code` | Valid: store the room, link `joining`, effect `join`. Not valid: link `no-table`. |
+| `tap` | `tapped = true`, effect `wake-lock`. |
+| `permission` | `motion = granted` or `denied` (only from `unknown`). |
+| `joined` | link `open`, `attempts = 0`, `helloSent = false`, `welcomed = false`. |
+| `join-failed` | First join: `peer-unavailable` or `timeout` gives `no-table`, anything else `lost`. While reconnecting: `attempts + 1`; if a delay is left, effect `join` with it, else `lost`. |
+| `closed` | From `open` or `joining`: link `reconnecting`, forget pointers, effect `join` after the first delay. From `ended`, `lost`, `idle`, `no-table`: nothing. |
+| `message welcome` | Link open only. Store app, layout, values kept by id and kind, new plan, `welcomed = true`. Release pointers first. |
+| `message layout` | After welcome only. Release pointers (sends `up`), then as above. |
+| `message display` | After welcome only. `applyPatch`. |
+| `message vibrate` | After welcome only, and only if `canVibrate`: effect `vibrate` with `safePattern`. |
+| `message ping` | Link open and `helloSent`: effect `send pong`. |
+| `message bye` | Link `ended`, forget pointers, effect `hang-up`. |
+| other messages | Nothing. |
+| `frame` | `side = nextSide(side, up[0])`; if the rotation changes, release pointers and re-plan. If `wantsStream`, effect `send motion` unreliable. |
+| `motion-unavailable` | `motion = unavailable` (only from `granted`). |
+| `pointer` | Only when welcomed, link open and a plan exists. See below. |
+| `resize` | Store, re-plan. If the stage size or rotation changed, release pointers. |
+| `hidden` | Release pointers. |
+| `visible` | If tapped, effect `wake-lock`. |
+| `retry` | From `lost` with a room: link `joining`, `attempts = 0`, effect `join`. |
+
+Pointers: `down` maps the point with `toStage`, runs `hitTest`, and if a zone is hit and the pointer is new, records it and feeds `{ phase: 'down', pointer, zone, t }` to the zone helper. `move` feeds `{ phase: 'move', pointer, inside }` where `inside` means the point still hits the zone it went down on. `up` and `cancel` feed through and forget the pointer. Each event the helper returns becomes a reliable `zone` message. "Release pointers" feeds a `cancel` for every tracked pointer, which makes the helper emit `up` for held `hold` zones. The reducer never reads inside the helper's state.
+
+`screenOf`: `code` when there is no room or the link is `no-table`; `lost`; `ended`; `tap` while not tapped; `pad` when welcomed (also under the reconnecting notice); otherwise `wait`.
+
+### kit-adapter.ts (the only touch point with other issues)
+
+```ts
+export type ZoneTouch =
+  | { phase: 'down'; pointer: number; zone: string; t: number }
+  | { phase: 'move'; pointer: number; inside: boolean; t: number }
+  | { phase: 'up' | 'cancel'; pointer: number; t: number };
+export type ZoneStateLike = object;
+export interface ZoneKit {
+  emptyZoneState(): ZoneStateLike;
+  zoneStep(state: ZoneStateLike, touch: ZoneTouch, zones: readonly ZoneSpec[]): [ZoneStateLike, PadEvents['zone'][]];
+}
+export interface SensorKit {
+  needsPermission(): boolean;
+  requestPermission(): Promise<'granted' | 'denied'>;
+  readMotion(onFrame: (frame: MotionFrame) => void, options?: { onUnavailable?: () => void }): () => void;
+}
+export const zoneKit: ZoneKit;                         // gestures/zones.ts when present, else the stand-in
+export const zoneKitSource: 'kit' | 'stand-in';
+export function loadSensors(): Promise<SensorKit>;     // sensors/index.ts when present, else the stand-in
+export function loadTransport(dev: 'tabs' | null): Promise<Transport>;
+export function errorCode(error: unknown): string;     // TransportError.code, or 'failed'
+```
+
+The adapter finds the other issues' files with `import.meta.glob`, which gives an empty result when a file is not there yet. So this branch builds and type-checks on its own, and picks up the real modules with no edit the moment they are on `main`. Each export it needs is checked with `typeof … === 'function'`; a missing one falls back to the stand-in and logs one `[planchette]` warning.
+
+## Assumptions about code that has not landed
+
+Read from `origin/task/2-transport` and `origin/task/3-gestures` on 4 December. To be checked again when they merge.
+
+1. `kit/src/transport/index.ts` exports `broadcastTransport(): Transport` now and `peerTransport(): Transport` later. Until `peerTransport` exists, a normal join rejects and the page shows the "No answer" message; `?dev=tabs` works as soon as the broadcast transport is present.
+2. `join()` rejects with a `TransportError` that has a string `code` (`peer-unavailable`, `timeout`, `broker-unreachable`, `unsupported`, `closed`, `failed`).
+3. `Channel.send(data, { reliable: false })` is how motion is sent unreliably.
+4. `kit/src/sensors/index.ts` will export `needsPermission()`, `requestPermission(): Promise<'granted' | 'denied'>` and `readMotion(onFrame, { onUnavailable }) → stop`. Only the pure half is pushed so far.
+5. `kit/src/gestures/zones.ts` will export `emptyZoneState()` and `zoneStep(state, touch, zones) → [state, events]` with the `ZoneTouch` shape above, and a `cancel` releases a held `hold` zone (their requirement 7.4). `releaseAll` is not used, because their requirements and design give it different parameters.
+6. The zone helper runs on the phone, because the `zone` message in `protocol.ts` already carries `down`, `up` and `tap`. The diagram in the gestures design draws it on the screen side; the message shape decides.
+7. The screen side waits for `hello` after the channel opens (issue #4: "On `hello`: send `welcome`"). The pad joins before the tap to save time, so there can be a pause between the channel opening and `hello`.
+8. After a drop the screen hosts the same room code again, so the pad rejoins the same code.
+
+## Data models
+
+`PadModel` above is the whole state of the page. The view keeps no state of its own except element references. `PadPlan` is derived data, stored in the model so that hit-testing and drawing always use the same rectangles.
+
+## Correctness properties
+
+Each is a fast-check test with `numRuns ≥ 200` in `tests/property/pad*.property.test.ts`, named in a comment `// Property N (kit-pad R.C): …`.
+
+**Property 1: At most one zone.** For any layout (any number of zones, any areas, repeated ids), any viewport, insets and side, and any point: zone rectangles do not overlap pairwise, each lies inside the stage, and the number of zones whose rectangle contains the point is 0 or 1 and agrees with `hitTest`. *Validates: 4.1, 4.5.*
+
+**Property 2: No dead gaps.** For any layout with at least one zone and any stage, every point of the safe rect outside the strip and the panel hits exactly one zone. *Validates: 4.3, 4.6.*
+
+**Property 3: Order is kept.** For any layout and stage: every `left` zone lies left of every middle and `right` zone; every `right` zone right of the rest; in the middle stack every `top` zone is above every `center` or `full` zone, which are above every `bottom` zone. *Validates: 4.2, 4.4.*
+
+**Property 4: Reference layouts are thumb-sized.** For the Last Ride and Clicker layouts, any viewport with short side ≥ 360 and long side ≥ 640, any insets up to 59 px on the short edges and 34 px on the long edges, and either side: every zone's `inner` rectangle is at least 96 × 96, and the panel has positive area. *Validates: 4.8, 4.9, 4.10.*
+
+**Property 5: Rotation choice.** For any viewport, side and `up[0]` history: `rotationFor` is 0 for portrait layouts and for viewports wider than tall; otherwise `90 · side`. `nextSide` returns the old side when `|up0| < 0.35` or `up0` is not finite, and the sign of `up0` otherwise. *Validates: 7.1, 7.2, 7.3.*
+
+**Property 6: Coordinates turn exactly.** For any viewport, rotation and point: `toViewport(toStage(p)) = p`; a point inside the viewport maps inside the stage; and a point inside the viewport's safe area maps inside the stage rect given by `rotateInsets`. *Validates: 7.4, 7.5.*
+
+**Property 7: The reducer never throws.** For any sequence of events (every event type, including every message `decode` can return, built from arbitrary layouts, patches and patterns), `reduce` returns without throwing, and the model it returns has a `plan` exactly when it has a layout, and every tracked pointer names a zone of the current layout. *Validates: 9.1, 9.6.*
+
+**Property 8: Motion only when asked.** For any event sequence, a `send motion` effect appears only from a model whose link is open, that has sent `hello`, and whose layout lists at least one gesture; and it is always sent with `reliable: false`, while every other `send` is reliable. *Validates: 8.1, 8.2.*
+
+**Property 9: Hello first, once.** For any event sequence, on each open channel the first `send` effect is `hello`, there is at most one `hello`, and none is sent before both the tap and the permission answer. *Validates: 3.1, 3.2, 3.4.*
+
+**Property 10: Holds balance.** For any event sequence that ends with `hidden`: for each `hold` zone id, on each open channel, the number of `down` messages sent equals the number of `up` messages sent, except that a channel which closed may be owed `up`s; and no pointer stays tracked. *Validates: 5.5, 5.6, 5.7.*
+
+**Property 11: Read-outs stay in bounds.** For any specs and any patch: `applyPatch` only ever holds keys that are ids in the specs; `meterFraction` is within 0..1 for any value; `safeImageSrc` returns null or a string starting with `data:image/`. *Validates: 6.2, 6.3, 6.4.*
+
+**Property 12: Safe vibration.** For any decoded pattern, `safePattern` returns at most 32 whole numbers, each within 0..5000. *Validates: 9.3.*
+
+**Property 13: The URL reader is total.** For any string, `readQuery` does not throw, and `room` is null or passes `isRoomCode`. *Validates: 1.6.*
+
+**Property 14: The stand-in zone helper keeps its promises.** For any touch sequence on any zones: `tap` zones never give `down` or `up`, `hold` zones never give `tap`, and after a `cancel` for every tracked pointer the `down` and `up` counts match. The same test runs against the real helper once it is present. *Validates: 5.2.*
+
+## Error handling
+
+| Situation | Behaviour |
+|---|---|
+| `r` missing or not a code | Code screen. |
+| First join fails: `peer-unavailable`, `timeout` | Code screen with the "No table by that name" line. |
+| First join fails otherwise, or rejoins run out | "No answer from the other side" with a button. |
+| Channel closes without `bye` | Reconnecting notice over the dimmed pad, timed rejoins. |
+| `decode` fails | Dropped. |
+| Message in the wrong state | Ignored by the reducer. |
+| `send` throws (link gone) | Caught in `main.ts`; the close handler does the rest. |
+| Permission denied, or no orientation data | Taps still work; the "keeps its secrets" notice shows; `caps.motion` is false if known before `hello`. |
+| No `navigator.vibrate`, no `navigator.wakeLock` | Skipped silently. |
+| A `display` image that is not a `data:image/` URL | No picture. |
+| Transport or sensor module missing from the build | Stand-in, one `[planchette]` warning. |
+
+## Testing strategy
+
+- Example tests in `tests/unit/pad*.test.ts`: the two reference layouts at real phone sizes (exact columns), each row of the reducer table, each copy line against the voice table, `readQuery` cases, read-out helpers, the stand-in zone helper.
+- Property tests as listed.
+- `tests/unit/pad-css.test.ts` reads `kit/styles/pad.css` and `tokens.css` as text: no colour literal, every `var(--x)` has a token, only `opacity` and `transform` are transitioned or animated, and the contrast of each text pair is computed from the token values (11.1, 11.4, 11.5).
+- Not automated: `view.ts`, `main.ts`, `demo.ts`, the sensor stand-in. They need a browser and a real phone. `?demo=last-ride` and `?demo=clicker` make them easy to look at.
+
+## Copy that is not in the voice table
+
+The table has no line for these, so they were written in the same voice and need the owner's eye: the code screen ("Find your table.", "The five letters under the code", "Join the table"), the wait line ("Finding your table."), the `bye` line ("The table has gone quiet. Scan again to sit back down."), the retry button ("Call them again"), and the words `hold` and `tap` on zones.
