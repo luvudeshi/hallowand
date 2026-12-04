@@ -32,6 +32,7 @@ describe('clicker folder rules', () => {
 
   it('finds the files it is meant to check', () => {
     expect(logic.length).toBeGreaterThanOrEqual(7);
+    expect(pdf.map((f) => f.name)).toContain('pdf/load-pdf.ts');
   });
 
   it('logic imports only its own siblings', () => {
