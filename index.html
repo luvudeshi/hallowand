@@ -4,10 +4,332 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <title>Planchette — any phone is a controller</title>
+    <title>Planchette: any phone is a motion controller</title>
+    <meta
+      name="description"
+      content="Planchette turns any phone into a motion controller for any web page. Scan a code, then tilt, point or tap. No app, no account, no server of ours."
+    />
+    <!-- An empty icon stops the browser asking for /favicon.ico. site/main.ts draws the real one from the tokens. -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/site/site.css" />
   </head>
   <body>
-    <main id="app"></main>
+    <a class="skip" href="#apps">Skip to the apps</a>
+
+    <header class="top wrap">
+      <a class="wordmark" href="/" aria-label="Planchette, home">
+        <svg class="mark" viewBox="-30 -46 60 80" width="27" height="36" aria-hidden="true" focusable="false">
+          <path
+            class="mark-body"
+            d="M0 -42 C8 -28 25 -12 25 4 A25 25 0 0 1 -25 4 C-25 -12 -8 -28 0 -42 Z"
+          />
+          <circle class="mark-window" cx="0" cy="2" r="9" />
+        </svg>
+        <span>Planchette</span>
+      </a>
+      <nav class="top-nav" aria-label="Site">
+        <a class="wide-only" href="#apps">The apps</a>
+        <a class="wide-only" href="#build">Build your own</a>
+        <a href="https://github.com/luvudeshi/planchette">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="app">
+      <section class="hero wrap" aria-labelledby="hero-title">
+        <div class="hero-text">
+          <h1 id="hero-title">Turn any phone into a motion controller for any web page.</h1>
+          <p class="lede">
+            Scan a code with the phone camera, then tilt, point or tap. No app to install, no account, no server of
+            ours.
+          </p>
+          <div class="actions">
+            <a class="button" href="/apps/last-ride/">Play Last Ride</a>
+            <a class="quiet" href="/apps/clicker/">Present with Clicker</a>
+          </div>
+          <p class="note">No phone? Borrow a ghost one. Both apps also run from the keyboard.</p>
+        </div>
+
+        <figure class="seance" id="seance">
+          <div
+            class="seance-stage"
+            id="seance-stage"
+            role="img"
+            aria-label="A phone tilts from side to side. On a spirit board, a planchette follows it from letter to letter and spells: it moves."
+          ></div>
+          <figcaption>
+            <span class="readout" id="seance-readout" aria-hidden="true"></span>
+            <span class="caption">Tilt the phone. The planchette follows.</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="section wrap" id="apps" aria-labelledby="apps-title">
+        <div class="section-head">
+          <h2 id="apps-title">One skeleton, two apps.</h2>
+          <p>
+            The kit is the skeleton: pairing, motion and gestures in one small folder. A game and a work tool are built
+            on it, each in its own folder. They share the kit and nothing else.
+          </p>
+        </div>
+
+        <div class="cards">
+          <article class="card card-ember">
+            <svg class="card-art" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+              <rect class="v-sky" width="480" height="220" />
+              <defs>
+                <radialGradient id="card-moonlight">
+                  <stop offset="0" class="g-bone" stop-opacity="0.24" />
+                  <stop offset="0.4" class="g-bone" stop-opacity="0.08" />
+                  <stop offset="1" class="g-bone" stop-opacity="0" />
+                </radialGradient>
+                <radialGradient id="card-lanternlight">
+                  <stop offset="0" class="g-ember" stop-opacity="0.5" />
+                  <stop offset="0.45" class="g-ember" stop-opacity="0.14" />
+                  <stop offset="1" class="g-ember" stop-opacity="0" />
+                </radialGradient>
+                <!-- one jack-o'-lantern kerb marker, 20 wide, drawn around its middle -->
+                <g id="card-lantern">
+                  <circle r="26" fill="url(#card-lanternlight)" />
+                  <path class="v-stem" d="M-1.5 -8 L-0.5 -12.5 L2.5 -12 L1.5 -8 Z" />
+                  <ellipse class="v-pumpkin" rx="10" ry="8.6" />
+                  <path class="v-carve" d="M-6.2 -1.4 L-3.6 -4.8 L-1.6 -1.2 Z M6.2 -1.4 L3.6 -4.8 L1.6 -1.2 Z M-6 2 L-3.2 3.6 L-1.2 2.2 L1.2 3.6 L3.2 2.2 L6 2 C4.4 6.2 -4.4 6.2 -6 2 Z" />
+                </g>
+                <path id="card-bat" d="M0 -3 L2 -7 L3.5 -3.5 C7 -7 11 -6.5 14 -2.5 C12.5 -2.5 11 -1.5 10 0.5 C9 -1 7 -1 6 1 C5 0 2.5 1.5 0 5 C-2.5 1.5 -5 0 -6 1 C-7 -1 -9 -1 -10 0.5 C-11 -1.5 -12.5 -2.5 -14 -2.5 C-11 -6.5 -7 -7 -3.5 -3.5 L-2 -7 Z" />
+              </defs>
+              <circle cx="372" cy="60" r="110" fill="url(#card-moonlight)" />
+              <circle class="v-moon" cx="372" cy="60" r="28" />
+              <circle class="v-crater" cx="358" cy="70" r="5" />
+              <circle class="v-crater" cx="384" cy="46" r="3.5" />
+              <!-- bats across the moon -->
+              <use class="v-bat" href="#card-bat" transform="translate(367 55) rotate(-8) scale(0.95)" />
+              <use class="v-bat" href="#card-bat" transform="translate(388 72) rotate(12) scale(0.6)" />
+              <use class="v-bat-far" href="#card-bat" transform="translate(324 34) rotate(-14) scale(0.7)" />
+              <path class="v-ground" d="M0 134 Q120 112 240 128 T480 120 V220 H0 Z" />
+              <!-- the haunted mansion on the ridge, with its lights on -->
+              <path class="v-stone" d="M62 128 V100 L78 84 L94 100 V128 Z M94 128 V74 L104 46 L114 74 V128 Z M114 128 V96 H146 V128 Z M112 96 L120 84 H140 L148 96 Z M131 84 V75 H137 V84 Z" />
+              <path class="v-window" d="M75 104 h6 v10 h-6 Z M101 78 h6 v10 h-6 Z M101 97 h6 v10 h-6 Z M121 104 h5 v9 h-5 Z M134 104 h5 v9 h-5 Z" />
+              <circle class="v-window" cx="78" cy="94" r="2.2" />
+              <path class="v-eye" d="M100 128 v-10 a4 4 0 0 1 8 0 v10 Z" />
+              <!-- gravestones, a cross and a bare tree -->
+              <path class="v-stone" d="M298 143 V125 a9 9 0 0 1 18 0 V142 Z" />
+              <path class="v-stone" d="M332 147 V135 a7 7 0 0 1 14 0 V146 Z" />
+              <path class="v-line" d="M394 141 V117 M386 124 H402" />
+              <path class="v-line" d="M430 126 V86 M430 104 L414 88 M430 96 L446 78 M446 78 L452 66 M414 88 L408 74 M430 86 L426 70" />
+              <!-- the road, running to the horizon -->
+              <path class="v-road" d="M233 128 H247 L404 220 H112 Z" />
+              <path class="v-dash" d="M241.6 136 L243.5 146 M245.9 158 L249 174 M252.1 190 L256.8 214" />
+              <!-- jack-o'-lantern kerb markers down both sides, far to near -->
+              <use href="#card-lantern" transform="translate(222.3 135) scale(0.13)" />
+              <use href="#card-lantern" transform="translate(260.4 135) scale(0.13)" />
+              <use href="#card-lantern" transform="translate(213.8 141) scale(0.18)" />
+              <use href="#card-lantern" transform="translate(271.3 141) scale(0.18)" />
+              <use href="#card-lantern" transform="translate(202.5 149) scale(0.24)" />
+              <use href="#card-lantern" transform="translate(285.7 149) scale(0.24)" />
+              <use href="#card-lantern" transform="translate(187 160) scale(0.32)" />
+              <use href="#card-lantern" transform="translate(305.5 160) scale(0.32)" />
+              <use href="#card-lantern" transform="translate(167.5 174) scale(0.42)" />
+              <use href="#card-lantern" transform="translate(330.5 174) scale(0.42)" />
+              <use href="#card-lantern" transform="translate(142 192) scale(0.56)" />
+              <use href="#card-lantern" transform="translate(363 192) scale(0.56)" />
+              <use href="#card-lantern" transform="translate(111 212) scale(0.75)" />
+              <use href="#card-lantern" transform="translate(403 212) scale(0.75)" />
+              <!-- three rivals ahead: a witch, far off -->
+              <rect class="v-wheel" x="230.8" y="137.1" width="3.4" height="5.9" rx="1.1" />
+              <rect class="v-wheel" x="245.9" y="137.1" width="3.4" height="5.9" rx="1.1" />
+              <path class="v-rival" d="M234.1 142.2 L233.3 136.3 L235.8 132.9 L244.2 132.9 L246.7 136.3 L245.9 142.2 Z" />
+              <circle class="v-head" cx="240" cy="130.8" r="2.3" />
+              <path class="v-hat" d="M234.5 129.1 Q240 127 245.5 129.1 Q240 130.4 234.5 129.1 Z M237.1 128.7 L240.8 118.6 L241.7 121.6 L242.9 128.7 Z" />
+              <!-- a skeleton, looking back -->
+              <rect class="v-wheel" x="255.4" y="149.3" width="5" height="8.7" rx="1.6" />
+              <rect class="v-wheel" x="277.7" y="149.3" width="5" height="8.7" rx="1.6" />
+              <path class="v-rival" d="M260.3 156.8 L259.1 148.1 L262.8 143.1 L275.2 143.1 L278.9 148.1 L277.7 156.8 Z" />
+              <circle class="v-ghost" cx="269" cy="136.9" r="5.3" />
+              <rect class="v-ghost" x="265.9" y="140" width="6.2" height="4.3" rx="1.2" />
+              <circle class="v-eye" cx="267" cy="136.3" r="1.5" />
+              <circle class="v-eye" cx="271" cy="136.3" r="1.5" />
+              <path class="v-eye" d="M269 138.2 L268.2 139.8 L269.8 139.8 Z" />
+              <!-- and a pumpkin head, close -->
+              <rect class="v-wheel" x="283.1" y="168" width="6.9" height="12" rx="2.2" />
+              <rect class="v-wheel" x="314" y="168" width="6.9" height="12" rx="2.2" />
+              <path class="v-rival" d="M290 178.3 L288.2 166.2 L293.4 159.4 L310.6 159.4 L315.8 166.2 L314 178.3 Z" />
+              <path class="v-stem" d="M300.7 144.7 L301.6 140.4 L304.2 140.9 L303.3 144.7 Z" />
+              <ellipse class="v-pumpkin" cx="302" cy="151.6" rx="9" ry="7.7" />
+              <path class="v-carve" d="M296.5 150.4 L298.9 147.3 L300.6 150.6 Z M307.5 150.4 L305.1 147.3 L303.4 150.6 Z M296.8 153.3 L299.2 154.7 L301 153.5 L303 154.7 L304.8 153.5 L307.2 153.3 C305.8 157.1 298.2 157.1 296.8 153.3 Z" />
+              <!-- the coffin kart, seen from behind, with its ghost driver -->
+              <ellipse class="v-kart-glow" cx="212" cy="206" rx="46" ry="9" />
+              <rect class="v-wheel" x="180" y="170" width="9" height="16" rx="3" />
+              <rect class="v-wheel" x="235" y="170" width="9" height="16" rx="3" />
+              <rect class="v-wheel" x="183" y="194" width="9" height="16" rx="3" />
+              <rect class="v-wheel" x="232" y="194" width="9" height="16" rx="3" />
+              <path class="v-coffin" d="M199 160 H225 L236 178 L228 210 H196 L188 178 Z" />
+              <path class="v-coffin-cross" d="M212 172 V198 M204 180 H220" />
+              <path class="v-ghost" d="M201 162 V150 a11 11 0 0 1 22 0 V162 Z" />
+              <circle class="v-eye" cx="208" cy="150" r="1.8" />
+              <circle class="v-eye" cx="216" cy="150" r="1.8" />
+            </svg>
+            <div class="card-body">
+              <p class="card-kind">Play</p>
+              <h3><a href="/apps/last-ride/">Last Ride</a></h3>
+              <p>
+                A Halloween kart race. You are a ghost in a coffin kart, racing seven rivals through a graveyard. Hold
+                the phone sideways like a steering wheel and shake it to boost.
+              </p>
+              <dl class="meta">
+                <dt>Gestures</dt>
+                <dd>tilt, shake, hold zones</dd>
+                <dt>Folder</dt>
+                <dd>apps/last-ride</dd>
+              </dl>
+              <p class="card-go" aria-hidden="true">
+                Start the race
+                <svg class="arrow" viewBox="0 0 24 12" width="24" height="12" focusable="false"><path d="M0 6 H21 M16 1 L22 6 L16 11" /></svg>
+              </p>
+            </div>
+          </article>
+
+          <article class="card card-spectral">
+            <svg class="card-art" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+              <rect class="v-sky" width="480" height="220" />
+              <!-- the slide on the wall -->
+              <rect class="v-slide" x="64" y="26" width="300" height="168" rx="6" />
+              <rect class="v-slide-title" x="88" y="50" width="136" height="12" rx="2" />
+              <rect class="v-slide-line" x="88" y="80" width="210" height="6" rx="2" />
+              <rect class="v-slide-line" x="88" y="98" width="188" height="6" rx="2" />
+              <rect class="v-slide-line" x="88" y="116" width="120" height="6" rx="2" />
+              <rect class="v-slide-line" x="88" y="160" width="60" height="6" rx="2" />
+              <!-- the laser: a trail, a soft glow and a dot with a dark outline -->
+              <path class="v-trail" d="M176 152 C204 160 236 150 262 128" />
+              <circle class="v-laser-glow" cx="262" cy="128" r="20" />
+              <circle class="v-laser" cx="262" cy="128" r="7" />
+              <!-- somebody doodled a ghost in the corner of the slide -->
+              <path class="v-doodle" d="M316 180 V160 a11 11 0 0 1 22 0 V180 l-3.7 -4 -3.7 4 -3.6 -4 -3.7 4 -3.6 -4 Z" />
+              <circle class="v-eye" cx="323" cy="160" r="1.6" />
+              <circle class="v-eye" cx="331" cy="160" r="1.6" />
+              <!-- the phone, aimed at the slide -->
+              <path class="v-aim" d="M398 132 L276 128" />
+              <g transform="translate(418 176) rotate(-16)">
+                <rect class="v-phone" x="-30" y="-56" width="60" height="118" rx="10" />
+                <rect class="v-phone-screen" x="-24" y="-48" width="48" height="102" rx="5" />
+                <rect class="v-phone-line" x="-17" y="-40" width="34" height="4" rx="2" />
+                <rect class="v-phone-line" x="-17" y="-30" width="26" height="4" rx="2" />
+                <rect class="v-phone-zone" x="-18" y="-14" width="15" height="30" rx="3" />
+                <rect class="v-phone-zone" x="3" y="-14" width="15" height="30" rx="3" />
+              </g>
+            </svg>
+            <div class="card-body">
+              <p class="card-kind">Work</p>
+              <h3><a href="/apps/clicker/">Clicker</a></h3>
+              <p>
+                A presentation remote. Drop in a PDF and the phone becomes a laser pointer, a slide clicker and a
+                speaker notes screen. The file never leaves the computer.
+              </p>
+              <dl class="meta">
+                <dt>Gestures</dt>
+                <dd>point, tap zones, hold zones</dd>
+                <dt>Folder</dt>
+                <dd>apps/clicker</dd>
+              </dl>
+              <p class="card-go" aria-hidden="true">
+                Open the clicker
+                <svg class="arrow" viewBox="0 0 24 12" width="24" height="12" focusable="false"><path d="M0 6 H21 M16 1 L22 6 L16 11" /></svg>
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <p class="aside aside-dry">One is for the graveyard shift. The other is for the Monday meeting.</p>
+        <p class="aside">
+          Every app works with no phone. The pairing screen lends you a virtual one, driven by the keyboard and the
+          mouse.
+        </p>
+      </section>
+
+      <section class="section wrap" id="build" aria-labelledby="build-title">
+        <div class="section-head">
+          <h2 id="build-title">Build a third in ten lines.</h2>
+          <p>
+            <code>connect()</code> shows the code to scan, pairs the phone and hands you its motion as plain numbers.
+            You write no phone code, no sensor code and no networking.
+          </p>
+        </div>
+
+        <div class="build">
+          <div class="code">
+            <p class="code-bar"><span class="code-dot" aria-hidden="true"></span>tilted-page.ts</p>
+            <pre
+              class="code-box"
+              tabindex="0"
+              role="region"
+              aria-label="Code sample: a page that leans when you tilt the phone"
+            ><code id="sample"></code></pre>
+          </div>
+          <div class="build-notes">
+            <p>Tilt the phone and the whole page leans with it. Those ten lines also get you:</p>
+            <ul>
+              <li>a code to scan and a five-letter room code</li>
+              <li>a phone page that needs no install</li>
+              <li>tilt, point and shake as numbers</li>
+              <li>a virtual phone for desks with no phone</li>
+            </ul>
+            <p><a class="quiet" href="https://github.com/luvudeshi/planchette/tree/main/kit">Read the kit on GitHub</a></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot wrap">
+      <!-- three small candles, left burning -->
+      <svg class="candles" viewBox="0 0 96 64" width="96" height="64" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="candles-light">
+            <stop offset="0" class="g-ember" stop-opacity="0.45" />
+            <stop offset="0.45" class="g-ember" stop-opacity="0.12" />
+            <stop offset="1" class="g-ember" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <g transform="translate(16 62)">
+          <circle cy="-30" r="16" fill="url(#candles-light)" />
+          <rect class="c-wax" x="-5" y="-22" width="10" height="22" rx="2" />
+          <path class="c-wick" d="M0 -22 V-25" />
+          <g transform="translate(0 -25)">
+            <g class="flame">
+              <path class="c-flame" d="M0 0 C-4.5 -3.5 -2.8 -9 0 -14 C2.8 -9 4.5 -3.5 0 0 Z" />
+              <path class="c-flame-core" d="M0 -1 C-1.8 -3 -1.2 -5.5 0 -8 C1.2 -5.5 1.8 -3 0 -1 Z" />
+            </g>
+          </g>
+        </g>
+        <g class="late" transform="translate(48 62)">
+          <circle cy="-40" r="16" fill="url(#candles-light)" />
+          <rect class="c-wax" x="-5" y="-32" width="10" height="32" rx="2" />
+          <path class="c-wick" d="M0 -32 V-35" />
+          <g transform="translate(0 -35)">
+            <g class="flame">
+              <path class="c-flame" d="M0 0 C-4.5 -3.5 -2.8 -9 0 -14 C2.8 -9 4.5 -3.5 0 0 Z" />
+              <path class="c-flame-core" d="M0 -1 C-1.8 -3 -1.2 -5.5 0 -8 C1.2 -5.5 1.8 -3 0 -1 Z" />
+            </g>
+          </g>
+        </g>
+        <g class="later" transform="translate(80 62)">
+          <circle cy="-23" r="16" fill="url(#candles-light)" />
+          <rect class="c-wax" x="-5" y="-15" width="10" height="15" rx="2" />
+          <path class="c-wick" d="M0 -15 V-18" />
+          <g transform="translate(0 -18)">
+            <g class="flame">
+              <path class="c-flame" d="M0 0 C-4.5 -3.5 -2.8 -9 0 -14 C2.8 -9 4.5 -3.5 0 0 Z" />
+              <path class="c-flame-core" d="M0 -1 C-1.8 -3 -1.2 -5.5 0 -8 C1.2 -5.5 1.8 -3 0 -1 Z" />
+            </g>
+          </g>
+        </g>
+      </svg>
+      <p class="foot-line">Nothing leaves the room. Motion goes from the phone to the screen directly.</p>
+      <ul class="foot-links">
+        <li><a href="https://github.com/luvudeshi/planchette">Source on GitHub</a></li>
+        <li><a href="https://github.com/luvudeshi/planchette/blob/main/LICENSE">MIT licence</a></li>
+        <li><a href="/kit/pad/">Have a room code? Open the phone page</a></li>
+      </ul>
+      <p class="foot-small">Made for Kiroween 2026, in the Skeleton Crew category.</p>
+    </footer>
+
     <script type="module" src="/site/main.ts"></script>
   </body>
 </html>

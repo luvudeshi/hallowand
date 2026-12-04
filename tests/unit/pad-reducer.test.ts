@@ -7,6 +7,7 @@ import {
   reduce,
   safePattern,
   screenOf,
+  showsMotionNotice,
   wantsSensors,
   wantsStream,
   type PadEffect,
@@ -195,10 +196,10 @@ describe('welcome, layout and display (kit-pad 3.3, 6.2, 6.6, 9.2, 9.6)', () => 
   });
 
   it('updates read-outs, and keeps matching ones across a new layout', () => {
-    const model = run([message({ k: 'display', patch: { speed: 88, status: 'Rolling', ghost: 1 } })], playing(LAST_RIDE_LAYOUT)).model;
-    expect(model.values).toEqual({ speed: 88, status: 'Rolling' });
-    const next: PadLayout = { ...LAST_RIDE_LAYOUT, display: [{ id: 'speed', kind: 'number' }, { id: 'status', kind: 'notes' }] };
-    expect(run([message({ k: 'layout', layout: next })], model).model.values).toEqual({ speed: 88 });
+    const model = run([message({ k: 'display', patch: { speed: '88 mph', boost: 0.5, status: 'Rolling', ghost: 1 } })], playing(LAST_RIDE_LAYOUT)).model;
+    expect(model.values).toEqual({ speed: '88 mph', boost: 0.5, status: 'Rolling' });
+    const next: PadLayout = { ...LAST_RIDE_LAYOUT, display: [{ id: 'speed', kind: 'text' }, { id: 'status', kind: 'notes' }] };
+    expect(run([message({ k: 'layout', layout: next })], model).model.values).toEqual({ speed: '88 mph' });
   });
 
   it('answers ping with pong', () => {
@@ -241,6 +242,28 @@ describe('motion (kit-pad 8.1 to 8.3)', () => {
     const { model, effects } = run([{ type: 'motion-unavailable' }], playing(LAST_RIDE_LAYOUT));
     expect(model.motion).toBe('unavailable');
     expect(effects).toEqual([{ type: 'sensors', on: false }]);
+  });
+
+  it('keeps a row for the no-motion line only when a gesture is asked for and motion is off (kit-pad 2.5)', () => {
+    expect(playing(LAST_RIDE_LAYOUT).plan?.notice).toBeNull();
+    expect(showsMotionNotice(playing(LAST_RIDE_LAYOUT))).toBe(false);
+
+    const denied = playing(LAST_RIDE_LAYOUT, WIDE, 'denied');
+    expect(showsMotionNotice(denied)).toBe(true);
+    expect(denied.plan?.notice).toEqual({ x: 0, y: 44, w: 844, h: 40 });
+    expect(denied.plan?.panel?.y).toBe(84);
+
+    const tapsOnly: PadLayout = { ...LAST_RIDE_LAYOUT, gestures: [] };
+    expect(playing(tapsOnly, WIDE, 'denied').plan?.notice).toBeNull();
+
+    // Found out late: the plan is made again, and a thumb that is down stays down.
+    const held = run([pointer('down', 1, 800, 200, 10)], playing(LAST_RIDE_LAYOUT)).model;
+    const late = run([{ type: 'motion-unavailable' }], held);
+    expect(late.model.plan?.notice).toEqual({ x: 0, y: 44, w: 844, h: 40 });
+    expect(Object.keys(late.model.pointers)).toEqual(['1']);
+    expect(late.effects.filter((e) => e.type === 'send')).toEqual([]);
+    // A layout without gestures takes the row away again.
+    expect(run([message({ k: 'layout', layout: tapsOnly })], late.model).model.plan?.notice).toBeNull();
   });
 
   it('stops the sensors when a layout without gestures replaces one with', () => {

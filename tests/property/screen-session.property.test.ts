@@ -243,6 +243,8 @@ describe('kit-screen session properties', () => {
         const hello: SessionInput = { type: 'text', data: encode({ k: 'hello', v: 1, caps: { vibrate: false, motion: true } }) };
         const inputs = items.map((item): SessionInput => ({ type: 'text', data: typeof item === 'string' ? item : encode({ k: 'motion', frame: item }) }));
         const sent = items.filter((item): item is MotionFrame => typeof item !== 'string');
+        // JSON has no -0, so a frame is compared in the form it has after the wire.
+        const arrived = sent.map((frame) => JSON.parse(JSON.stringify(frame)) as MotionFrame);
         let last = -1;
         let accepted = 0;
         for (const { effects } of play(layout, DEFAULT_TUNING, [{ type: 'opened' }, hello, ...inputs])) {
@@ -251,7 +253,7 @@ describe('kit-screen session properties', () => {
             expect(effect.payload.seq).toBeGreaterThan(last);
             last = effect.payload.seq;
             accepted++;
-            expect(sent).toContainEqual(effect.payload);
+            expect(arrived).toContainEqual(effect.payload);
           }
         }
         // Exactly the frames that set a new highest seq get through.

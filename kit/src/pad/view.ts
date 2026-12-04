@@ -65,6 +65,63 @@ function mark(): SVGSVGElement {
   return svg;
 }
 
+function svgPart(tag: string, className: string, attrs: Record<string, string>): SVGElement {
+  const node = document.createElementNS(SVG_NS, tag);
+  node.setAttribute('class', className);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  return node;
+}
+
+/** A candle for the tap screen. The flame is its own shape so it can flicker. */
+function candle(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'pad-candle');
+  svg.setAttribute('viewBox', '0 0 40 100');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(
+    svgPart('path', 'pad-candle__flame', { d: 'M20 6 C29 21 31 30 20 40 C9 30 11 21 20 6 Z' }),
+    svgPart('path', 'pad-candle__core', { d: 'M20 22 C24 29 25 33 20 38 C15 33 16 29 20 22 Z' }),
+    svgPart('path', 'pad-candle__wick', { d: 'M20 38 L20 47' }),
+    svgPart('path', 'pad-candle__wax', { d: 'M10 47 H30 V97 H10 Z M10 47 C10 58 15 58 15 66 C15 58 19 56 19 47' }),
+  );
+  return svg;
+}
+
+/** A quarter cobweb for the bottom-left corner of the stage: threads from the corner, sagging rings between them. */
+function cobweb(): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, 'svg');
+  svg.setAttribute('class', 'pad-web');
+  svg.setAttribute('viewBox', '0 0 100 100');
+  svg.setAttribute('aria-hidden', 'true');
+  const ends: Array<[number, number]> = [
+    [100, 100],
+    [95, 62],
+    [76, 28],
+    [42, 6],
+    [0, 0],
+  ];
+  const at = (end: [number, number], r: number): [number, number] => [end[0] * r, 100 - (100 - end[1]) * r];
+  let d = '';
+  for (const end of ends) d += `M0 100 L${end[0]} ${end[1]} `;
+  for (const r of [0.3, 0.52, 0.76, 1]) {
+    ends.forEach((end, i) => {
+      const [x, y] = at(end, r);
+      if (i === 0) {
+        d += `M${x.toFixed(1)} ${y.toFixed(1)} `;
+        return;
+      }
+      const before = ends[i - 1] ?? end;
+      const [px, py] = at(before, r);
+      // The control point is pulled toward the corner, so each strand sags.
+      const cx = ((px + x) / 2) * 0.86;
+      const cy = 100 - (100 - (py + y) / 2) * 0.86;
+      d += `Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)} `;
+    });
+  }
+  svg.append(svgPart('path', 'pad-web__thread', { d: d.trim() }));
+  return svg;
+}
+
 function tableLine(room: string | null): HTMLElement {
   const line = el('span', 'pad-card__table', room === null ? '' : `${COPY.table} ${room}`);
   line.dataset.padRoom = room ?? '';
@@ -85,7 +142,6 @@ interface PadParts {
   zones: HTMLElement[];
   veil: HTMLElement;
   dropped: HTMLElement;
-  motion: HTMLElement;
   values: DisplayValues | null;
 }
 
@@ -99,10 +155,6 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
   let pad: PadParts | null = null;
   let codeError: HTMLElement | null = null;
   let codeInput: HTMLInputElement | null = null;
-  /** The "keeps its secrets" notice goes away at the first new touch on a zone after it showed. */
-  let motionNoticeSeen = false;
-  let motionNoticeUp = false;
-  let litBefore = 0;
 
   function buildCode(model: PadModel): void {
     const card = el('section', 'pad-card');
@@ -140,9 +192,11 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
   function buildTap(model: PadModel): void {
     const button = el('button', 'pad-start');
     button.type = 'button';
+    const altar = el('span', 'pad-start__altar');
+    altar.append(candle(), mark(), candle());
     button.append(
       tableLine(model.room),
-      mark(),
+      altar,
       el('span', 'pad-start__line', COPY.tap),
       el('span', 'pad-start__note', COPY.tapNote),
     );
@@ -223,7 +277,7 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
         (spec.kind === 'image' || spec.kind === 'notes' ? body : small).append(box);
         readouts.push(readout);
       }
-      panel.append(small, body);
+      panel.append(mark(), small, body);
       stage.append(panel);
     }
 
@@ -249,29 +303,28 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
       stage.append(zone);
     }
 
-    const content: Rect = {
-      x: plan.safe.x,
-      y: plan.strip.y + plan.strip.h,
-      w: plan.safe.w,
-      h: Math.max(0, plan.safe.h - plan.strip.h),
-    };
+    const top = plan.strip.y + plan.strip.h + (plan.notice?.h ?? 0);
+    const content: Rect = { x: plan.safe.x, y: top, w: plan.safe.w, h: Math.max(0, plan.safe.y + plan.safe.h - top) };
     const veil = el('div', 'pad-veil');
     const dropped = el('div', 'pad-notice');
     dropped.dataset.kind = 'dropped';
     dropped.setAttribute('role', 'alert');
     place(dropped, content);
     dropped.append(el('p', 'pad-notice__text', COPY.dropped));
-    const motion = el('div', 'pad-notice');
-    motion.dataset.kind = 'motion';
-    place(motion, content);
-    motion.append(el('p', 'pad-notice__text', COPY.noMotion));
     veil.hidden = true;
     dropped.hidden = true;
-    motion.hidden = true;
-    stage.append(motion, veil, dropped);
+    if (plan.notice !== null && plan.notice.h > 0) {
+      // Its own row in the plan, so it never covers a read-out or a zone.
+      const note = el('div', 'pad-note');
+      note.setAttribute('role', 'status');
+      place(note, plan.notice);
+      note.append(el('p', 'pad-note__text', COPY.noMotion));
+      stage.append(note);
+    }
+    stage.append(cobweb(), veil, dropped);
 
     host.replaceChildren(stage);
-    pad = { layout, plan, state, readouts, zones, veil, dropped, motion, values: null };
+    pad = { layout, plan, state, readouts, zones, veil, dropped, values: null };
   }
 
   function showValue(readout: Readout, values: DisplayValues): void {
@@ -280,6 +333,8 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
     if (spec.kind === 'meter') {
       const fraction = meterFraction(value);
       node.setAttribute('aria-valuenow', String(fraction));
+      const box = node.parentElement;
+      if (box !== null) box.dataset.full = fraction >= 1 ? 'true' : 'false';
       const fill = node.firstElementChild;
       if (fill instanceof HTMLElement) fill.style.setProperty('--fill', String(fraction));
     } else if (spec.kind === 'image') {
@@ -322,11 +377,6 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
 
     parts.veil.hidden = moving;
     parts.dropped.hidden = moving;
-    const motionOff = model.motion === 'denied' || model.motion === 'unavailable';
-    if (motionNoticeUp && lit.size > litBefore) motionNoticeSeen = true;
-    litBefore = lit.size;
-    motionNoticeUp = moving && motionOff && parts.layout.gestures.length > 0 && !motionNoticeSeen;
-    parts.motion.hidden = !motionNoticeUp;
   }
 
   function render(model: PadModel): void {

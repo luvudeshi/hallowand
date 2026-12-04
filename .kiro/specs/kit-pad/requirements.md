@@ -37,7 +37,7 @@ Sources: `.kiro/steering/tech.md` (contract, protocol), `sensors.md` (points 1, 
 2. WHEN the button is pressed THE pad SHALL call `requestPermission()` inside that user gesture when `needsPermission()` is true, and SHALL treat motion as granted without asking when it is false.
 3. WHEN the button is pressed THE pad SHALL request a screen wake lock, if the browser has one.
 4. WHEN the page becomes visible again after being hidden THE pad SHALL request the wake lock again.
-5. IF permission is denied, or no orientation data arrives, THEN THE pad SHALL keep working for taps and SHALL show "This phone keeps its secrets. Motion is switched off in its settings — you can still tap."
+5. IF permission is denied, or no orientation data arrives, THEN THE pad SHALL keep working for taps and, WHERE the layout asks for a gesture, SHALL show "This phone keeps its secrets. Motion is switched off in its settings — you can still tap." The line SHALL have a row of its own under the status strip and SHALL NOT cover a read-out or a zone.
 6. THE pad SHALL NOT depend on the Vibration, orientation lock, fullscreen or wake lock APIs. Each is feature-detected and skipped when missing.
 
 ## Requirement 3: Handshake

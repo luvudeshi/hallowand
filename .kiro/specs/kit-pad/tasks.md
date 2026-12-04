@@ -44,3 +44,12 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 12. Check boundaries: pure modules import no DOM, other issues' code is reached only through `kit-adapter.ts`, no `any`, `@ts-ignore` or `console.log`; every property has a test with `numRuns ≥ 200`. _Requirements: 12.1 to 12.4_
 - [x] 13. When #2 and #3 are on `main`: re-run the tests against the real zone helper, replace the `import.meta.glob` look-ups with plain imports, and delete `standin/`. Done early, before task 8, because both were merged while the reducer was being finished. _Requirements: 12.2_
 - [ ] 14. Check on a real iPhone and a real Android phone (model noted in the pull request): the tap, the wake lock, both rotation directions, two thumbs at once, notes scrolling. _Requirements: 2.2 to 2.5, 5.1, 5.8, 6.5, 7.1_
+
+## Polish round (after the first look in a browser at 390 × 844 and 844 × 390)
+
+- [x] 15. Give the no-motion line a row of its own in the plan (`plan.notice`, `showsMotionNotice`), so it never covers a read-out or a zone. _Requirements: 2.5_
+  - [x] 15.1 Property 15: the notice row covers nothing. _Requirements: 2.5, 4.1_
+- [x] 16. Bring the Last Ride sample layout and `?demo=last-ride` up to the kart race: `tilt` and `shake`; `place`, `lap`, `speed`, `boost` (meter, "Soul boost"), `status`; a meter that glows when full; Gas fills the boost, a shake or a click on the meter empties it. _Requirements: 6.3, 12.5_
+- [x] 17. Code screen: a clear edge on the input, a focus ring, bigger spaced letters. _Requirements: 1.2, 11.4_
+- [x] 18. Calm decoration from tokens, drawn in code: candles on the tap screen, planchette watermark behind the read-outs, a cobweb in one corner, ember edge on Gas and bone edge on Brake. Still under reduced motion. _Requirements: 11.1, 11.5_
+- [x] 19. Small labels (read-out labels, `hold` and `tap`) from 14 px to 16 px. _Requirements: 11.4_

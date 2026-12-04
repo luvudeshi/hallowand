@@ -176,6 +176,10 @@ describe('pad.css is readable (kit-pad 11.2, 11.4)', () => {
     expect(decl(first('.pad-zone__name'), 'font-family')).toBe('var(--font-mono)');
     expect(decl(first('.pad-zone__name'), 'text-transform')).toBe('uppercase');
     expect(Number.parseFloat(decl(first('.pad-notes'), 'font-size') ?? '0')).toBeGreaterThanOrEqual(20);
+    // Small labels and the no-motion line are 16 px.
+    for (const selector of ['.pad-readout__label', '.pad-zone__mode', '.pad-note__text', '.pad-start__note', '.pad-form__label']) {
+      expect(Number.parseFloat(decl(first(selector), 'font-size') ?? '0'), selector).toBeGreaterThanOrEqual(16);
+    }
   });
 
   it('keeps every text colour at 4.5:1 or better on what it sits on', () => {
@@ -253,6 +257,42 @@ describe('pad.css is phone-first (kit-pad 5.8, 6.5, 11.5)', () => {
     expect(decl(glow, 'background')).toContain('circle at var(--tx, 50%) var(--ty, 50%)');
     expect(decl(glow, 'transform-origin')).toBe('var(--tx, 50%) var(--ty, 50%)');
     expect(decl(glow, 'opacity')).toBe('0');
+  });
+});
+
+describe('pad.css details from the polish round (kit-pad 1.2, 2.5, 6.3)', () => {
+  it('gives the code input a clear edge, big spaced mono letters and a focus ring', () => {
+    const input = first('.pad-form__input');
+    expect(decl(input, 'border')).toBe('2px solid var(--bone-dim)');
+    expect(decl(input, 'font-family')).toBe('var(--font-mono)');
+    expect(decl(input, 'text-transform')).toBe('uppercase');
+    expect(Number.parseFloat(decl(input, 'font-size') ?? '0')).toBeGreaterThanOrEqual(32);
+    expect(Number.parseFloat(decl(input, 'letter-spacing') ?? '0')).toBeGreaterThanOrEqual(0.3);
+    const focus = first('.pad-form__input:focus');
+    expect(decl(focus, 'outline')).toBe('3px solid var(--spectral)');
+    expect(decl(focus, 'border-color')).toBe('var(--spectral)');
+    // The edge itself can be seen: at least 3:1 against the field and the page.
+    const edge = tokens.get('--bone-dim') ?? '';
+    expect(contrast(edge, tokens.get('--ink-2') ?? '')).toBeGreaterThanOrEqual(3);
+    expect(contrast(edge, tokens.get('--ink') ?? '')).toBeGreaterThanOrEqual(3);
+  });
+
+  it('fills the meter with the accent and marks a full one with more than colour', () => {
+    expect(decl(first('.pad-meter__fill'), 'background')).toBe('var(--accent)');
+    expect(decl(first('.pad-meter__fill'), 'transform')).toBe('scaleX(var(--fill, 0))');
+    const glow = first(".pad-readout[data-kind='meter']::after");
+    expect(decl(glow, 'opacity')).toBe('0');
+    expect(decl(glow, 'border')).toBe('2px solid var(--accent)');
+    expect(decl(glow, 'box-shadow')).toContain('var(--accent)');
+    expect(decl(first(".pad-readout[data-full='true']::after"), 'opacity')).toBe('1');
+  });
+
+  it('keeps the no-motion line and the decorations out of the way of touches', () => {
+    for (const selector of ['.pad-note', '.pad-web', '.pad-panel > .pad-mark', '.pad-zone__label', '.pad-strip']) {
+      expect(decl(first(selector), 'pointer-events'), selector).toBe('none');
+    }
+    expect(Number(decl(first('.pad-web'), 'opacity'))).toBeLessThanOrEqual(0.25);
+    expect(Number(decl(first('.pad-panel > .pad-mark'), 'opacity'))).toBeLessThanOrEqual(0.12);
   });
 });
 
