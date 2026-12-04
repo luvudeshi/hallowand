@@ -27,4 +27,4 @@ Order matters: the scanner and its tests come first because three later tasks ca
 - [x] 14. Agent `.kiro/agents/reviewer.json` and its tests (no write or code tool, shell deny by default, prompt contains the checks and the verdict line). Validate with `kiro-cli agent validate`. _Requirements 6.1–6.5, 9.2_
 - [x] 15. MCP `.kiro/settings/mcp.json` and its tests (context7 present, no literal credential in `headers` or `env`, no `.kiro/` path ignored by git). _Requirements 7.1, 7.2, 7.4, 7.5_
 - [x] 16. `.kiro/README.md`: hooks, agents, MCP, surfaces, pre-commit install, how to add a Context7 key, ownership. A unit test checks that every hook name, agent name and the MCP server name appears in it. _Requirements 7.3, 8.1, 8.2, 8.3, 8.4_
-- [ ] 17. Scanner over `.kiro/` in `tests/unit/kiro-config.test.ts` finds nothing; run `kiro-cli agent validate` on both agents; run the scanner CLI over the whole branch diff. _Requirements 9.3_
+- [x] 17. Scanner over `.kiro/` in `tests/unit/kiro-config.test.ts` finds nothing; run `kiro-cli agent validate` on both agents; run the scanner CLI over the whole branch diff. _Requirements 9.3_
