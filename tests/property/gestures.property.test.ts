@@ -8,8 +8,9 @@ import { freshPointState, pointStep, type PointState } from '../../kit/src/gestu
 import { freshShakeState, shakeStep, type ShakeState } from '../../kit/src/gestures/shake';
 import { wrap180 } from '../../kit/src/filters/angle';
 
+import { num } from './gestures-arbitraries';
+
 const RUNS = { numRuns: 200 };
-const num = (min: number, max: number) => fc.double({ min, max, noNaN: true, noDefaultInfinity: true });
 
 function makeFrame(beta: number, gamma: number, extra: Partial<MotionFrame> = {}): MotionFrame {
   return { seq: 0, t: 0, alpha: 0, beta, gamma, ax: 0, ay: 0, az: 0, up: upVector(beta, gamma), ...extra };
@@ -261,9 +262,11 @@ const shakeTuning: fc.Arbitrary<Tuning> = num(1, 40).map((shakeThreshold) => ({ 
 describe('shake properties', () => {
   // Property 20 (kit-gestures 6.2, 6.3, 6.6): at most one shake per 400 ms, strength in (0, 1]
   it('shake events are at least 400 ms apart with strength in (0, 1]', () => {
+    // Mostly strong frames at tight spacing, so the cooldown is what decides whether an event fires.
     const step = fc.record({ gap: fc.oneof(num(0, 50), num(0, 600)), ax: num(-60, 60), ay: num(-60, 60), az: num(-60, 60) });
+    const lowThreshold = num(1, 8).map((shakeThreshold) => ({ ...DEFAULT_TUNING, shakeThreshold }));
     fc.assert(
-      fc.property(fc.array(step, { minLength: 1, maxLength: 150 }), shakeTuning, num(0, 1e6), (steps, tun, start) => {
+      fc.property(fc.array(step, { minLength: 1, maxLength: 150 }), lowThreshold, num(0, 1e6), (steps, tun, start) => {
         let state: ShakeState = freshShakeState();
         let t = start;
         const fired: Array<{ t: number; strength: number }> = [];

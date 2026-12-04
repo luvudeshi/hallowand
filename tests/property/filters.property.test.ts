@@ -5,8 +5,9 @@ import { wrap180 } from '../../kit/src/filters/angle';
 import { shape } from '../../kit/src/filters/shape';
 import { oneEuroStep, smoothingToParams, type OneEuroState } from '../../kit/src/filters/one-euro';
 
+import { num } from './gestures-arbitraries';
+
 const RUNS = { numRuns: 200 };
-const num = (min: number, max: number) => fc.double({ min, max, noNaN: true, noDefaultInfinity: true });
 
 /** dead zone and max angle with 0 <= dead < max. */
 const band = fc
@@ -30,13 +31,17 @@ describe('filters properties', () => {
   // Property 2 (kit-gestures 1.2): wrap180 lands in (-180, 180] and has period 360
   it('wrap180 is within (-180, 180] and 360-periodic', () => {
     fc.assert(
-      fc.property(num(-1e4, 1e4), fc.integer({ min: -1000, max: 1000 }), (a, k) => {
-        const w = wrap180(a);
-        if (!(w > -180 && w <= 180)) return false;
-        // At the antipode one ulp of rounding picks the other end of the interval.
-        if (Math.abs(Math.abs(w) - 180) < 1e-6) return true;
-        return Math.abs(wrap180(a + 360 * k) - w) < 1e-6;
-      }),
+      fc.property(
+        fc.oneof(num(-1e4, 1e4), fc.integer({ min: -50, max: 50 }).map((n) => n * 180)), // includes the +-180 seam
+        fc.integer({ min: -1000, max: 1000 }),
+        (a, k) => {
+          const w = wrap180(a);
+          if (!(w > -180 && w <= 180)) return false;
+          // At the antipode one ulp of rounding picks the other end of the interval.
+          if (Math.abs(Math.abs(w) - 180) < 1e-6) return true;
+          return Math.abs(wrap180(a + 360 * k) - w) < 1e-6;
+        },
+      ),
       RUNS,
     );
   });

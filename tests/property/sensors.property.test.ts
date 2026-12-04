@@ -6,8 +6,9 @@ import { applyMotion, applyOrientation, initialAssembler, FRAME_INTERVAL_MS } fr
 import { highPassStep, type HighPassState } from '../../kit/src/sensors/high-pass';
 import type { MotionFrame } from '../../kit/src/types';
 
+import { num } from './gestures-arbitraries';
+
 const RUNS = { numRuns: 200 };
-const num = (min: number, max: number) => fc.double({ min, max, noNaN: true, noDefaultInfinity: true });
 
 describe('sensors properties', () => {
   // Property 9 (kit-gestures 2.2): the up vector has length 1
