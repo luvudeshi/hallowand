@@ -311,3 +311,13 @@ export function decode(text: string): DecodeResult {
     return { ok: false, reason: 'malformed', detail: e instanceof Error ? e.message : 'unreadable' };
   }
 }
+
+/**
+ * Motion is sent unreliably and may be dropped or reordered. Keep only frames
+ * whose `seq` is greater than the last one accepted. Start from `NO_SEQ`, and
+ * reset to `NO_SEQ` when a new `hello` arrives (a reconnected phone restarts at 0).
+ * `NaN` compares false and so is always dropped.
+ */
+export function acceptMotion(lastSeq: number, frame: MotionFrame): { accept: boolean; lastSeq: number } {
+  return frame.seq > lastSeq ? { accept: true, lastSeq: frame.seq } : { accept: false, lastSeq };
+}
