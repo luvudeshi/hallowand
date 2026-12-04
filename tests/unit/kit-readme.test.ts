@@ -1,0 +1,290 @@
+// Keeps kit/README.md honest. Spec: .kiro/specs/kit-docs/.
+// The guide's quick start is extracted and checked against the real public API
+// (kit/src/index.ts), so the docs cannot drift from the contract.
+//
+// `typescript` 7 has no JavaScript compiler API, so names are checked statically and
+// the quick start is compiled by running the `tsc` binary on a temporary file.
+
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import * as kit from 'planchette';
+
+const ROOT = resolve(import.meta.dirname, '../..');
+const ENTRY = join(ROOT, 'kit/src/index.ts');
+
+// ---------------------------------------------------------------------------
+// Helpers (private to this file; see design.md "Helpers")
+// ---------------------------------------------------------------------------
+
+const FENCE = '```';
+
+function isFenceLine(line: string): boolean {
+  return line.trimStart().startsWith(FENCE);
+}
+
+/** Heading level (1 to 6) of a markdown heading line, or 0. */
+function headingLevel(line: string): number {
+  const m = /^(#{1,6})\s+\S/.exec(line);
+  return m?.[1] ? m[1].length : 0;
+}
+
+/** Text of the section under `heading` (heading text without the hashes), up to the next heading of the same or a higher level. Fence-aware. null if absent. */
+function section(markdown: string, heading: string): string | null {
+  const lines = markdown.split('\n');
+  let inFence = false;
+  let start = -1;
+  let level = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? '';
+    if (isFenceLine(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (inFence) continue;
+    const l = headingLevel(line);
+    if (l === 0) continue;
+    if (start === -1) {
+      if (line.replace(/^#{1,6}\s+/, '').trim() === heading) {
+        start = i + 1;
+        level = l;
+      }
+    } else if (l <= level) {
+      return lines.slice(start, i).join('\n');
+    }
+  }
+  return start === -1 ? null : lines.slice(start).join('\n');
+}
+
+/** The code of every fenced block whose info string is exactly `lang`. */
+function fencedBlocks(text: string, lang: string): string[] {
+  const out: string[] = [];
+  let current: string[] | null = null;
+  let wanted = false;
+  for (const line of text.split('\n')) {
+    if (isFenceLine(line)) {
+      if (current === null) {
+        current = [];
+        wanted = line.trim().slice(FENCE.length).trim() === lang;
+      } else {
+        if (wanted) out.push(current.join('\n'));
+        current = null;
+      }
+    } else if (current !== null) {
+      current.push(line);
+    }
+  }
+  return out;
+}
+
+/** First ts block under "## Quick start" (any heading level), or null. */
+function extractQuickStart(markdown: string): string | null {
+  const body = section(markdown, 'Quick start');
+  if (body === null) return null;
+  return fencedBlocks(body, 'ts')[0] ?? null;
+}
+
+/** Lines of code that are neither blank nor comment-only. */
+function codeLines(code: string): string[] {
+  return code
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l !== '' && !l.startsWith('//'));
+}
+
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Names imported with braces from module `from`. `a as b` gives `a`. `type` modifiers are dropped. */
+function importedNames(code: string, from: string): string[] {
+  const re = new RegExp(`import\\s+(?:type\\s+)?\\{([^}]*)\\}\\s*from\\s*['"]${escapeRegExp(from)}['"]`, 'g');
+  const names: string[] = [];
+  for (const m of code.matchAll(re)) {
+    for (const part of (m[1] ?? '').split(',')) {
+      const name = part
+        .trim()
+        .replace(/^type\s+/, '')
+        .split(/\s+as\s+/)[0]
+        ?.trim();
+      if (name) names.push(name);
+    }
+  }
+  return names;
+}
+
+/** Every module specifier in an import, export-from, side-effect import or dynamic import. */
+function moduleSpecifiers(code: string): string[] {
+  const re =
+    /\b(?:import|export)\b[^'"`;]*?\bfrom\s*['"]([^'"]+)['"]|\bimport\s*['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]\s*\)/g;
+  return [...code.matchAll(re)].map((m) => m[1] ?? m[2] ?? m[3] ?? '');
+}
+
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+}
+
+const DECLARATION =
+  /export\s+(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(interface|type|const|let|var|function\*?|class|enum)\s+([A-Za-z_$][\w$]*)/g;
+
+/** Exported interface and type-alias names of one source text. */
+function typeNames(source: string): string[] {
+  return [...stripComments(source).matchAll(DECLARATION)]
+    .filter((m) => m[1] === 'interface' || m[1] === 'type')
+    .map((m) => m[2] ?? '');
+}
+
+/** Names exported by `file`, following `export * from './x'`. */
+function exportedNames(file: string, seen = new Set<string>()): Set<string> {
+  const names = new Set<string>();
+  if (seen.has(file)) return names;
+  seen.add(file);
+  const source = stripComments(readFileSync(file, 'utf8'));
+  for (const m of source.matchAll(DECLARATION)) names.add(m[2] ?? '');
+  for (const m of source.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}/g)) {
+    for (const part of (m[1] ?? '').split(',')) {
+      const piece = part.trim().replace(/^type\s+/, '');
+      const name = piece.split(/\s+as\s+/).pop()?.trim();
+      if (name) names.add(name);
+    }
+  }
+  for (const m of source.matchAll(/export\s+\*\s+as\s+([A-Za-z_$][\w$]*)\s+from/g)) names.add(m[1] ?? '');
+  for (const m of source.matchAll(/export\s+\*\s+from\s*['"](\.[^'"]*)['"]/g)) {
+    const base = resolve(dirname(file), m[1] ?? '');
+    const target = [`${base}.ts`, join(base, 'index.ts')].find((p) => existsSync(p));
+    if (target) for (const n of exportedNames(target, seen)) names.add(n);
+  }
+  return names;
+}
+
+const NUMBER = '-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?';
+
+/** Rows of a table whose first cell is a backticked key and whose second cell is a number. */
+function tuningTable(text: string): Record<string, number> {
+  const out: Record<string, number> = {};
+  const row = new RegExp(`^\\|\\s*\`(\\w+)\`\\s*\\|\\s*(${NUMBER})\\s*\\|`, 'i');
+  for (const line of text.split('\n')) {
+    const m = row.exec(line);
+    if (m?.[1] && m[2] !== undefined) out[m[1]] = Number(m[2]);
+  }
+  return out;
+}
+
+/** Compile `code` as a module in the repo's strict setup. Returns compiler output; '' means clean. */
+function compileSnippet(code: string): string {
+  const cache = join(ROOT, 'node_modules/.cache');
+  mkdirSync(cache, { recursive: true });
+  const dir = mkdtempSync(join(cache, 'kit-readme-'));
+  try {
+    writeFileSync(join(dir, 'snippet.ts'), code);
+    writeFileSync(
+      join(dir, 'tsconfig.json'),
+      JSON.stringify({
+        extends: join(ROOT, 'tsconfig.json'),
+        compilerOptions: { noEmit: true },
+        include: [],
+        files: ['snippet.ts'],
+      }),
+    );
+    const tsc = join(ROOT, 'node_modules/typescript/lib/tsc.js');
+    try {
+      execFileSync(process.execPath, [tsc, '-p', join(dir, 'tsconfig.json')], { encoding: 'utf8', stdio: 'pipe' });
+      return '';
+    } catch (err) {
+      const e = err as { stdout?: string; stderr?: string; message?: string };
+      return `${e.stdout ?? ''}${e.stderr ?? ''}` || (e.message ?? 'tsc failed');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Helper examples
+// ---------------------------------------------------------------------------
+
+describe('kit-readme helpers', () => {
+  const doc = [
+    '# Title',
+    '',
+    '## Other',
+    FENCE + 'ts',
+    'const nope = 1;',
+    FENCE,
+    '',
+    '## Quick start',
+    'Some words.',
+    FENCE + 'ts',
+    '# a comment-looking line inside the fence',
+    'const yes = 2;',
+    FENCE,
+    '',
+    '## After',
+    FENCE + 'ts',
+    'const later = 3;',
+    FENCE,
+  ].join('\n');
+
+  it('extracts the quick-start block and ignores blocks in other sections', () => {
+    expect(extractQuickStart(doc)).toBe('# a comment-looking line inside the fence\nconst yes = 2;');
+  });
+
+  it('returns null when there is no Quick start heading or no ts block under it', () => {
+    expect(extractQuickStart('# T\n\n## Other\n' + FENCE + 'ts\nx\n' + FENCE)).toBeNull();
+    expect(extractQuickStart('## Quick start\njust prose\n## Next\n' + FENCE + 'ts\nx\n' + FENCE)).toBeNull();
+    expect(extractQuickStart('## Quick start\n' + FENCE + 'sh\nnpm i\n' + FENCE)).toBeNull();
+  });
+
+  it('section stops at a heading of the same or higher level only', () => {
+    const md = '## A\nx\n### B\ny\n## C\nz';
+    expect(section(md, 'A')).toBe('x\n### B\ny');
+    expect(section(md, 'B')).toBe('y');
+    expect(section(md, 'C')).toBe('z');
+    expect(section(md, 'Missing')).toBeNull();
+  });
+
+  it('counts only code lines', () => {
+    expect(codeLines('// hi\n\n  const a = 1;  \n   // more\nb();')).toEqual(['const a = 1;', 'b();']);
+  });
+
+  it('reads braced imports, aliases, type modifiers and line breaks', () => {
+    const code = "import { connect, type PadLayout, DEFAULT_TUNING as T } from 'planchette';\nimport {\n  a,\n  b,\n} from 'other';";
+    expect(importedNames(code, 'planchette')).toEqual(['connect', 'PadLayout', 'DEFAULT_TUNING']);
+    expect(importedNames(code, 'other')).toEqual(['a', 'b']);
+    expect(importedNames("import type { Pad } from 'planchette'", 'planchette')).toEqual(['Pad']);
+  });
+
+  it('lists every module specifier', () => {
+    const code = "import { a } from 'planchette';\nimport './side';\nexport * from './x';\nconst m = await import('./dyn');";
+    expect(moduleSpecifiers(code)).toEqual(['planchette', './side', './x', './dyn']);
+  });
+
+  it('collects exported names from the real entry file, types included', () => {
+    const names = exportedNames(ENTRY);
+    for (const n of ['connect', 'DEFAULT_TUNING', 'Pad', 'PadEvents', 'PadLayout', 'Tuning', 'Transport', 'Channel']) {
+      expect(names.has(n), n).toBe(true);
+    }
+  });
+
+  it('agrees with the runtime exports of planchette', () => {
+    const names = exportedNames(ENTRY);
+    for (const key of Object.keys(kit)) expect(names.has(key), key).toBe(true);
+  });
+
+  it('reads type and interface names but not values', () => {
+    const src = 'export interface A {}\nexport type B = 1;\nexport const C = 1;\n// export interface Hidden {}\nexport function d() {}';
+    expect(typeNames(src)).toEqual(['A', 'B']);
+  });
+
+  it('reads Tuning rows, including decimals', () => {
+    const rows = '| Key | Default |\n|---|---|\n| `steerMaxDeg` | 40 | deg |\n| `smoothing` | 0.5 | x |\n| `app` | string | y |';
+    expect(tuningTable(rows)).toEqual({ steerMaxDeg: 40, smoothing: 0.5 });
+  });
+
+  it('compiles a clean snippet and reports a broken one', { timeout: 60_000 }, () => {
+    expect(compileSnippet("import { connect } from 'planchette';\nvoid connect;\n")).toBe('');
+    const bad = compileSnippet("import { connect } from 'planchette';\nconst n: number = connect;\nvoid n;\n");
+    expect(bad).toContain('snippet.ts');
+  });
+});
