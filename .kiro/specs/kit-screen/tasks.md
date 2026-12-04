@@ -42,8 +42,8 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 
 - [ ] 11. Add `qr.ts` (`qrPath`, `squareInCircle`) with example tests in `tests/unit/screen-qr.test.ts`. _Requirements: 3.5_
   - [ ] 11.1 Property 15: QR path covers exactly the dark modules
-- [ ] 12. Add `overlay.ts` and the overlay half of `kit/styles/kit.css`: planchette frame, QR in the window, room code, ghost button, linked glow and lift, reconnecting toast, gave-up state, reduced motion. No automated test (DOM). _Requirements: 3.1 to 3.9, 4.3 to 4.6, 4.8_
-- [ ] 13. Add `virtual-phone.ts` and the ghost phone half of `kit.css`: drawing, zones with key labels, display values, key and mouse listeners, frame loop, buzz, blur release. No automated test (DOM). _Requirements: 9.2 to 9.7, 9.9 to 9.11_
+- [x] 12. Add `overlay.ts` and the overlay half of `kit/styles/kit.css`: planchette frame, QR in the window, room code, ghost button, linked glow and lift, reconnecting toast, gave-up state, reduced motion. No automated test (DOM). _Requirements: 3.1 to 3.9, 4.3 to 4.6, 4.8_
+- [x] 13. Add `virtual-phone.ts` and the ghost phone half of `kit.css`: drawing, zones with key labels, display values, key and mouse listeners, frame loop, buzz, blur release. No automated test (DOM). _Requirements: 9.2 to 9.7, 9.9 to 9.11_
 
 ## Wrap-up
 
