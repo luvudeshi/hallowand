@@ -6,7 +6,7 @@ Implement in order. After each task: tick it, run `npm run typecheck` and `npm t
 - [x] 2. Property tests for the deck in `tests/property/clicker-deck.property.test.ts`: Property 1, Property 2, Property 3. _Requirements: 1.1–1.9_
 - [x] 3. Speaker notes store: `logic/notes.ts` with `createNotes`, `setNote`, `getNote`, plus unit tests in `tests/unit/clicker-notes.test.ts`. _Requirements: 2.1–2.6_
 - [x] 4. Notes persistence: `logic/notes-storage.ts` with `hashBytes`, `notesKey`, `loadNotes`, `saveNotes`, plus unit tests in `tests/unit/clicker-notes-storage.test.ts` using an in-memory fake storage. _Requirements: 3.1–3.9_
-- [ ] 5. Property tests for notes in `tests/property/clicker-notes.property.test.ts`: Property 4, Property 5, Property 6, Property 7. _Requirements: 2.2–2.6, 3.1–3.8_
+- [x] 5. Property tests for notes in `tests/property/clicker-notes.property.test.ts`: Property 4, Property 5, Property 6, Property 7. _Requirements: 2.2–2.6, 3.1–3.8_
 - [ ] 6. Timer and clock: `logic/timer.ts` and `logic/clock.ts`, plus unit tests in `tests/unit/clicker-timer.test.ts`. _Requirements: 4.1–4.11_
 - [ ] 7. Property tests for timer and clock in `tests/property/clicker-timer.property.test.ts`: Property 8, Property 9. _Requirements: 4.2–4.6, 4.8–4.10_
 - [ ] 8. Ink strokes: `logic/ink.ts`, plus unit tests in `tests/unit/clicker-ink.test.ts`. _Requirements: 5.1–5.13_
