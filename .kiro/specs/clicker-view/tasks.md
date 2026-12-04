@@ -57,6 +57,6 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 
 ## Back to the kit (issue #85)
 
-- [ ] 39. `view/kit-line.ts` (the words and the link, pure) and the line in `start-screen.ts` under the "No phone?" line; `.ck-kit` styles in `clicker.css`. _Requirements: 15.1 to 15.3_
-- [ ] 40. Tests in `tests/unit/clicker-view-kit.test.ts`: the link's href and text, the start screen uses it, the presenter view and its helpers do not, and the CSS size and colours. _Requirements: 15.1, 15.3, 15.4_
+- [x] 39. `view/kit-line.ts` (the words and the link, pure) and the line in `start-screen.ts` under the "No phone?" line; `.ck-kit` styles in `clicker.css`. _Requirements: 15.1 to 15.3_
+- [x] 40. Tests in `tests/unit/clicker-view-kit.test.ts`: the link's href and text, the start screen uses it, the presenter view and its helpers do not, and the CSS size and colours. _Requirements: 15.1, 15.3, 15.4_
 - [ ] 41. Pictures before and after of the start screen at 1280 x 720, 1440 x 900 and 390 x 844; check nothing scrolls, wraps badly or is cut. _Requirements: 15.5_

@@ -442,6 +442,16 @@ body {
   outline-offset: 3px;
 }
 
+/* Back to the kit: one quiet line under the actions, plain text with the link underlined. */
+.ride__kit {
+  max-width: 46ch;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--bone-dim);
+  text-wrap: pretty;
+}
+
 /* --- the keys ------------------------------------------------------------------ */
 
 .ride__keys {
@@ -491,6 +501,10 @@ body {
 /* The whole list is read in place of the three steps, so the title still fits the screen. */
 .ride__col:has(.ride__all:not([hidden])) .ride__steps,
 .ride__col:has(.ride__all:not([hidden])) .ride__note {
+  display: none;
+}
+
+.ride__col:has(.ride__all:not([hidden])) .ride__kit {
   display: none;
 }
 
