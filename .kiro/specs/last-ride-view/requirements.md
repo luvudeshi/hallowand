@@ -327,3 +327,135 @@ is and how to run it.
 
 1. THE SYSTEM SHALL ship `apps/last-ride/README.md` that says what the game is, how to run it, the
    controls for phone and keyboard, and how it uses the kit.
+
+## Round 2: HUD, title, loader and results (issue #47)
+
+Round 2 changes only what is drawn on top of the world. The world itself may be the 2D road of this spec
+or the 3D scene of `.kiro/specs/last-ride-3d/`, so every word of the HUD sits on a solid plaque. The
+earlier requirements stay in force unless a criterion below says otherwise.
+
+### Requirement 14: Loader
+
+**User story:** As a player, I want to see that the game is getting ready, so that I never look at a blank
+or frozen page.
+
+#### Acceptance criteria
+
+1. WHEN the page opens THE SYSTEM SHALL show a loader over everything else: the planchette mark, a ring
+   that fills with progress, a percent in the mono font and one status line in our voice.
+2. THE SYSTEM SHALL offer one function that sets the loader's progress from 0 to 1 (with an optional
+   status line) and one that finishes it, so that the code that builds the world can drive it.
+3. IF the progress given is not finite or lies outside 0..1 THEN THE SYSTEM SHALL clamp it, and the ring
+   SHALL never run backwards while the loader is up.
+4. WHEN the loader finishes THE SYSTEM SHALL fade it away in 320 ms with opacity only. WHERE the user
+   prefers reduced motion THE SYSTEM SHALL remove it at once.
+5. IF nobody reports progress for 15 seconds THEN THE SYSTEM SHALL finish the loader by itself, so that a
+   stuck step cannot hide the game for good.
+
+### Requirement 15: Title, round 2
+
+**User story:** As a first-time player, I want one obvious button and a short hint of the keys, so that I
+am racing within seconds.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL show one main button ("Start the race"), and "Summon your phone" and the sound button
+   in a quieter style beside it.
+2. THE SYSTEM SHALL show the keys as one compact strip (steer, gas, brake, boost), with an "All controls"
+   button that opens the full list in place and closes it again.
+3. THE SYSTEM SHALL set the title text on a dark gradient that keeps it readable over a moving scene, and
+   the title column SHALL stay left of the player's kart at 1280 by 720 and at 1920 by 1080.
+4. WHEN a phone is connected THE SYSTEM SHALL replace the key strip with the phone's controls.
+5. THE SYSTEM SHALL keep the ids, labels and aria labels of the round 1 buttons.
+
+### Requirement 16: HUD for a 3D race
+
+**User story:** As a player, I want to read my place, speed and boost at a glance from the corners of the
+screen, so that the middle stays clear for the road.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL show the place badge as the ordinal with "of 8" in lettering of 56 px or more at
+   1280 by 720. WHEN the place changes THE SYSTEM SHALL pop the badge for 0.45 s (a scale that settles to
+   1). WHERE reduced motion is on THE SYSTEM SHALL mark the change with a still outline and no scale.
+2. THE SYSTEM SHALL show lap and time at the top centre and the candles for lives at the top right.
+3. THE SYSTEM SHALL show the speed as a dial at the bottom right: an arc from 0 to the top speed with the
+   number and "km/h" inside it.
+4. THE SYSTEM SHALL wrap the soul boost around the dial as an arc of three tiers that fills with the
+   charge. WHEN the charge is full THE SYSTEM SHALL draw a glow on the arc and write "Full" beside it, so
+   that the state does not rest on colour alone.
+5. THE SYSTEM SHALL show a strip at the bottom centre with one mark for each of the eight racers along
+   the current lap. Every mark SHALL lie inside the strip, a racer further along the lap SHALL never be
+   drawn left of one behind it, and the player's mark SHALL be larger and drawn last.
+6. THE SYSTEM SHALL keep every plaque out of the middle third of the screen (the centre block, a third
+   wide and a third tall). Only the countdown and hint cards may appear there or beside it, and only for
+   a short time.
+7. THE SYSTEM SHALL keep every plaque inside the canvas with no two overlapping at 1024 by 576, 1280 by
+   720 and 1920 by 1080, and every HUD word SHALL be 18 px or more from 1280 by 720 up.
+8. THE SYSTEM SHALL draw HUD words in `--bone` or `--bone-dim` on a plaque of `--ink` at 0.9 opacity or
+   more, which keeps 8:1 contrast for `--bone` over any scene.
+9. THE SYSTEM SHALL keep the signatures of `drawHud`, `drawCountdown` and `layoutHud`; new arguments are
+   optional.
+
+### Requirement 17: Hint cards at the moment of need
+
+**User story:** As a first-time player, I want each control explained when it first matters, so that I do
+not have to read a list before the race.
+
+#### Acceptance criteria
+
+1. WHEN the kart is in its first bend at speed THE SYSTEM SHALL show the card "Hold a hard turn to drift".
+2. WHEN the soul boost first fills a tier THE SYSTEM SHALL show the card "Shake to spend it" if a phone
+   is driving, or "Press Space to spend it" on the keyboard.
+3. WHEN the first sharp bend is a short way ahead and the kart is fast THE SYSTEM SHALL show a brake card.
+4. WHEN the player gains a place THE SYSTEM SHALL show a line that names the racer just passed ("Passed
+   Rattle"), at most once for each rival in a race.
+5. THE SYSTEM SHALL show each card at most once in a race, never two cards at once, and each for no
+   longer than 4 seconds of race time, with a gap of 0.5 s or more before the next.
+6. WHEN the player does what a card teaches THE SYSTEM SHALL put the card away within 0.8 s.
+7. THE SYSTEM SHALL draw the card on a solid plaque at the right edge, below the top row, where it never
+   covers the player's kart or another plaque.
+8. THE SYSTEM SHALL decide which card shows in a pure function of the snapshots, timed on the race clock,
+   so that a paused race holds its card.
+
+### Requirement 18: Countdown with weight
+
+**User story:** As a player, I want the start to feel like a start, so that I know the exact moment to go.
+
+#### Acceptance criteria
+
+1. WHILE the countdown runs THE SYSTEM SHALL draw each numeral very large on a dark disc, scaled down and
+   faded in on its beat, with a ring that closes over the second and three candles that light one per beat.
+2. WHEN the race starts THE SYSTEM SHALL show "Go" in `--spectral` for 0.9 s with a ring that opens out.
+3. WHERE reduced motion is on THE SYSTEM SHALL show plain numerals and "Go" with no scaling and no moving
+   ring.
+
+### Requirement 19: Pause and results, round 2
+
+**User story:** As a player, I want calm pause and end screens that tell me how it went and what to press.
+
+#### Acceptance criteria
+
+1. WHILE paused THE SYSTEM SHALL show a plaque with "Paused", one line, and three controls: carry on (the
+   main button), ride again and sound.
+2. WHEN the race is finished THE SYSTEM SHALL show the finishing order of all eight with times, the
+   player's row marked by an outline and the word "You", the race time and best time, one line in our
+   voice that fits the place (first, the podium, mid-pack, the back), and one main button, "Ride again".
+3. WHEN the candles go out THE SYSTEM SHALL show the distance, one line in our voice and "Ride again".
+4. WHEN an end screen or the pause screen opens THE SYSTEM SHALL move keyboard focus to its main button.
+5. THE SYSTEM SHALL write every line in sentence case with no exclamation mark and no blame.
+
+### Requirement 20: Buttons and motion
+
+**User story:** As a player, I want every button to answer my press, and no motion I did not ask for.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL give every DOM button a hover state, a press state (scale 0.97 in 80 ms) and a 3 px
+   focus ring in `--spectral` with a 3 px offset.
+2. THE SYSTEM SHALL animate only transform and opacity, and only inside
+   `@media (prefers-reduced-motion: no-preference)`. With reduced motion every change is instant and
+   complete.
+3. WHEN a panel opens THE SYSTEM SHALL bring it in over 280 ms.
+4. THE SYSTEM SHALL keep the phone read-outs `place`, `lap`, `speed`, `boost` and `status` with the same
+   ids and formats as round 1.
