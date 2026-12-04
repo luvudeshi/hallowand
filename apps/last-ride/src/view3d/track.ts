@@ -33,8 +33,12 @@ export interface Track {
 
 /** Radians of turn per metre, per unit of the logic's curvature. The flat world drew the same bend. */
 export const TURN = 0.02;
-/** The heading drifts back to straight over about this many metres, so the moon stays ahead. */
-export const SETTLE = 380;
+/**
+ * The heading never passes this many radians from where the road began, so the moon stays ahead.
+ * A bend that turns further away is drawn gentler the nearer the heading is to the limit, and a
+ * bend that turns back is drawn a little sharper. A bend never changes side, and a straight stays straight.
+ */
+export const HEADING_LIMIT = 1.2;
 /** Radians of roll per unit of curvature. */
 export const BANK = 0.2;
 /** The banked road plane runs this far from the centre line; the verge starts here. */
@@ -86,6 +90,13 @@ export function slopeAt(distance: number): number {
   if (s >= HILL_RAMP) return waveSlope(s);
   const t = s / HILL_RAMP;
   return smooth(t) * waveSlope(s) + ((6 * t * (1 - t)) / HILL_RAMP) * wave(s);
+}
+
+/** Radians of turn per metre for curvature `c` when the heading is `heading`. Same sign as `c`, or zero. */
+export function turnRate(c: number, heading: number): number {
+  const share = Math.min(1, Math.abs(heading) / HEADING_LIMIT);
+  const away = c * heading > 0;
+  return TURN * c * (away ? 1 - share * share : 1 + 0.5 * share);
 }
 
 export function makeVec3(): Vec3 {
@@ -143,9 +154,9 @@ export function makeTrack(seed: number, curvature: (seed: number, distance: numb
       for (let k = 0; k < SUBSTEPS; k += 1) {
         const s = i - 1 + (k + 0.5) * h;
         // Midpoint step: the turn rate at the middle of the step, with the heading half a step on.
-        const rate = TURN * bend(s) - a / SETTLE;
-        const mid = a + rate * h * 0.5;
-        const next = a + (TURN * bend(s) - mid / SETTLE) * h;
+        const c = bend(s);
+        const mid = a + turnRate(c, a) * h * 0.5;
+        const next = a + turnRate(c, mid) * h;
         x -= Math.sin(mid) * h;
         z += Math.cos(mid) * h;
         a = next;

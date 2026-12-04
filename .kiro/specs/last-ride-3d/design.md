@@ -87,9 +87,11 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
 
 ### Track
 
-- Heading: `dθ/ds = TURN * c(s) - θ / SETTLE`, integrated from 0 in fixed 0.25 m steps and cached at every
-  metre. `TURN = 0.02` rad/m per unit of curvature, which is the bend the flat world drew, so the feel
-  matches. The small settling term keeps the heading within about a quarter turn, so the moon stays ahead.
+- Heading: `dθ/ds = turnRate(c(s), θ)`, integrated from 0 in fixed 0.25 m steps and cached at every
+  metre. `turnRate` is `TURN * c` (`TURN = 0.02` rad/m per unit of curvature, the bend the flat world
+  drew, so the feel matches), made gentler when the bend turns the road further from where it began and a
+  little sharper when it turns back. The heading never passes `HEADING_LIMIT = 1.2` rad, so the moon stays
+  ahead. A bend never changes side and a straight stays straight.
 - The cache only ever grows from the start, and each sample depends only on the ones before it, so a frame
   is a pure function of seed and distance. Distances at or below 0 are a straight, flat line.
 - Hills: `hillAt(s)` is a sum of three sines, faded in over the first 80 m.
