@@ -18,7 +18,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PointLight,
   SRGBColorSpace,
@@ -162,7 +162,7 @@ function start(): void {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -238,7 +238,7 @@ function start(): void {
   moon.shadow.normalBias = 0.03;
   moon.shadow.radius = 5;
   scene.add(moon, moon.target);
-  scene.add(new HemisphereLight(mix(TOKENS.ink3, TOKENS.spectral, 0.35), mix(TOKENS.ink3, TOKENS.emberDeep, 0.3), 1.5));
+  scene.add(new HemisphereLight(mix(TOKENS.ink3, TOKENS.spectral, 0.35), mix(TOKENS.ink3, TOKENS.emberDeep, 0.3), 2));
   const rim = new DirectionalLight(mix(TOKENS.spectral, TOKENS.bone, 0.5), 0.8);
   rim.position.set(sphere.center.x + sphere.radius, sphere.radius + 3, sphere.center.z - sphere.radius * 2);
   rim.target.position.copy(sphere.center);
@@ -285,10 +285,14 @@ function start(): void {
       const table = turntables[i] as Group;
       table.rotation.y = turn;
       if (entry.kart) entry.kart.tick(poseAt(time, i), dt);
-      spot.set(table.position.x, -0.05, table.position.z).project(camera);
+      // The label sits on the ground at the model's near edge, so it does not cover the model.
+      const dx = camera.position.x - table.position.x;
+      const dz = camera.position.z - table.position.z;
+      const away = Math.hypot(dx, dz) || 1;
+      spot.set(table.position.x + (dx / away) * entry.radius, 0, table.position.z + (dz / away) * entry.radius).project(camera);
       const tag = tags[i] as HTMLSpanElement;
       tag.style.left = `${((spot.x + 1) / 2) * window.innerWidth}px`;
-      tag.style.top = `${((1 - spot.y) / 2) * window.innerHeight + 4}px`;
+      tag.style.top = `${Math.min(window.innerHeight - 64, ((1 - spot.y) / 2) * window.innerHeight + 4)}px`;
       tag.style.display = spot.z < 1 ? 'block' : 'none';
     });
     controls.update();

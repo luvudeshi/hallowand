@@ -172,9 +172,9 @@ export function reaperKart(): KartSpec {
 
   return {
     body,
-    glows: [{ sculpt: glow, color: accent, strength: 3.4 }],
+    glows: [{ sculpt: glow, color: accent, strength: 2.4 }],
     rider,
-    riderGlows: [{ sculpt: riderGlow, color: accent, strength: 3.4 }],
+    riderGlows: [{ sculpt: riderGlow, color: accent, strength: 2.4 }],
     seat: [0, 0.6, cz],
     front,
     rear,
