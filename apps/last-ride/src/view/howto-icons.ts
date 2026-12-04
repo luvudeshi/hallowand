@@ -28,8 +28,6 @@ function letters(left: string, right: string): string {
 }
 
 const ICONS: Readonly<Record<HowIcon, string>> = {
-  // A phone on its side with a thumb at each end.
-  hold: `${PHONE}<circle class="ride__ico-fill" cx="12" cy="24" r="3.2"/><circle class="ride__ico-fill" cx="36" cy="24" r="3.2"/>`,
   // The same phone tipped over, with an arrow that swings both ways above it.
   tilt:
     '<rect class="ride__ico-line" x="8" y="18" width="32" height="18" rx="4" transform="rotate(-14 24 27)"/>' +
@@ -50,10 +48,8 @@ const ICONS: Readonly<Record<HowIcon, string>> = {
     '<path class="ride__ico-fill-line" d="M7 15q-3 4.5 0 9t0 9M41 15q3 4.5 0 9t0 9"/>',
   'steer-keys': letters('A', 'D'),
   'pedal-keys': letters('W', 'S'),
-  // A bend taken wide, with the marks the wheels leave.
-  drift:
-    '<path class="ride__ico-dim" d="M15 41C15 29 22 22 34 21M22 41C22 33 27 28 36 27" stroke-dasharray="3 3"/>' +
-    '<path class="ride__ico-fill-line" d="M8 40C8 22 19 11 39 11M39 11l-6.5-4M39 11l-6.5 4"/>',
+  // The space bar, with the mark that is on it lit.
+  space: '<rect class="ride__ico-line" x="4" y="15" width="40" height="18" rx="4"/><path class="ride__ico-fill-line" d="M14 27v-3M34 27v-3M14 27h20"/>',
 };
 
 /** The inside of the 48 by 48 SVG for an icon. */

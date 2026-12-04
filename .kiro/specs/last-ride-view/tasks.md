@@ -101,6 +101,8 @@
   - [x] 16.6 `apps/last-ride/README.md`: the first minute, step by step.
   - [x] 16.7 Short lines: twelve words at most, three steps a screen; Kiro named once a screen; the steps put away while "All controls" is open. _Requirements: 27.1, 27.2, 27.3, 27.4, 27.5_
 
+  - [x] 16.8 The how-to lines over the countdown, with no press: `#coach`, `setCoach`, `afterPairing`, and the race started by the choice. _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6_
+
 - [x] 17. First minute checks
   - [x] 17.1 `npx tsc --noEmit` and the Last Ride view tests pass.
-  - [x] 17.2 Walked by eye at 1280 by 720: a phone tab, the ghost phone, the keyboard. Presses from the title to racing: keyboard 3 (Enter three times), ghost phone 3, phone tab 2 on the game plus the phone's own two taps. The title was up 0.8 to 2.5 s after page load; each press was answered in under 0.2 s. _Requirements: 25.1_
+  - [x] 17.2 Walked by eye at 1280 by 720: a phone tab, the ghost phone, the keyboard. Presses from the title to the countdown: keyboard 2 (Enter twice), ghost phone 2, phone tab 1 on the game plus opening the phone page and one tap on it. The title was up 0.8 to 2.5 s after page load; "Go" came 3.0 s after the keyboard was chosen, and 4.3 to 4.4 s after the ghost phone was borrowed or the phone was tapped. _Requirements: 25.1_

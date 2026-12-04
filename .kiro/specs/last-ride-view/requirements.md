@@ -568,6 +568,26 @@ step, so that I find out the phone is the wheel before I race.
 5. THE SYSTEM SHALL call the product Hallowand in any new words. A planchette is still the pointer on a
    spirit board, and code names do not change.
 
+### Requirement 28: The how-to card costs no press
+
+**User story:** As a judge with one minute, I want the race to start as soon as I have chosen how to
+drive.
+
+#### Acceptance criteria
+
+1. WHEN the keyboard is chosen, the ghost phone is borrowed or a phone connects, and no race is held,
+   THE SYSTEM SHALL start the countdown by itself. This replaces the button of Requirement 23.5 on
+   that path, and makes the keyboard and the ghost phone two presses from the title, not three.
+2. THE SYSTEM SHALL show the how-to lines for that controller over the countdown, in a corner that
+   covers neither the kart nor the count, and SHALL fade them between one and two seconds after "Go".
+3. THE SYSTEM SHALL give each of those lines a drawing and four words at most.
+4. WHEN a phone or the ghost phone connects THE SYSTEM SHALL wait for the kit's "It moves." to lift
+   before the countdown starts, and never longer than two seconds.
+5. WHILE a race is held (paused) THE SYSTEM SHALL keep the card with its "Carry on" button, and IF no
+   phone can be asked for THEN THE SYSTEM SHALL keep the keyboard card with its note and its button.
+6. THE SYSTEM SHALL read the lines out in the live region, and SHALL take no click from the race with
+   the card.
+
 ### Correctness properties, first minute
 
 - **Property 27: The setup layer.** For any sequence of setup actions: the step is always one of

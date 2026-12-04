@@ -8,7 +8,9 @@ import { howIcon } from '../../apps/last-ride/src/view/howto-icons';
 import { RIDE_LAYOUT } from '../../apps/last-ride/src/view/readouts';
 import {
   CONTROLLERS,
+  COACH_AFTER_GO,
   HOW_WITH,
+  MAX_HOW_WORDS,
   MAX_LINE_WORDS,
   NO_PHONE_LINE,
   NO_SETUP,
@@ -47,7 +49,7 @@ function plain(html: string): string {
 }
 
 describe('Last Ride view, first minute: the steps by example', () => {
-  it('goes title, choice, keyboard card, race in three presses', () => {
+  it('goes title, choice, keyboard lines, race: the last step takes no press', () => {
     const chosen = run([{ type: 'open' }]);
     expect(chosen.step).toBe('choose');
     const card = reduceSetup(chosen, { type: 'keys' });
@@ -92,7 +94,7 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
       expect(lines.length).toBeLessThanOrEqual(3);
       for (const line of lines) {
         checkVoice(line.text);
-        expect(words(line.text)).toBeLessThanOrEqual(MAX_LINE_WORDS);
+        expect(words(line.text)).toBeLessThanOrEqual(MAX_HOW_WORDS); // read during the countdown
       }
       checkVoice(HOW_WITH[controller]);
       expect(words(HOW_WITH[controller])).toBeLessThanOrEqual(MAX_LINE_WORDS);
@@ -104,6 +106,10 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
     checkVoice(NO_PHONE_LINE);
     expect(words(NO_PHONE_LINE)).toBeLessThanOrEqual(MAX_LINE_WORDS);
     expect(MAX_LINE_WORDS).toBe(12);
+    expect(MAX_HOW_WORDS).toBe(4);
+    // The card stays a second or two after "Go", no longer.
+    expect(COACH_AFTER_GO).toBeGreaterThanOrEqual(1);
+    expect(COACH_AFTER_GO).toBeLessThanOrEqual(2);
     expect(goLabel(false)).toBe('Start the race');
     expect(goLabel(true)).toBe('Carry on');
   });
@@ -120,10 +126,8 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
     const phone = howLines('phone')
       .map((line) => line.text)
       .join(' ');
-    expect(phone).toMatch(/sideways/);
-    expect(phone).toMatch(/Tilt left and right to steer/);
+    expect(phone).toMatch(/Tilt like a wheel/);
     expect(phone).toMatch(/Right thumb holds Gas/);
-    expect(phone).toMatch(/left thumb holds Brake/);
     expect(phone).toMatch(/Shake to boost/);
   });
 
@@ -133,9 +137,9 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
     const ghost = howLines('ghost')
       .map((line) => line.text)
       .join(' ');
-    expect(ghost).toContain(`Hold ${key('gas')} for Gas, ${key('brake')} for Brake`);
-    expect(ghost).toMatch(/left and right arrows tilt the phone/);
-    expect(ghost).toMatch(/Space shakes it/);
+    expect(ghost).toContain(`Hold ${key('gas')} for Gas`);
+    expect(ghost).toMatch(/Arrow keys steer/);
+    expect(ghost).toMatch(/Space to boost/);
     expect(goHint('ghost', false)).toContain(`hold ${key('gas')}`);
   });
 
@@ -143,7 +147,7 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
     const keys = howLines('keys')
       .map((line) => line.text)
       .join(' ');
-    for (const word of ['A and D', 'left and right arrows', 'W is gas', 'S is brake', 'up and down arrows', 'Space']) expect(keys).toContain(word);
+    for (const word of ['A and D steer', 'Hold W for gas', 'Space to boost']) expect(keys).toContain(word);
   });
 
   it('names Kiro once on the card, whichever controller it is for', () => {
@@ -155,7 +159,7 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
 
   it('draws every icon with the five classes and no colour of its own', () => {
     const icons = new Set(CONTROLLERS.flatMap((controller) => howLines(controller).map((line) => line.icon)));
-    expect(icons.size).toBe(9);
+    expect(icons.size).toBe(8);
     for (const icon of icons) {
       const drawing = howIcon(icon);
       expect(drawing.length).toBeGreaterThan(20);
@@ -216,6 +220,42 @@ describe('Last Ride view, first minute: the page', () => {
     // Both come after the kit's layer, so they are drawn over it and Tab reaches them after it.
     expect(html.indexOf('id="choose-line"')).toBeGreaterThan(html.indexOf('id="pairing"'));
     expect(html.indexOf('id="keys-instead"')).toBeGreaterThan(html.indexOf('id="pairing"'));
+  });
+
+  it('has the how-to lines over the countdown, with nothing to press', () => {
+    const from = html.indexOf('<aside id="coach"');
+    expect(from).toBeGreaterThan(-1);
+    const coach = html.slice(from, html.indexOf('</aside>', from));
+    expect(coach).toContain('class="ride__coach"');
+    expect(coach).toContain('hidden');
+    expect(coach).toContain('<ol id="coach-lines" class="ride__how-lines"></ol>');
+    expect(coach).not.toMatch(/<button|<a /);
+    // It never takes a click from the race under it, and it only fades and slides.
+    const rule = /\.ride__coach\s*{([^}]*)}/.exec(css)?.[1] ?? '';
+    expect(rule).toContain('pointer-events: none;');
+    expect(rule).not.toMatch(/animation|transition/);
+    const asked = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+    expect(asked).toMatch(/\.ride__coach\s*{\s*animation: ride-panel-in 260ms var\(--ease\);/);
+    expect(asked).toMatch(/\.ride__coach\[data-leaving\]\s*{\s*transition: opacity 320ms var\(--ease\);/);
+    // Big enough to read at a glance: the root is 18 px.
+    expect(/\.ride__coach \.ride__how-line\s*{[^}]*font-size: ([\d.]+)rem;/.exec(css)?.[1]).toBe('1.5');
+  });
+
+  it('starts the race by itself once a controller is chosen', () => {
+    const app = readFileSync('apps/last-ride/src/view/app.ts', 'utf8');
+    const body = (name: string): string => {
+      const from = app.indexOf(`function ${name}(`);
+      expect(from).toBeGreaterThan(-1);
+      return app.slice(from, app.indexOf('\n  }\n', from));
+    };
+    expect(body('keysInstead')).toContain('begin();');
+    expect(body('choose')).toContain('begin();');
+    // A phone waits for the kit's "It moves." to lift, so the countdown is not hidden under it.
+    expect(app).toContain("else if (setup.step === 'howto') ui.afterPairing(begin);");
+    expect(body('go')).toContain('ui.setCoach(controller);');
+    // A race that is held is not started over: it keeps the card with "Carry on".
+    expect(body('begin')).toContain("screen !== 'paused'");
+    expect(body('applySetup')).toContain("screen !== 'paused' && !note");
   });
 
   it('has one how-to card with one main button and a way back to the choice', () => {

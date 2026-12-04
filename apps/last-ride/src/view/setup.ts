@@ -63,7 +63,7 @@ export function reduceSetup(setup: Setup, action: SetupAction): Setup {
 
 // ---------- the words ----------
 
-export type HowIcon = 'hold' | 'tilt' | 'thumbs' | 'arrows' | 'numbers' | 'shake' | 'steer-keys' | 'pedal-keys' | 'drift';
+export type HowIcon = 'tilt' | 'thumbs' | 'arrows' | 'numbers' | 'shake' | 'steer-keys' | 'pedal-keys' | 'space';
 
 export interface HowLine {
   readonly icon: HowIcon;
@@ -77,31 +77,37 @@ export const HOW_WITH: Readonly<Record<Controller, string>> = {
   keys: 'You drive Kiro with the keyboard.',
 };
 
-/** A judge takes a screen in at a glance: a line of the card has this many words at most. */
+/** A judge takes a screen in at a glance: a line of words has this many at most. */
 export const MAX_LINE_WORDS = 12;
+
+/** The card is read during a three second countdown: a drawing and this many words a line at most. */
+export const MAX_HOW_WORDS = 4;
+
+/** How long the card stays up after "Go", in seconds. */
+export const COACH_AFTER_GO = 1.8;
 
 // The phone lines match the pad the app sends (readouts.ts, RIDE_LAYOUT): held sideways,
 // Brake on the left edge, Gas on the right, tilt and shake. The ghost phone lines match
 // the kit's keys: arrows tilt it, the number keys press its zones in order, Space shakes it.
 const HOW_LINES: Readonly<Record<Controller, readonly HowLine[]>> = {
   phone: [
-    { icon: 'hold', text: 'Hold the phone sideways, like a wheel.' },
-    { icon: 'tilt', text: 'Tilt left and right to steer.' },
-    { icon: 'thumbs', text: 'Right thumb holds Gas, left thumb holds Brake. Shake to boost.' },
+    { icon: 'tilt', text: 'Tilt like a wheel.' },
+    { icon: 'thumbs', text: 'Right thumb holds Gas.' },
+    { icon: 'shake', text: 'Shake to boost.' },
   ],
   ghost: [
-    { icon: 'arrows', text: 'The left and right arrows tilt the phone to steer.' },
-    { icon: 'numbers', text: 'Hold 2 for Gas, 1 for Brake. Or click them.' },
-    { icon: 'shake', text: 'Space shakes it to boost.' },
+    { icon: 'arrows', text: 'Arrow keys steer.' },
+    { icon: 'numbers', text: 'Hold 2 for Gas.' },
+    { icon: 'shake', text: 'Space to boost.' },
   ],
   keys: [
-    { icon: 'steer-keys', text: 'Steer with A and D, or the left and right arrows.' },
-    { icon: 'pedal-keys', text: 'W is gas, S is brake. Or the up and down arrows.' },
-    { icon: 'drift', text: 'Drift through a hard turn, then press Space to boost.' },
+    { icon: 'steer-keys', text: 'A and D steer.' },
+    { icon: 'pedal-keys', text: 'Hold W for gas.' },
+    { icon: 'space', text: 'Space to boost.' },
   ],
 };
 
-/** The lines of the "How to drive" card: three at most. */
+/** The lines of the "How to drive" card: three at most, a few words each. */
 export function howLines(controller: Controller): readonly HowLine[] {
   return HOW_LINES[controller];
 }

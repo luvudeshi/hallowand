@@ -1,5 +1,6 @@
 // The screens over the canvas: loader, title, the controller step, the "How to drive"
-// card, paused, finished, game over, the small bar of race buttons and the live region.
+// card (over the countdown, or with a button when a race is held), paused, finished,
+// game over, the small bar of race buttons and the live region.
 // The markup is in index.html; this file shows and hides it and fills in the words.
 // All copy follows the voice in .kiro/steering/design.md: sentence case, calm, and
 // every problem says what to do.
@@ -12,7 +13,7 @@ import type { RideStanding } from './ride';
 import { OVER_LINE, resultLine } from './screens';
 import type { Screen } from './screens';
 import { HOW_WITH, NO_SETUP, goHint, goLabel, howLines } from './setup';
-import type { Setup } from './setup';
+import type { Controller, Setup } from './setup';
 
 export interface OverlayHandlers {
   /** The title's main button: open the controller step. */
@@ -44,8 +45,13 @@ export interface Overlays {
   /**
    * The first-minute layer over the screen: the controller step or the how-to card.
    * `note` is one more line on the card, for when no phone could be asked for.
+   * `quiet` leaves the how-to card undrawn: the race is about to start by itself.
    */
-  setSetup(setup: Setup, note?: string): void;
+  setSetup(setup: Setup, note?: string, quiet?: boolean): void;
+  /** Run once the kit's pairing overlay has lifted ("It moves." has been read), or after a short wait. */
+  afterPairing(run: () => void): void;
+  /** The how-to lines over the countdown, with no button. `null` fades them out. */
+  setCoach(controller: Controller | null): void;
   setResult(result: RaceResult): void;
   setOver(distance: number, lap: number, laps: number): void;
   setSound(on: boolean): void;
@@ -82,6 +88,8 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
   const howtoLines = find(root, 'howto-lines', HTMLElement);
   const howtoHint = find(root, 'howto-hint', HTMLElement);
   const go = find(root, 'start', HTMLButtonElement);
+  const coach = find(root, 'coach', HTMLElement);
+  const coachLines = find(root, 'coach-lines', HTMLElement);
   const chooseLine = find(root, 'choose-line', HTMLElement);
   const keysInstead = find(root, 'keys-instead', HTMLButtonElement);
   const soundButtons = [find(root, 'sound', HTMLButtonElement), find(root, 'paused-sound', HTMLButtonElement)];
@@ -136,6 +144,27 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
   let screen: Screen = 'title';
   let setup: Setup = NO_SETUP;
   let shownCard = ''; // which how-to card is drawn, so its lines are built once
+  let quietCard = false; // the how-to step is passing by: no card, the race is about to start
+  let coachGone = 0; // the timer that puts the countdown card away after its fade
+  const KIT_WAIT_MS = 2000; // the kit holds "It moves." for about a second, then lifts
+  const COACH_FADE_MS = 340;
+
+  /** The lines for a controller: a small drawing and a few words each. */
+  function linesFor(controller: Controller): HTMLElement[] {
+    return howLines(controller).map((line) => {
+      const item = document.createElement('li');
+      item.className = 'ride__how-line';
+      const icon = document.createElementNS(SVG_NS, 'svg');
+      icon.setAttribute('class', 'ride__ico');
+      icon.setAttribute('viewBox', '0 0 48 48');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = howIcon(line.icon); // our own fixed drawings, see howto-icons.ts
+      const text = document.createElement('span');
+      text.textContent = line.text;
+      item.append(icon, text);
+      return item;
+    });
+  }
 
   /** Put the keyboard button right under the kit's own buttons, so the choices read as one list. */
   function placeChoice(): void {
@@ -165,22 +194,7 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
     if (shownCard === setup.controller) return;
     shownCard = setup.controller;
     if (howtoWith) howtoWith.textContent = HOW_WITH[setup.controller];
-    if (!howtoLines) return;
-    howtoLines.replaceChildren(
-      ...howLines(setup.controller).map((line) => {
-        const item = document.createElement('li');
-        item.className = 'ride__how-line';
-        const icon = document.createElementNS(SVG_NS, 'svg');
-        icon.setAttribute('class', 'ride__ico');
-        icon.setAttribute('viewBox', '0 0 48 48');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.innerHTML = howIcon(line.icon); // our own fixed drawings, see howto-icons.ts
-        const text = document.createElement('span');
-        text.textContent = line.text;
-        item.append(icon, text);
-        return item;
-      }),
-    );
+    howtoLines?.replaceChildren(...linesFor(setup.controller));
   }
 
   /** Show the screen, or the layer over it, and move focus to the one main button. */
@@ -193,17 +207,17 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
       if (panel) panel.hidden = name !== screen || layer !== 'none';
     }
     raceBar.hidden = screen !== 'racing' || layer !== 'none';
-    howCard.hidden = layer !== 'howto';
+    howCard.hidden = layer !== 'howto' || quietCard;
     if (chooseLine) chooseLine.hidden = layer !== 'choose';
     if (keysInstead) keysInstead.hidden = layer !== 'choose';
-    if (layer === 'howto') drawCard();
+    if (layer === 'howto' && !quietCard) drawCard();
     if (layer === 'choose') {
       placeChoice();
       // The kit draws its buttons a moment after it is asked, and its overlay eases in.
       window.requestAnimationFrame(placeChoice);
       for (const wait of [120, 450, 1000, 2500]) window.setTimeout(placeChoice, wait);
     }
-    if (!focus) return;
+    if (!focus || (layer === 'howto' && quietCard)) return;
     if (layer === 'choose') {
       // Whoever came here with the keyboard can go on with it: Enter picks the keyboard,
       // and Shift+Tab reaches the kit's own button. Nothing else on this step has focus.
@@ -223,13 +237,42 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
       render(true);
     },
 
-    setSetup(next, note) {
+    setSetup(next, note, quiet = false) {
       setup = next;
+      quietCard = quiet;
       if (howtoNote) {
         howtoNote.textContent = note ?? '';
         howtoNote.hidden = !note;
       }
       render(true);
+    },
+
+    afterPairing(run) {
+      const from = performance.now();
+      const look = (): void => {
+        const kit = pairing.querySelector('.pl-overlay');
+        const up = !pairing.hidden && kit instanceof HTMLElement && !kit.hidden;
+        if (up && performance.now() - from < KIT_WAIT_MS) window.setTimeout(look, 40);
+        else run();
+      };
+      look();
+    },
+
+    setCoach(controller) {
+      if (!coach || !coachLines) return;
+      window.clearTimeout(coachGone);
+      if (controller) {
+        coachLines.replaceChildren(...linesFor(controller));
+        delete coach.dataset.leaving;
+        coach.hidden = false;
+        return;
+      }
+      if (coach.hidden) return;
+      coach.dataset.leaving = 'true';
+      coachGone = window.setTimeout(() => {
+        coach.hidden = true;
+        delete coach.dataset.leaving;
+      }, COACH_FADE_MS);
     },
 
     setResult(result) {

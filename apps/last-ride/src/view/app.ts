@@ -25,7 +25,7 @@ import type { Renderer } from './renderer';
 import type { RideEvent, RideSnapshot } from './ride';
 import { END_HOLD, reduceScreen, startsNewRace } from './screens';
 import type { Screen, ScreenAction } from './screens';
-import { NO_PHONE_LINE, NO_SETUP, controllerOf, reduceSetup } from './setup';
+import { COACH_AFTER_GO, NO_PHONE_LINE, NO_SETUP, controllerOf, howLines, reduceSetup } from './setup';
 import type { Setup, SetupAction } from './setup';
 
 const READOUT_EVERY = 100; // milliseconds between read-out updates to the phone
@@ -106,6 +106,7 @@ export function startApp(root: HTMLElement): void {
   let scroll = 0;
   let goAt: number | null = null;
   let lastReadout = 0;
+  let coachOff: number | null = null; // when the countdown card fades, set at "Go"
 
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const synth = createSynth();
@@ -142,15 +143,24 @@ export function startApp(root: HTMLElement): void {
 
   function applySetup(action: SetupAction, note?: string): void {
     setup = reduceSetup(setup, action);
-    ui.setSetup(setup, note);
+    // A chosen controller starts the race by itself, so its card is not drawn with a button.
+    // A race that is held keeps the card ("Carry on"), and so does a card with a note to read.
+    const quiet = setup.step === 'howto' && screen !== 'paused' && !note;
+    ui.setSetup(setup, note, quiet);
   }
 
-  /** The title's main button: the controller step, or the how-to card for a pad that is already here. */
+  /** A controller is chosen: straight into the countdown. It costs no press. */
+  function begin(): void {
+    if (setup.step === 'howto' && screen !== 'paused') go();
+  }
+
+  /** The title's main button: the controller step, or the race for a pad that is already here. */
   function choose(): void {
     synth.wake();
     const kind = phone.kind;
     if (kind) {
       applySetup({ type: 'open', paired: controllerOf(kind) });
+      begin();
       return;
     }
     applySetup({ type: 'open' });
@@ -174,12 +184,21 @@ export function startApp(root: HTMLElement): void {
     synth.wake();
     applySetup({ type: 'keys' });
     ui.setPairing(phone.connected);
+    begin();
   }
 
-  /** The how-to card's main button, Enter, or Gas on a pad: start the race, or carry on. */
+  /**
+   * Start the race, or carry on: a chosen controller, the how-to card's main button, Enter,
+   * or Gas on a pad. A race that starts from the how-to step has its lines over the countdown.
+   */
   function go(): void {
     synth.wake();
+    const controller = setup.step === 'howto' && screen !== 'paused' ? setup.controller : null;
     act(screen === 'paused' ? 'resume' : 'start');
+    if (controller === null || screen !== 'racing') return;
+    coachOff = null;
+    ui.setCoach(controller);
+    ui.say(howLines(controller).map((line) => line.text).join(' '));
   }
 
   function onPhone(event: PhoneEvent): void {
@@ -190,7 +209,9 @@ export function startApp(root: HTMLElement): void {
         ui.setPhone(kind === 'phone'); // the ghost phone is driven with keys, so the hints stay about keys
         applySetup({ type: 'pad', kind });
         const what = kind === 'virtual' ? 'Ghost phone ready.' : 'Phone connected.';
-        ui.say(screen === 'racing' ? what : `${what} ${screen === 'paused' ? 'Hold gas to carry on.' : 'Hold gas to start.'}`);
+        if (screen === 'paused') ui.say(`${what} Hold gas to carry on.`);
+        else if (setup.step === 'howto') ui.afterPairing(begin); // once the kit's "It moves." has lifted
+        else ui.say(what);
         break;
       }
       case 'reconnecting':
@@ -240,6 +261,10 @@ export function startApp(root: HTMLElement): void {
     if (fresh) beginRace();
     // A race that starts or carries on closes the first-minute layer, however it was asked for.
     if (screen === 'racing' && setup.step !== 'none') applySetup({ type: 'go' });
+    if (screen !== 'racing') {
+      coachOff = null;
+      ui.setCoach(null);
+    }
     ui.show(screen);
     if (screen === 'paused') ui.say('Paused. The road will wait.');
   }
@@ -277,6 +302,7 @@ export function startApp(root: HTMLElement): void {
           break;
         case 'go':
           goAt = performance.now();
+          coachOff = goAt + COACH_AFTER_GO * 1000;
           // The player is holding the phone to drive by now: that pose is "straight ahead".
           phone.recenter();
           ui.say('Go.');
@@ -399,6 +425,11 @@ export function startApp(root: HTMLElement): void {
         ride = stepRide(ride, input, STEP);
         handle(ride.events);
       }
+    }
+
+    if (coachOff !== null && now >= coachOff) {
+      coachOff = null;
+      ui.setCoach(null);
     }
 
     const snapshot = screen === 'racing' ? blendRide(before, ride.snapshot, blend) : ride.snapshot;

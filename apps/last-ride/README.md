@@ -23,11 +23,11 @@ The race is three laps of 550 m, about a minute.
    - scan the code with a phone,
    - **No phone? Borrow a ghost one.** for a phone drawn on the screen,
    - **Drive with the keyboard instead**.
-3. **How to drive.** One card for the controller you chose: three short lines, each with a small drawing. **Start the race** begins it. So does Enter, or holding Gas on the phone.
+3. **Countdown.** Choosing a controller starts the race. A card over the countdown shows how to drive with it: three drawings, a few words each. It fades just after "Go".
 4. **Race.** Hints come up during the first lap.
 5. **Results.** **Ride again**, **Change controller**, and links to Clicker and to the home page.
 
-With no phone, the race is three presses from the title: Enter three times for the keyboard, or one press each on the title, the ghost phone button and Gas. A phone that is already paired skips step 2.
+With no phone, the countdown is two presses from the title: Enter twice for the keyboard, or the title's button and then the ghost phone's. With a phone it is one press, a scan, and one tap on the phone.
 
 ## Controls
 

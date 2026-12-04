@@ -377,6 +377,43 @@ body {
   font-weight: 500;
 }
 
+/* The same three lines over the countdown, larger and with no button: choosing a
+   controller starts the race, and this card is read while the numbers count down. */
+.ride__coach {
+  position: absolute;
+  bottom: clamp(0.75rem, 3vh, 1.75rem);
+  left: clamp(0.75rem, 1.9vw, 1.75rem);
+  z-index: 12;
+  padding: 1rem 1.5rem 1rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 94%, transparent);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 70%, transparent);
+  pointer-events: none;
+}
+
+.ride__coach .ride__how-lines {
+  gap: 0.6rem;
+}
+
+.ride__coach .ride__how-line {
+  grid-template-columns: 3.6rem auto;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ride__coach .ride__ico {
+  width: 3.6rem;
+  height: 3.6rem;
+}
+
+/* On its way out. With motion asked for it fades; without, it is simply gone. */
+.ride__coach[data-leaving] {
+  opacity: 0;
+}
+
 /* Where to go after a race. */
 .ride__links {
   display: flex;
@@ -720,6 +757,15 @@ body {
 
   .ride__all {
     animation: ride-panel-in 240ms var(--ease) both;
+  }
+
+  /* The countdown card arrives the same way, and fades when "Go" has passed. */
+  .ride__coach {
+    animation: ride-panel-in 260ms var(--ease); /* no fill, so the fade below is not held back */
+  }
+
+  .ride__coach[data-leaving] {
+    transition: opacity 320ms var(--ease);
   }
 
   /* The loader lifts away once the road is ready. */
