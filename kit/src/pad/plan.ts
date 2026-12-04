@@ -15,6 +15,14 @@ export const PANEL_SHARE = 0.42;
 /** The panel is not squeezed below this while zones still have their 96 px. */
 const PANEL_MIN_H = 120;
 
+/**
+ * Height of the row kept for the "keeps its secrets" line (about 90 letters at 16 px):
+ * one line of text where the safe width allows it, else two, else three.
+ */
+export function noticeHeight(safeW: number): number {
+  return safeW >= 800 ? 40 : safeW >= 420 ? 64 : 88;
+}
+
 const WEIGHT = { left: 1, panel: 1.4, mid: 1.2, right: 1 } as const;
 
 export interface PlacedZone {
@@ -33,6 +41,8 @@ export interface PadPlan {
   shape: 'tall' | 'wide';
   safe: Rect;
   strip: Rect;
+  /** A row of its own under the strip for a notice, so it never covers a read-out or a zone. */
+  notice: Rect | null;
   panel: Rect | null;
   zones: PlacedZone[];
 }
@@ -85,7 +95,13 @@ const toRect = (b: Box): Rect => ({ x: b.x0, y: b.y0, w: b.x1 - b.x0, h: b.y1 - 
  * Place a layout on the phone. `viewport` and `viewportInsets` are as the browser reports
  * them; the plan is in stage coordinates (the viewport turned by `rotation`).
  */
-export function planLayout(layout: PadLayout, viewport: Size, viewportInsets: Insets, side: Side): PadPlan {
+export function planLayout(
+  layout: PadLayout,
+  viewport: Size,
+  viewportInsets: Insets,
+  side: Side,
+  withNotice = false,
+): PadPlan {
   const view = cleanSize(viewport);
   const rotation = rotationFor(layout.orientation, view, side);
   const stage = stageSize(view, rotation);
@@ -97,7 +113,8 @@ export function planLayout(layout: PadLayout, viewport: Size, viewportInsets: In
   const bottom = Math.min(raw.bottom, stage.h - top);
   const safeBox: Box = { x0: left, y0: top, x1: stage.w - right, y1: stage.h - bottom };
   const stripBottom = Math.min(safeBox.y1, safeBox.y0 + STRIP_H);
-  const content: Box = { ...safeBox, y0: stripBottom };
+  const noticeBottom = withNotice ? Math.min(safeBox.y1, stripBottom + noticeHeight(safeBox.x1 - safeBox.x0)) : stripBottom;
+  const content: Box = { ...safeBox, y0: noticeBottom };
 
   const shape: PadPlan['shape'] = stage.w > stage.h ? 'wide' : 'tall';
   const all: Indexed[] = layout.zones.map((spec, index) => ({ index, spec }));
@@ -168,6 +185,7 @@ export function planLayout(layout: PadLayout, viewport: Size, viewportInsets: In
     shape,
     safe: toRect(safeBox),
     strip: toRect({ ...safeBox, y1: stripBottom }),
+    notice: withNotice ? toRect({ ...safeBox, y0: stripBottom, y1: noticeBottom }) : null,
     panel: panel === null ? null : toRect(panel),
     zones,
   };

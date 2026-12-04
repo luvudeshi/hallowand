@@ -127,7 +127,11 @@ tall stage                         wide stage
 - No zones: the panel takes all the content. No read-outs: there is no panel.
 - After placing, any zone edge on the left, right or bottom edge of the safe rect is pushed out to the stage edge (4.7). `inner` keeps the safe part.
 
-Last Ride on a 844 × 390 stage: `brake` is the whole left third, `gas` the whole right third, speed, lanterns and status sit between the thumbs. Clicker on 390 × 844: slide, timer, next thumbnail and notes on top, out of the thumb's reach; `prev` down the whole left edge, `next` down the whole right edge, `ink`, `recenter`, `spotlight` stacked between them.
+Last Ride (the kart race) on a 844 × 390 stage: `brake` is the whole left third, `gas` the whole right third; place, lap, speed, the soul boost meter and status sit between the thumbs.
+
+A notice row: `planLayout(layout, viewport, insets, side, withNotice)` can keep a row under the strip (`plan.notice`), 40, 64 or 88 px high by safe width (one, two or three lines of the no-motion line). The panel and the zones start below it. The reducer asks for it when `showsMotionNotice(model)` is true: the layout names a gesture and motion is denied or unavailable.
+
+Clicker on 390 × 844: slide, timer, next thumbnail and notes on top, out of the thumb's reach; `prev` down the whole left edge, `next` down the whole right edge, `ink`, `recenter`, `spotlight` stacked between them.
 
 ### display.ts
 
@@ -252,7 +256,9 @@ Pointers: `down` maps the point with `toStage`, runs `hitTest`, and if a zone is
 - Strip, panel and zones are placed from the plan's rectangles. A zone's padding is the gap between `rect` and `inner`, so its label stays in the safe part.
 - A zone is drawn 4 px inside its rectangle. The glow is a radial gradient centred on `--tx`, `--ty` (the touch point, set by the view) that fades and grows in. Press feedback is local for `tap` zones too, because they send nothing until the tap.
 - Small read-outs (`text`, `number`, `meter`) sit in a grid at the top of the panel; `image` and `notes` share the rest, with notes the one element that scrolls.
-- While the link is down the last layout stays up under a veil with the "wandered off" line. The "keeps its secrets" line shows only when the layout asks for a gesture, and goes away at the first touch on a zone.
+- While the link is down the last layout stays up under a veil with the "wandered off" line. The "keeps its secrets" line is drawn in `plan.notice`, a row of its own, so it covers nothing and stays up.
+- A `meter` read-out fills with the theme's accent. At 1 the view sets `data-full` and the read-out gets a second edge and a soft glow.
+- Decoration, all drawn in code from tokens and none of it takes touches: two candles beside the planchette on the tap screen, the planchette as a faint watermark behind the read-outs, a faint cobweb in the bottom-left corner of the stage, an ember edge on a zone with id `gas` and a bone edge on one with id `brake`. Flames, the full meter and the tap screen's window move only by opacity and transform, and only without `prefers-reduced-motion`.
 - `insets()` reads `env(safe-area-inset-*)` from a hidden probe element.
 
 `main.ts` holds the model, a small event queue (an effect may cause another event) and the effects:
@@ -264,7 +270,7 @@ Pointers: `down` maps the point with `toStage`, runs `hitTest`, and if a zone is
 - The tap handler calls `requestPermission()` first, inside the click, before anything is awaited.
 - Pointer events: `pointerdown` on the stage (not in the notes), `pointermove`, `pointerup` and `pointercancel` on the window, timed with `performance.now()`. `visibilitychange`, `pagehide` and `blur` give `hidden`.
 
-`demo.ts` exports `demoTransport(name)`: a transport whose `join` links a `loopbackPair()` to a small scripted screen. It answers `hello` with `welcome` and the sample layout, then feeds read-outs (speed from Gas and Brake; slide, timer, a drawn thumbnail and notes from Prev and Next) and a short `vibrate` on presses.
+`demo.ts` exports `demoTransport(name)`: a transport whose `join` links a `loopbackPair()` to a small scripted screen. It answers `hello` with `welcome` and the sample layout, then feeds read-outs and a short `vibrate` on presses. Last Ride: holding Gas raises speed and slowly fills the soul boost; a shake (acceleration of 14 m/s² or more) or a click on the meter empties it, with a push if it was full; place and lap follow speed and distance. Clicker: slide, timer, a drawn thumbnail and notes from Prev and Next.
 
 ### kit-adapter.ts (the only touch point with other issues)
 
@@ -337,6 +343,8 @@ Each is a fast-check test with `numRuns ≥ 200` in `tests/property/pad*.propert
 
 **Property 13: The URL reader is total.** For any string, `readQuery` does not throw, and `room` is null or passes `isRoomCode`. *Validates: 1.6.*
 
+**Property 15: The notice row covers nothing.** For any layout, viewport, insets and side: without a notice `plan.notice` is null; with one it spans the safe width right under the strip, stays inside the safe rect, and overlaps neither the strip, the panel nor any zone, and zones still do not overlap each other. *Validates: 2.5, 4.1.*
+
 **Property 14: The zone helper keeps the promises the pad relies on.** For any touch sequence on any zones: `tap` zones never give `down` or `up`, `hold` zones never give `tap`, and after a `cancel` for every tracked pointer the `down` and `up` counts match. It runs on `kit/src/gestures/zones.ts` through the adapter. *Validates: 5.2.*
 
 ## Error handling
@@ -350,7 +358,7 @@ Each is a fast-check test with `numRuns ≥ 200` in `tests/property/pad*.propert
 | `decode` fails | Dropped. |
 | Message in the wrong state | Ignored by the reducer. |
 | `send` throws (link gone) | Caught in `main.ts`; the close handler does the rest. |
-| Permission denied, or no orientation data | Taps still work; the "keeps its secrets" notice shows; `caps.motion` is false if known before `hello`. |
+| Permission denied, or no orientation data | Taps still work; the "keeps its secrets" line gets its own row when the layout names a gesture; `caps.motion` is false if known before `hello`. |
 | No `navigator.vibrate`, no `navigator.wakeLock` | Skipped silently. |
 | A `display` image that is not a `data:image/` URL | No picture. |
 
