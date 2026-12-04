@@ -30,3 +30,4 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 20. "Forget my notes": pure `forgetNotes` in `view/forget.ts` with unit tests, the control and its confirm step in the notes panel, the note on the pad cleared. _Requirements: 9.7, 9.8, 9.9_
   - [x] 20.1 Property test: Property 14 (forgetting removes the notes and nothing else). _Requirements: 9.7, 9.8_
 - [x] 21. Read-through fixes: `failed` phone status with "No phone found", a thumbnail limit before `display`, device pixel ratio capped at 2, one redraw per real resize, focus on the stage after a click on the slide, a dropped file never leaves the page, room for `100:00` in the timer. _Requirements: 1.10, 2.2, 2.3, 6.5, 6.8, 8.3_
+- [x] 22. Sample deck notes: start the sample deck with `sampleDeckNotes()` when nothing is saved for it, through the adapter, with a unit test for which notes win. _Requirements: 9.10_

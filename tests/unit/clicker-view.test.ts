@@ -39,6 +39,7 @@ import {
   logic,
   looksLikePdf,
   phoneThumbnail,
+  startingNotes,
 } from '../../apps/clicker/src/view/adapter';
 import { THUMBNAIL_MAX_CHARS } from '../../apps/clicker/src/pdf/thumbnail-ladder';
 
@@ -530,6 +531,16 @@ describe('adapter', () => {
     expect(looksLikePdf({ name: 'talk', type: 'application/pdf' })).toBe(true);
     expect(looksLikePdf({ name: 'Talk.PDF', type: '' })).toBe(true);
     expect(looksLikePdf({ name: 'talk.pptx', type: 'application/vnd.ms-powerpoint' })).toBe(false);
+  });
+
+  it('starts with saved notes when there are any, and the built-in ones otherwise', () => {
+    const empty = logic.createNotes(3);
+    const saved = logic.setNote(empty, 2, 'Mine.');
+    const withDeck = logic.setNote(empty, 0, 'Welcome.');
+    expect(startingNotes(saved, withDeck)).toBe(saved);
+    expect(startingNotes(empty, withDeck)).toBe(withDeck);
+    expect(startingNotes(empty, null)).toBe(empty);
+    expect(startingNotes(saved, null)).toBe(saved);
   });
 
   it('keeps pdf.js behind a lazy import', () => {

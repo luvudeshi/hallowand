@@ -127,6 +127,7 @@ Glossary
 9.7 THE notes panel SHALL offer a "Forget my notes" control, because the presenter may be on someone else's computer. WHEN it is used and confirmed, THE app SHALL remove every set of notes it has stored in this browser (for every deck), SHALL clear the notes on screen and on the pad, and SHALL say "Notes forgotten."
 9.8 Forgetting SHALL remove only stored keys that start with the notes key prefix of `clicker-logic`, SHALL leave every other stored value alone, and SHALL NOT throw.
 9.9 IF the browser refuses to remove the notes, THEN THE panel SHALL say so and say what to do next.
+9.10 WHEN the sample deck opens and no notes are saved for it in this browser, THE app SHALL start with the sample deck's built-in notes (`sampleDeckNotes()` of `clicker-sample-notes`). Notes the presenter saved SHALL win over the built-in ones.
 
 ## Requirement 10: Chrome that gets out of the way
 

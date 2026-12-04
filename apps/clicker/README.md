@@ -61,6 +61,8 @@ The phone shows the slide number (`3 / 12`), the timer, a small picture of the n
 
 Press `N`. Type or paste what you want to say on the slide. The arrows in the panel move to the previous and next slide without leaving the text box, so you can fill in a whole deck before the talk.
 
+The sample deck comes with notes, so the phone has something to show on the first try.
+
 Notes are saved in this browser only, under a hash of the PDF, so they come back when you open the same file again. They are shown on your phone and sent nowhere else.
 
 On someone else's computer? Press "Forget my notes" in the panel when you are done. It removes the notes for every deck from that browser.

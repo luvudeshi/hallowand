@@ -5,7 +5,7 @@
 // pulls in pdf.js, so it stays behind a lazy import() and is only downloaded
 // when a deck is opened.
 
-import { notesKey } from '../logic';
+import { notesKey, type Notes } from '../logic';
 import type { LoadedPdf, PdfSource } from '../pdf';
 // A pure file with no pdf.js in it, so this import does not defeat the lazy one below.
 import { THUMBNAIL_MAX_CHARS } from '../pdf/thumbnail-ladder';
@@ -44,10 +44,25 @@ export async function openDeck(source: DeckSource): Promise<LoadedDeck> {
   return pdf.loadPdf(source);
 }
 
-/** Open the sample deck that ships with the app. */
+const builtIn = new WeakMap<LoadedDeck, Notes>();
+
+/** Open the sample deck that ships with the app. It comes with speaker notes. */
 export async function openSampleDeck(): Promise<LoadedDeck> {
   const pdf = await pdfCode();
-  return pdf.loadSampleDeck();
+  const deck = await pdf.loadSampleDeck();
+  builtIn.set(deck, pdf.sampleDeckNotes());
+  return deck;
+}
+
+/** The notes that came with a deck, or null. Only the sample deck has any. */
+export function builtInNotes(deck: LoadedDeck): Notes | null {
+  return builtIn.get(deck) ?? null;
+}
+
+/** The notes to open a deck with: the presenter's own saved notes win over the built-in ones. */
+export function startingNotes(saved: Notes, withDeck: Notes | null): Notes {
+  if (withDeck === null || Object.keys(saved.bySlide).length > 0) return saved;
+  return withDeck;
 }
 
 /** One sentence for the start screen: the loader's own words when it has them. */

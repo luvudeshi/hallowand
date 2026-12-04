@@ -3,7 +3,7 @@
 // input (key, button, mouse, phone) into the same actions.
 
 import { keyAction, type Action } from './actions';
-import { NOTES_KEY_PREFIX, logic, phoneThumbnail, type Deck, type LoadedDeck } from './adapter';
+import { NOTES_KEY_PREFIX, builtInNotes, logic, phoneThumbnail, startingNotes, type Deck, type LoadedDeck } from './adapter';
 import { el, keyCap, prefersReducedMotion, safeLocalStorage } from './dom';
 import { forgetNotes } from './forget';
 import { fitRect, stageUnitToSlideUnit, type Size, type UnitPoint } from './geometry';
@@ -76,7 +76,9 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   // --- state -----------------------------------------------------------------------
   let deckState: Deck = logic.createDeck(deck.pageCount);
   let ink = logic.createInk(deck.pageCount);
-  let notes = storage !== null ? logic.loadNotes(storage, deck.hash, deck.pageCount) : logic.createNotes(deck.pageCount);
+  const savedNotes = storage !== null ? logic.loadNotes(storage, deck.hash, deck.pageCount) : logic.createNotes(deck.pageCount);
+  // The sample deck brings notes of its own, so the phone has something to show on the first try.
+  let notes = startingNotes(savedNotes, builtInNotes(deck));
   let timer = logic.startTimer(logic.createTimer(), Date.now());
   let holds: Holds = NO_HOLDS;
   let laser: UnitPoint | null = null;

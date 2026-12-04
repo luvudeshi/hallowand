@@ -229,6 +229,8 @@ export const MESSAGE_WOULD_NOT_OPEN: string;
 export const MESSAGE_NO_READER: string;                    // the lazy chunk did not load
 export function openDeck(source: DeckSource): Promise<LoadedDeck>;      // (await import('../pdf')).loadPdf
 export function openSampleDeck(): Promise<LoadedDeck>;                  // (await import('../pdf')).loadSampleDeck
+export function builtInNotes(deck: LoadedDeck): Notes | null;           // sampleDeckNotes() for the sample deck, else null
+export function startingNotes(saved: Notes, withDeck: Notes | null): Notes;   // saved notes win
 export function deckErrorMessage(error: unknown): string;
 export function looksLikePdf(file: { name: string; type: string }): boolean;
 export function phoneThumbnail(url: string): string;       // '' when longer than THUMBNAIL_MAX_CHARS
@@ -240,7 +242,7 @@ Issue #8 is on `main`, so the adapter uses plain imports and the compiler checks
 - `../logic` is pure and small: it is imported directly and re-exported as `logic`.
 - The `../pdf` barrel pulls in pdf.js, so it is only reached through `await import('../pdf')`, when a deck is opened. Types come from it with `import type`, which leaves no code behind. A unit test reads `adapter.ts` and fails if a value import of the barrel appears.
 - `THUMBNAIL_MAX_CHARS` comes from `../pdf/thumbnail-ladder`, a pure file, so the import stays cheap.
-- The sample deck is opened with `loadSampleDeck()`. No path to the PDF is written here.
+- The sample deck is opened with `loadSampleDeck()`. No path to the PDF is written here. Its built-in notes (`sampleDeckNotes()`, issue #26) are remembered for that deck object; the presenter starts with them only when nothing is saved for the deck (9.10). They are written to storage only once the presenter edits a note.
 - The stand-in that filled in while issue #8 was on another branch (`view/stand-in/`) has been deleted.
 
 ### `view/tokens.ts`
