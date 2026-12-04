@@ -70,3 +70,10 @@ Hero lockup (issue #118):
 - [x] 44. Update the hero tests in `tests/unit/site-style.test.ts` (headline first, no facts or lede). _Requirements: 17.1, 17.2_
 - [x] 45. Re-colour the spirit board as a maple board with umber marks and a glow behind it in `site/site.css`. _Requirements: 17.3, 17.4_
 - [x] 46. Run typecheck and tests. _Requirements: 17.4_
+
+Fewer template tells (issue #118):
+
+- [x] 47. Remove the arrows, the card eyebrows and the Kiro tiles from `index.html` and `site/site.css`; one-column section heads; UI-face terms in the card details. _Requirements: 18.1 to 18.5_
+- [x] 48. Update `tests/unit/site-style.test.ts` to describe the new design. _Requirements: 18.1 to 18.6_
+- [x] 49. Run typecheck and tests. _Requirements: 18.6_
+

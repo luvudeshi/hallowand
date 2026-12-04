@@ -704,7 +704,8 @@ h1 {
 
 .section-head {
   display: grid;
-  gap: 18px;
+  justify-items: start;
+  gap: 14px;
   margin-bottom: 36px;
 }
 
@@ -893,43 +894,10 @@ h2 {
 }
 
 /* ---- Spec first, Kiro files in the repo ----------------------------------------
-   Three plain tiles, each a link into the repo's .kiro folder. */
+   One plain sentence; each count is a link into the repo's .kiro folder. */
 
-.kiro-tiles {
-  display: grid;
-  gap: 16px;
-}
-
-.kiro-tile {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  min-height: 88px;
-  padding: 18px 24px;
-  border: 1px solid var(--ink-3);
-  border-radius: var(--radius);
-  background-color: var(--ink-2);
-  text-decoration: none;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bone) 10%, transparent);
-}
-
-.kiro-tile:hover {
-  border-color: var(--spectral);
-}
-
-.kiro-tile:active {
-  transform: scale(0.99);
-}
-
-.kiro-n {
-  font-family: var(--font-display);
-  font-size: clamp(2.5rem, 4vw, 3.25rem);
-  line-height: 1;
-  color: var(--spectral);
-}
-
-.kiro-name {
-  font-weight: 500;
+.kiro-line {
+  max-width: 38rem;
 }
 
 .kiro-more {
@@ -1000,12 +968,6 @@ h2 {
   padding: 22px 22px 26px;
 }
 
-.card-kind {
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  color: var(--bone-dim);
-}
-
 h3 {
   font-size: clamp(1.875rem, 2.6vw, 2.375rem);
   line-height: 1.1;
@@ -1037,11 +999,13 @@ h3 {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 4px 18px;
   margin-top: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 1rem;
 }
 
 .meta dt {
+  font-family: var(--font-ui);
+  text-transform: none;
   color: var(--bone-dim);
 }
 
@@ -1062,15 +1026,6 @@ h3 {
 .card:hover .card-go {
   border-color: var(--accent);
   background-color: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.arrow {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .aside {
@@ -1450,10 +1405,6 @@ h3 {
     grid-column: 1 / -1;
   }
 
-  .kiro-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-  }
 }
 
 @media (min-width: 900px) {
@@ -1491,9 +1442,6 @@ h3 {
   }
 
   .section-head {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: end;
-    gap: 48px;
     margin-bottom: 48px;
   }
 
@@ -1582,7 +1530,6 @@ h3 {
   }
 
   /* 18 px, like every other line of text at this width (7.3). */
-  .card-kind,
   .meta,
   .code-bar,
   .shot-bar {
@@ -1627,8 +1574,7 @@ h3 {
   .motion-button,
   .try-go,
   .card,
-  .shot,
-  .kiro-tile {
+  .shot {
     transition: transform 240ms var(--ease);
   }
 
@@ -1655,8 +1601,7 @@ h3 {
   }
 
   .card:active,
-  .shot:active,
-  .kiro-tile:active {
+  .shot:active {
     transform: scale(0.99);
     transition: transform 80ms var(--ease);
   }
@@ -1753,15 +1698,6 @@ h3 {
 
   .haze-b {
     animation: site-haze 61000ms ease-in-out infinite alternate-reverse;
-  }
-
-  .arrow {
-    transition: transform 320ms var(--ease);
-  }
-
-  .card:hover .arrow,
-  .try-go:hover .arrow {
-    transform: translateX(6px);
   }
 
   @keyframes site-flicker {

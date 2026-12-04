@@ -164,7 +164,7 @@ describe('site: motion (2.9, 2.10)', () => {
       expect(pressed(before, selector), selector).toBe('scale(0.97)');
       expect(pressed(motion, selector), selector).toBe('scale(0.97)');
     }
-    for (const selector of ['.card', '.shot', '.kiro-tile']) {
+    for (const selector of ['.card', '.shot']) {
       expect(pressed(before, selector), selector).toBe('scale(0.99)');
       expect(pressed(motion, selector), selector).toBe('scale(0.99)');
     }
@@ -265,7 +265,7 @@ describe('site: text size at 1280 x 720 (7.3)', () => {
 
   it('finds the labels and code it must hold to the floor', () => {
     const selectors = sizes.map(([selector]) => selector);
-    for (const selector of ['.card-kind', '.meta', '.code-bar', '.code-box', '.section-head code', '.readout', 'h1', 'h2', 'h3']) {
+    for (const selector of ['.meta', '.code-bar', '.code-box', '.section-head code', '.readout', 'h1', 'h2', 'h3']) {
       expect(selectors).toContain(selector);
     }
   });
@@ -716,31 +716,54 @@ describe('site: kit first (requirement 14)', () => {
     for (const id of ['workshop', 'build', 'apps', 'try', 'kiro']) expect(sectionOf(id)).not.toMatch(/style="[^"]*(opacity|display|visibility)/);
   });
 
-  it('ends with the Kiro files, each tile a link into the repo (14.13, 14.14)', () => {
+  it('ends with the Kiro files, as one sentence with three links into the repo (14.13, 18.4)', () => {
     const kiro = sectionOf('kiro');
     expect(kiro).toContain('aria-labelledby="kiro-title"');
     expect(kiro).toContain('<h2 id="kiro-title">Spec first. The Kiro files are in the repo.</h2>');
     expect(text(/<div class="section-head reveal">([\s\S]*?)<\/div>/.exec(kiro)?.[1] ?? '')).toBe(
       "Spec first. The Kiro files are in the repo. Every feature starts as a spec in the repo's .kiro folder. The steering docs pin the kit's API and the sensor maths. Hooks guard the contract and keep secrets out.",
     );
-    const tiles = [...kiro.matchAll(/<a class="kiro-tile" href="([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2] ?? '')]);
+    const line = /<p class="kiro-line reveal">([\s\S]*?)<\/p>/.exec(kiro)?.[1] ?? '';
     const repo = 'https://github.com/luvudeshi/hallowand';
-    expect(tiles.map(([href]) => href)).toEqual([`${repo}/tree/main/.kiro/specs`, `${repo}/tree/main/.kiro/steering`, `${repo}/tree/main/.kiro/hooks`]);
-    expect(tiles.map(([, words]) => (words ?? '').replace(/^\d+ /, ''))).toEqual(['Specs', 'Steering docs', 'Hooks']);
+    expect(links(line).map(([href]) => href)).toEqual([`${repo}/tree/main/.kiro/specs`, `${repo}/tree/main/.kiro/steering`, `${repo}/tree/main/.kiro/hooks`]);
+    expect(links(line).map(([, , words]) => (words ?? '').replace(/^\d+ /, ''))).toEqual(['specs', 'steering docs', 'hooks']);
     expect(links(kiro).filter(([, cls]) => cls === 'quiet')).toEqual([[`${repo}/blob/main/docs/kiro.md`, 'quiet', 'How Kiro was used']]);
-    expect(siteCss).toMatch(/\.kiro-tile \{[^}]*border: 1px solid var\(--ink-3\);[^}]*background-color: var\(--ink-2\);/);
+    expect(kiro).not.toContain('kiro-tile');
+    expect(siteCss).not.toMatch(/\.kiro-tile/);
   });
 
-  it('shows the real number of specs, steering docs and hooks in .kiro (14.14)', () => {
+  it('links each count into the repo and shows the real number (14.14, 18.4)', () => {
     // Counted from the files, so the page goes stale only with a failing test.
     const specs = readdirSync('.kiro/specs', { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
     const steering = readdirSync('.kiro/steering').filter((name) => name.endsWith('.md')).length;
     const hooks = readdirSync('.kiro/hooks').filter((name) => name.endsWith('.json')).length;
     const shown = Object.fromEntries(
-      [...sectionOf('kiro').matchAll(/<span class="kiro-n" data-count="(\w+)">(\d+)<\/span>/g)].map((m) => [m[1], Number(m[2])]),
+      [...sectionOf('kiro').matchAll(/<a href="[^"]+" data-count="(\w+)">(\d+) [^<]+<\/a>/g)].map((m) => [m[1], Number(m[2])]),
     );
     expect(shown).toEqual({ specs, steering, hooks });
     expect(specs).toBeGreaterThan(0);
+  });
+
+  it('has no arrows, eyebrow labels or stat tiles (18.1, 18.2)', () => {
+    expect(body).not.toMatch(/class="arrow"|card-kind|kiro-tiles/);
+    expect(body).not.toMatch(/[→←↗➜]|&rarr;|&larr;/);
+    expect(siteCss).not.toMatch(/\.arrow|\.card-kind|\.kiro-n\b/);
+  });
+
+  it('sets the card terms in the UI face, in sentence case (18.3)', () => {
+    expect(siteCss).toMatch(/\.meta dt \{[^}]*font-family: var\(--font-ui\);[^}]*text-transform: none;[^}]*color: var\(--bone-dim\);/);
+    expect(siteCss).toMatch(/\.meta \{[^}]*font-family: var\(--font-ui\);/);
+    expect([...body.matchAll(/<dd><code>(apps\/[\w-]+)<\/code><\/dd>/g)].map((m) => m[1])).toEqual(['apps/last-ride', 'apps/clicker']);
+  });
+
+  it('keeps every section head in one column (18.5)', () => {
+    const rule = /\n\.section-head \{([^}]*)\}/.exec(siteCss)?.[1] ?? '';
+    expect(rule).toContain('justify-items: start;');
+    expect(rule).toContain('gap: 14px;');
+    // Only the base rule styles .section-head, so no media block can bring the two columns back.
+    expect(siteCss.match(/(^|\n)\s*\.section-head \{/g)).toHaveLength(2);
+    expect(siteCss).not.toMatch(/\.section-head \{[^}]*grid-template-columns/);
+    expect(siteCss).toMatch(/\.section-head p \{\s*max-width: 38rem;/);
   });
 });
 
