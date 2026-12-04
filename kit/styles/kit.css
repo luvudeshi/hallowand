@@ -815,8 +815,11 @@
   min-width: 0;
 }
 
+/* A label stays on one line; the meter beside it gives way first. */
 .pl-ghost__read-label {
+  flex-shrink: 0;
   color: var(--bone-dim);
+  white-space: nowrap;
 }
 
 .pl-ghost__read-value {
@@ -942,16 +945,22 @@ img.pl-ghost__read-value {
   background: color-mix(in srgb, var(--pl-accent) 30%, var(--ink));
 }
 
-/* Zone labels are never under 16 px. A label that is too long for its zone wraps at a
-   space or a hyphen; --pl-chars is the length of its longest piece (see longestPiece). */
+/* Zone labels are never under 12 px. A label that is too long for its zone wraps at a
+   space or a hyphen; --pl-chars is the length of its longest piece (see longestPiece).
+   The upright phone keeps round 1's 12 to 14 px: Clicker's five zones are too narrow for
+   "Spotlight" at 16 px. The wide phone has room for 16 to 18 px. */
 .pl-ghost__label {
   max-width: 100%;
   font-family: var(--font-ui);
-  font-size: clamp(16px, calc(100cqi / (var(--pl-chars, 6) * 0.6)), 18px);
+  font-size: clamp(12px, calc(100cqi / (var(--pl-chars, 6) * 0.6)), 14px);
   font-weight: 500;
   line-height: 1.15;
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+.pl-ghost[data-pl-orientation='landscape'] .pl-ghost__label {
+  font-size: clamp(16px, calc(100cqi / (var(--pl-chars, 6) * 0.6)), 18px);
 }
 
 .pl-kbd {

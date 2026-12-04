@@ -159,10 +159,15 @@ describe('kit.css: sizes', () => {
       const size = smallest(decl(rule, 'font-size') ?? '');
       // The ghost phone is a small picture of a phone; its own floor is 16 px. Its key
       // caps and the card next to it are 18 px. The small key caps belong to the strip
-      // on the phone's screen, which is not shown (kit-screen 12.2).
-      const floor = /\.pl-kbd--small/.test(rule.selector) ? 12 : /\.pl-ghost/.test(rule.selector) ? 16 : 18;
+      // on the phone's screen, which is not shown (kit-screen 12.2). Zone labels on the
+      // upright phone keep 12 px: Clicker's zones are too narrow for more.
+      const keeps12 = /\.pl-kbd--small/.test(rule.selector) || rule.selector === '.pl-ghost__label';
+      const floor = keeps12 ? 12 : /\.pl-ghost/.test(rule.selector) ? 16 : 18;
       expect(size, rule.selector).toBeGreaterThanOrEqual(floor);
     }
+    // On the wide phone (Last Ride) the zone labels are 16 to 18 px.
+    const wide = ruleFor(".pl-ghost[data-pl-orientation='landscape'] .pl-ghost__label");
+    expect(decl(wide, 'font-size')).toMatch(/^clamp\(16px, .*, 18px\)$/);
     expect(smallest(decl(ruleFor('.pl-kbd'), 'font-size') ?? '')).toBe(18);
     expect(smallest(decl(ruleFor('.pl-ghost__hints'), 'font-size') ?? '')).toBe(18);
   });
