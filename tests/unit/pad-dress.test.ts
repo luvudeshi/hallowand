@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { GLYPH_PATHS, pipsOf, readoutRoles, splitHero, zoneDress, type Glyph } from '../../kit/src/pad/dress';
+import { GLYPH_PATHS, pipsOf, readoutRoles, splitHero, waitStep, zoneDress, type Glyph } from '../../kit/src/pad/dress';
+import { COPY } from '../../kit/src/pad/copy';
 import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from '../../kit/src/pad/sample-layouts';
 
 // How a layout is dressed. Spec: .kiro/specs/kit-pad/ (requirements 15.1, 15.5, 16.1, 16.2, 16.4).
@@ -78,6 +79,31 @@ describe('splitHero (kit-pad 16.1)', () => {
     expect(splitHero('1st')).toEqual({ head: '1st', tail: '' });
     expect(splitHero('')).toEqual({ head: '', tail: '' });
     expect(splitHero('   ')).toEqual({ head: '', tail: '' });
+  });
+});
+
+describe('waitStep (kit-pad 17.2)', () => {
+  it('follows the real steps of the way in', () => {
+    expect(waitStep('joining', 0)).toBe('knock');
+    expect(waitStep('joining', 1)).toBe('again');
+    expect(waitStep('joining', 4)).toBe('again');
+    expect(waitStep('reconnecting', 2)).toBe('again');
+    expect(waitStep('open', 0)).toBe('heard');
+    // An open link has been heard, however many tries it took.
+    expect(waitStep('open', 3)).toBe('heard');
+  });
+
+  it('treats a count it cannot read as the first knock', () => {
+    expect(waitStep('joining', Number.NaN)).toBe('knock');
+    expect(waitStep('joining', -1)).toBe('knock');
+  });
+
+  it('has one short line per step, in the voice of the table', () => {
+    for (const line of [COPY.knock, COPY.knockAgain, COPY.heard]) {
+      expect(line).toMatch(/^[A-Z][a-z ]+\.$/);
+      expect(line.length).toBeLessThanOrEqual(24);
+    }
+    expect(new Set([COPY.knock, COPY.knockAgain, COPY.heard, COPY.waiting]).size).toBe(4);
   });
 });
 

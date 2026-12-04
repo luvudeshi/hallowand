@@ -4,6 +4,7 @@
 // Spec: .kiro/specs/kit-pad/ (requirements 15 and 16).
 
 import type { DisplaySpec, ZoneSpec } from '../types';
+import type { Link } from './reducer';
 
 export type Glyph = 'flame' | 'tomb' | 'next' | 'back' | 'eye' | 'quill' | 'planchette';
 /** slab: a carved plate that fills the zone. seal: a round wax seal. charm: the glyph is the button. */
@@ -119,3 +120,12 @@ export const GLYPH_PATHS: Readonly<Record<Glyph, readonly string[]>> = {
     'M24 10 A7 7 0 1 0 24 24 A7 7 0 1 0 24 10 Z',
   ],
 };
+
+/** Where the phone is on its way in. Real steps only: the wait screen never invents progress. */
+export type WaitStep = 'knock' | 'again' | 'heard';
+
+/** knock: joining the table. again: a retry. heard: the link is open and the layout is on its way. */
+export function waitStep(link: Link, attempts: number): WaitStep {
+  if (link === 'open') return 'heard';
+  return Number.isFinite(attempts) && attempts >= 1 ? 'again' : 'knock';
+}

@@ -29,15 +29,15 @@ export const CLICKER_LAYOUT: PadLayout = {
   title: 'Clicker',
   theme: 'spectral',
   zones: [
-    { id: 'prev', label: 'Prev', area: 'left', mode: 'tap' },
+    { id: 'prev', label: 'Back', area: 'left', mode: 'tap' },
     { id: 'next', label: 'Next', area: 'right', mode: 'tap' },
     { id: 'spotlight', label: 'Spotlight', area: 'bottom', mode: 'hold' },
     { id: 'ink', label: 'Ink', area: 'top', mode: 'hold' },
-    { id: 'recenter', label: 'Recenter', area: 'center', mode: 'tap' },
+    { id: 'recenter', label: 'Re-centre', area: 'center', mode: 'tap' },
   ],
   display: [
     { id: 'slide', kind: 'text', label: 'Slide' },
-    { id: 'timer', kind: 'text', label: 'Timer' },
+    { id: 'timer', kind: 'text', label: 'Time' },
     { id: 'next', kind: 'image', label: 'Next' },
     { id: 'notes', kind: 'notes', label: 'Notes' },
   ],

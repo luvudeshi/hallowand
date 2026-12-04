@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest';
 
 // Reads kit/styles/pad.css as text and checks the rules a person would otherwise have to
 // check by eye: tokens only, readable sizes and contrast, motion limited to opacity and
-// transform. Spec: .kiro/specs/kit-pad/ (requirements 5.8, 6.5, 11.1, 11.4, 11.5).
+// transform. Spec: .kiro/specs/kit-pad/ (requirements 5.8, 6.5, 11.1, 11.4, 11.5, and 14 to 16
+// for the look and feel pass).
 
 const read = (path: string): string => readFileSync(resolve(process.cwd(), path), 'utf8');
 const stripComments = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -65,7 +66,7 @@ for (const rule of rules) {
 }
 
 /** Custom properties the view sets inline on an element. */
-const VIEW_SET = ['--tx', '--ty', '--zw', '--fill'];
+const VIEW_SET = ['--tx', '--ty', '--zw', '--zh', '--fill', '--hc', '--feel-x', '--feel-w', '--aim-x', '--aim-y', '--wisp-rx', '--wisp-ry'];
 
 const varsIn = (value: string): string[] => [...value.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1] ?? '');
 /** The last value wins, as in the cascade. */
@@ -161,7 +162,7 @@ describe('pad.css uses tokens only (kit-pad 11.1)', () => {
 });
 
 describe('pad.css is readable (kit-pad 11.2, 11.4)', () => {
-  it('has no text under 14 px, zone labels from 18 px, notes from 20 px', () => {
+  it('has no text under 16 px, zone labels from 18 px, notes from 20 px', () => {
     const sizes = rules.flatMap((r) => r.decls.filter(([p]) => p === 'font-size').map(([, v]) => [r.selector, v] as const));
     expect(sizes.length).toBeGreaterThan(10);
     for (const [selector, value] of sizes) {
@@ -169,7 +170,7 @@ describe('pad.css is readable (kit-pad 11.2, 11.4)', () => {
       expect(px.length, `${selector}: ${value}`).toBeGreaterThan(0);
       // The smallest px figure is the floor: a plain size, or the first argument of clamp().
       const floor = value.startsWith('clamp(') ? px[0] ?? 0 : Math.min(...px);
-      expect(floor, `${selector}: ${value}`).toBeGreaterThanOrEqual(14);
+      expect(floor, `${selector}: ${value}`).toBeGreaterThanOrEqual(16);
       expect(value, selector).not.toMatch(/\d(em|rem|vw|vh|%)/);
     }
     expect(decl(first('.pad-zone__name'), 'font-size')).toMatch(/^clamp\(18px,/);
@@ -279,7 +280,9 @@ describe('pad.css details from the polish round (kit-pad 1.2, 2.5, 6.3)', () => 
 
   it('fills the meter with the accent and marks a full one with more than colour', () => {
     expect(decl(first('.pad-meter__fill'), 'background')).toBe('var(--accent)');
-    expect(decl(first('.pad-meter__fill'), 'transform')).toBe('scaleX(var(--fill, 0))');
+    // The meter is a vial since the look and feel pass: it fills upward from the bottom.
+    expect(decl(first('.pad-meter__fill'), 'transform')).toBe('scaleY(var(--fill, 0))');
+    expect(decl(first('.pad-meter__fill'), 'transform-origin')).toBe('center bottom');
     const glow = first(".pad-readout[data-kind='meter']::after");
     expect(decl(glow, 'opacity')).toBe('0');
     expect(decl(glow, 'border')).toBe('2px solid var(--accent)');
@@ -293,6 +296,139 @@ describe('pad.css details from the polish round (kit-pad 1.2, 2.5, 6.3)', () => 
     }
     expect(Number(decl(first('.pad-web'), 'opacity'))).toBeLessThanOrEqual(0.25);
     expect(Number(decl(first('.pad-panel > .pad-mark'), 'opacity'))).toBeLessThanOrEqual(0.12);
+  });
+});
+
+describe('pad.css look and feel (kit-pad 14, 15, 16)', () => {
+  it('moves the horizon and the wisp with the hand, by transform only', () => {
+    const rider = decl(first('.pad-feel__rider'), 'transform') ?? '';
+    expect(rider).toContain('translate(calc(var(--feel-x, 0) * var(--feel-w, 120px))');
+    expect(rider).toContain('rotate(calc(var(--feel-x, 0) *');
+    const wisp = decl(first('.pad-wisp'), 'transform') ?? '';
+    expect(wisp).toBe('translate(calc(var(--aim-x, 0) * var(--wisp-rx, 60px)), calc(var(--aim-y, 0) * var(--wisp-ry, 60px)))');
+    // Nothing else reads the hand: no layout property depends on it.
+    for (const rule of rules) {
+      for (const [prop, value] of rule.decls) {
+        if (/var\(--(feel-x|aim-x|aim-y)\b/.test(value)) expect(prop, `${rule.selector} { ${prop}: ${value} }`).toBe('transform');
+      }
+    }
+  });
+
+  it('keeps the new decorations out of the way of touches', () => {
+    for (const selector of ['.pad-glow', '.pad-sky', '.pad-wisp', '.pad-feel', '.pad-start__ring', '.pad-zone__face', '.pad-pips']) {
+      expect(decl(first(selector), 'pointer-events'), selector).toBe('none');
+    }
+  });
+
+  it('sets the notes as a cue card: dark ink on bone paper, ruled to the line height', () => {
+    const notes = first('.pad-notes');
+    expect(decl(notes, 'color')).toBe('var(--ink)');
+    expect(decl(notes, 'font-family')).toBe('var(--font-display)');
+    expect(decl(notes, 'background')).toContain('var(--bone)');
+    const size = Number.parseFloat(decl(notes, 'font-size') ?? '0');
+    const line = Number.parseFloat(decl(notes, 'line-height') ?? '0');
+    expect(decl(notes, 'line-height')).toMatch(/^\d+px$/);
+    expect(line / size).toBeGreaterThanOrEqual(1.5);
+    // The ruled lines repeat once per line of text.
+    expect(decl(notes, 'background')).toContain(`${line}px)`);
+    expect(contrast(tokens.get('--ink') ?? '', tokens.get('--bone') ?? '')).toBeGreaterThanOrEqual(8);
+  });
+
+  it('sizes the hero from its own length, never under 34 px', () => {
+    const hero = first('.pad-hero__head');
+    expect(decl(hero, 'font-size')).toMatch(/^clamp\(34px, .*var\(--hc, 3\)/);
+    expect(decl(hero, 'font-family')).toBe('var(--font-display)');
+    expect(decl(hero, 'white-space')).toBe('nowrap');
+  });
+
+  it('gives known zones their own face and leaves the rest a plain slab', () => {
+    for (const selector of [
+      ".pad-zone[data-glyph='flame']::before",
+      ".pad-zone[data-glyph='tomb']::before",
+      ".pad-zone[data-glyph='next']::before",
+      ".pad-zone[data-weight='lead'] .pad-zone__glyph",
+      ".pad-zone[data-weight='quiet']::before",
+      ".pad-zone[data-shape='seal'] .pad-zone__glyph",
+      ".pad-zone[data-shape='charm'] .pad-zone__glyph",
+    ]) {
+      expect(find(selector).length, selector).toBeGreaterThan(0);
+    }
+    // The plain slab needs no attribute at all.
+    expect(decl(first('.pad-zone::before'), 'background')).toBeDefined();
+  });
+
+  it('shows a press within 100 ms, and has a still pressed state', () => {
+    const quick = ['.pad-zone.is-down::after', '.pad-zone::before', '.pad-zone__face', '.pad-zone__glyph'];
+    for (const selector of quick) {
+      const transition = find(selector)
+        .map((r) => decl(r, 'transition'))
+        .find((t) => t !== undefined);
+      expect(transition, selector).toBeDefined();
+      const firstMs = Number(/(\d+)ms/.exec(transition ?? '')?.[1]);
+      expect(firstMs, `${selector}: ${transition}`).toBeLessThanOrEqual(100);
+    }
+    // With motion off the pressed look is still there: it is not inside the motion block.
+    const pressed = rules.filter((r) => r.inside.length === 0 && r.selector.includes('.is-down'));
+    expect(pressed.length).toBeGreaterThan(2);
+  });
+
+  it('has one entrance, tied to the first appearance of the pad', () => {
+    const entering = rules.filter((r) => decl(r, 'animation')?.startsWith('pad-rise'));
+    expect(entering.length).toBeGreaterThan(0);
+    for (const rule of entering) {
+      for (const selector of rule.selector.split(',')) expect(selector.trim()).toMatch(/^\.pad-stage\.is-entering /);
+    }
+  });
+});
+
+describe('pad.css round 2: loader, arrival, fire in the vial (kit-pad 17, 18, 19)', () => {
+  const MOTION = '@media (prefers-reduced-motion: no-preference)';
+  const inMotion = (selector: string): Rule[] => find(selector).filter((r) => r.inside[0] === MOTION);
+
+  it('draws the loader ring still, and turns it only where motion is allowed', () => {
+    expect(decl(first('.pad-ring__arc'), 'stroke')).toBe('var(--accent)');
+    expect(decl(first('.pad-ring__arc'), 'stroke-dasharray')).toBe('30 100');
+    expect(decl(first(".pad-loader[data-step='heard'] .pad-ring__arc"), 'stroke-dasharray')).toBe('66 100');
+    expect(decl(first('.pad-ring'), 'animation')).toBeUndefined();
+    expect(inMotion('.pad-ring').map((r) => decl(r, 'animation'))).toEqual(['pad-turn 1500ms linear infinite']);
+    expect(Number.parseFloat(decl(first('.pad-card__step'), 'font-size') ?? '0')).toBeGreaterThanOrEqual(18);
+  });
+
+  it('brings each full-screen card in once, in 200 to 400 ms', () => {
+    const cards = rules.filter((r) => decl(r, 'animation')?.startsWith('pad-settle'));
+    expect(cards.map((r) => r.selector)).toEqual(['.pad-card, .pad-start']);
+    const ms = Number(/(\d+)ms/.exec(decl(cards[0] as Rule, 'animation') ?? '')?.[1]);
+    expect(ms).toBeGreaterThanOrEqual(200);
+    expect(ms).toBeLessThanOrEqual(400);
+    expect(cards[0]?.inside[0]).toBe(MOTION);
+  });
+
+  it('puts "It moves." on a solid plaque that takes no touches', () => {
+    expect(decl(first('.pad-arrive'), 'pointer-events')).toBe('none');
+    const plaque = first('.pad-arrive__plaque');
+    expect(decl(plaque, 'background')).toBe('var(--ink)');
+    expect(decl(plaque, 'color')).toBe('var(--bone)');
+    expect(decl(plaque, 'font-family')).toBe('var(--font-display)');
+    expect(decl(plaque, 'opacity')).toBeUndefined();
+    expect(contrast(tokens.get('--bone') ?? '', tokens.get('--ink') ?? '')).toBeGreaterThanOrEqual(8);
+    // Still by default: the swell is only in the motion block.
+    expect(decl(plaque, 'animation')).toBeUndefined();
+    expect(inMotion('.pad-arrive__plaque').length).toBe(1);
+  });
+
+  it('rides a flame on the surface of the fill, and shows none when the vial is empty', () => {
+    const lick = first('.pad-meter__lick');
+    expect(decl(lick, 'transform')).toBe('translateY(calc((1 - var(--fill, 0)) * 100%))');
+    expect(decl(lick, 'opacity')).toBe('calc(var(--fill, 0) * 20)');
+    expect(decl(lick, 'pointer-events')).toBe('none');
+    expect(decl(first('.pad-meter__tongue .pad-flame__body'), 'fill')).toBe('var(--accent)');
+  });
+
+  it('sizes glyphs from the zone, so a small zone keeps its label clear', () => {
+    expect(decl(first('.pad-glyph'), 'width')).toContain('var(--zw, 200px)');
+    expect(decl(first('.pad-glyph'), 'width')).toContain('var(--zh, 300px)');
+    expect(decl(first(".pad-zone[data-shape='seal'] .pad-zone__glyph"), 'width')).toContain('var(--zh, 200px)');
+    expect(decl(first('.pad-zone__label'), 'max-width')).toBe('100%');
   });
 });
 

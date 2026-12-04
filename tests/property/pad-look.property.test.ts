@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { MAX_PIPS, MIN_PIPS, pipsOf, readoutRoles, splitHero, zoneDress } from '../../kit/src/pad/dress';
+import { MAX_PIPS, MIN_PIPS, pipsOf, readoutRoles, splitHero, waitStep, zoneDress } from '../../kit/src/pad/dress';
+import type { Link } from '../../kit/src/pad/reducer';
 import { feelStep, freshFeel } from '../../kit/src/pad/feel';
 import type { DisplaySpec, MotionFrame } from '../../kit/src/types';
 
-// Properties of the look and feel pass. Spec: .kiro/specs/kit-pad/design.md (properties 16 to 18).
+// Properties of the look and feel pass. Spec: .kiro/specs/kit-pad/design.md (properties 16 to 18, and 20).
 
 const RUNS = { numRuns: 300 };
 
@@ -125,6 +126,21 @@ describe('pad dress properties', () => {
           expect(pips.lit).toBeGreaterThanOrEqual(0);
           expect(pips.lit).toBeLessThanOrEqual(pips.total);
         }
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 20 (kit-pad 17.2): wait step is total.
+  it('Property 20: any link and any attempt count give one real step; heard only when open, again only on a retry', () => {
+    const linkArb = fc.constantFrom<Link>('idle', 'joining', 'open', 'reconnecting', 'lost', 'ended', 'no-table');
+    fc.assert(
+      fc.property(linkArb, fc.oneof(fc.integer({ min: -3, max: 40 }), anyNumber), (link, attempts) => {
+        const step = waitStep(link, attempts);
+        expect(['knock', 'again', 'heard']).toContain(step);
+        expect(step === 'heard').toBe(link === 'open');
+        if (step === 'again') expect(attempts).toBeGreaterThanOrEqual(1);
+        if (link !== 'open' && Number.isFinite(attempts) && attempts >= 1) expect(step).toBe('again');
       }),
       RUNS,
     );
