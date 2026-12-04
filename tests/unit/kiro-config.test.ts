@@ -1,6 +1,8 @@
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { scanText } from '../../.kiro/hooks/secret-scan.mjs';
 import { ROOT, findHook, listFiles, loadHookFiles, readJson } from '../helpers/kiro-files';
 
 const hookFiles = loadHookFiles();
@@ -400,5 +402,55 @@ describe('reviewer agent (kit-setup 6.1 to 6.4)', () => {
 
   it('loads the same steering as the builder', () => {
     expect(agent.resources).toEqual(loadAgent('builder').resources);
+  });
+});
+
+interface McpFile {
+  mcpServers: Record<string, { url?: string; command?: string; args?: string[]; headers?: Record<string, string>; env?: Record<string, string>; disabled?: boolean }>;
+}
+
+function walk(relativeDir: string): string[] {
+  return readdirSync(join(ROOT, relativeDir)).flatMap((name) => {
+    const relative = `${relativeDir}/${name}`;
+    return statSync(join(ROOT, relative)).isDirectory() ? walk(relative) : [relative];
+  });
+}
+
+describe('MCP settings (kit-setup 7.1, 7.2, 7.4)', () => {
+  const mcp = readJson<McpFile>('.kiro/settings/mcp.json');
+
+  it('7.1: declares the Context7 documentation server', () => {
+    expect(Object.keys(mcp.mcpServers)).toEqual(['context7']);
+    expect(mcp.mcpServers.context7?.url).toBe('https://mcp.context7.com/mcp');
+    expect(mcp.mcpServers.context7?.disabled).not.toBe(true);
+  });
+
+  it('7.2: any header or env value is a ${VAR} reference, never a literal', () => {
+    for (const server of Object.values(mcp.mcpServers)) {
+      for (const value of [...Object.values(server.headers ?? {}), ...Object.values(server.env ?? {})]) {
+        expect(value, value).toMatch(/\$\{[A-Z][A-Z0-9_]*\}/);
+      }
+      for (const arg of server.args ?? []) {
+        expect(arg, 'a key passed as an argument ends up in the file').not.toMatch(/^--api-key$/);
+      }
+    }
+  });
+
+  it('7.2: the file holds nothing the scanner would flag', () => {
+    expect(scanText(JSON.stringify(mcp, null, 2), '.kiro/settings/mcp.json')).toEqual([]);
+  });
+
+  it('7.4: no .gitignore rule matches anything under .kiro/, nor .kiro itself', () => {
+    const paths = ['.kiro', ...walk('.kiro')];
+    expect(paths.length).toBeGreaterThan(10);
+    for (const path of paths) {
+      let ignored = true;
+      try {
+        execFileSync('git', ['check-ignore', '-q', '--no-index', path], { cwd: ROOT, stdio: 'ignore' });
+      } catch {
+        ignored = false; // exit status 1 means: not ignored
+      }
+      expect(ignored, `${path} is ignored by git`).toBe(false);
+    }
   });
 });
