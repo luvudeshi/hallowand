@@ -1,0 +1,1205 @@
+/* Landing page styles. See .kiro/specs/site/design.md.
+   Colours and font families come only from kit/styles/tokens.css. No colour
+   value is written in this file (tests/unit/site-style.test.ts checks).
+   Everything that moves is in the one reduced-motion block at the end. */
+@import '../kit/styles/tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: var(--ink);
+}
+
+body {
+  --gutter: 20px;
+  --top: 68px;
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--bone);
+  background-color: var(--ink);
+  /* The vignette: a pool of slightly lighter ink near the candle, top left. */
+  background-image: radial-gradient(70rem 46rem at 18% 4%, var(--ink-2) 0%, var(--ink) 72%);
+  background-repeat: no-repeat;
+  font-family: var(--font-ui);
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Film grain. An SVG noise filter in a data URL: drawn in code, no colour value. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), 1200px);
+  margin-inline: auto;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+dl,
+dd,
+figure,
+pre {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 3px solid var(--spectral);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* ---- Skip link ---------------------------------------------------------- */
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: 10px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  background-color: var(--ink-2);
+  border: 1px solid var(--ink-3);
+  color: var(--bone);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* ---- Top bar ------------------------------------------------------------ */
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: var(--top);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.mark {
+  flex: none;
+}
+
+.mark-body {
+  fill: var(--ink-3);
+  stroke: var(--bone);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.mark-window {
+  fill: var(--ink);
+  stroke: var(--spectral);
+  stroke-width: 3;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px 32px;
+}
+
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.top-nav a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--spectral);
+  text-underline-offset: 8px;
+}
+
+.wide-only {
+  display: none !important;
+}
+
+/* ---- Hero --------------------------------------------------------------- */
+
+.hero {
+  display: grid;
+  gap: 40px;
+  padding-block: 28px 64px;
+}
+
+.hero-text {
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+}
+
+h1 {
+  font-size: clamp(2.5rem, 4.4vw, 4.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  /* The soft and wonky axes, used here and nowhere else. */
+  font-variation-settings: 'SOFT' 60, 'WONK' 1;
+}
+
+.lede {
+  max-width: 34rem;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+  margin-top: 6px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: var(--radius);
+  background-color: var(--ember);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 0 0 1px var(--ember-deep);
+  box-shadow:
+    0 0 0 1px var(--ember-deep),
+    0 14px 44px -14px color-mix(in srgb, var(--ember) 70%, transparent);
+}
+
+.button:hover {
+  box-shadow: 0 0 0 1px var(--ember);
+  box-shadow:
+    0 0 0 1px var(--ember),
+    0 16px 52px -12px color-mix(in srgb, var(--ember) 90%, transparent);
+}
+
+.button:active {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 1px var(--ember-deep);
+}
+
+.quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--bone-dim);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
+}
+
+.quiet:hover {
+  text-decoration-color: var(--spectral);
+}
+
+.note {
+  max-width: 34rem;
+  color: var(--bone-dim);
+}
+
+/* ---- Hero picture ------------------------------------------------------- */
+
+.seance {
+  min-width: 0;
+}
+
+.seance-stage {
+  aspect-ratio: 640 / 624;
+  width: 100%;
+}
+
+.seance-stage svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.seance figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 22px;
+  margin-top: 14px;
+}
+
+.readout {
+  font-family: var(--font-mono);
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: 0.3em;
+  color: var(--spectral);
+  white-space: pre;
+}
+
+.caption {
+  color: var(--bone-dim);
+}
+
+.g-ember {
+  stop-color: var(--ember);
+}
+
+.seance .g-spectral {
+  stop-color: var(--spectral);
+}
+
+.seance .s-board {
+  fill: var(--ink-2);
+  stroke: var(--ink-3);
+  stroke-width: 2;
+}
+
+.seance .s-rule {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.seance .s-letter {
+  font-family: var(--font-display);
+  font-size: 25px;
+  fill: var(--bone);
+  text-anchor: middle;
+}
+
+.seance .s-word {
+  font-family: var(--font-display);
+  font-size: 21px;
+  letter-spacing: 0.14em;
+  fill: var(--bone-dim);
+}
+
+.seance .s-digit {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  fill: var(--bone-dim);
+  text-anchor: middle;
+}
+
+.seance .s-ornament {
+  fill: var(--bone-dim);
+  opacity: 0.8;
+}
+
+.seance .s-shadow {
+  fill: var(--ink);
+  opacity: 0.55;
+}
+
+.seance .s-planchette {
+  fill: var(--ink-3);
+  stroke: var(--bone);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+}
+
+.seance .s-window {
+  fill: none;
+  stroke: var(--spectral);
+  stroke-width: 2.5;
+}
+
+.seance .s-pin {
+  fill: var(--bone-dim);
+}
+
+.seance .s-wax {
+  fill: var(--bone);
+  opacity: 0.9;
+}
+
+.seance .s-wick {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.seance .s-holder {
+  fill: var(--ink-3);
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+}
+
+.seance .s-flame {
+  fill: var(--ember);
+}
+
+.seance .s-flame-core {
+  fill: var(--bone);
+  opacity: 0.85;
+}
+
+.seance .s-web {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.seance .s-pumpkin {
+  fill: var(--ember-deep);
+  stroke: var(--ember);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.seance .s-pumpkin-rib {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.35;
+}
+
+.seance .s-stem {
+  fill: var(--ink-3);
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.seance .s-carve {
+  fill: var(--bone);
+  stroke: var(--ember);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.seance .s-bat {
+  fill: var(--bone-dim);
+}
+
+.seance .s-phone {
+  fill: var(--ink);
+  stroke: var(--bone-dim);
+  stroke-width: 2;
+}
+
+.seance .s-phone-screen {
+  fill: var(--ink-2);
+}
+
+.seance .s-phone-notch {
+  fill: var(--bone-dim);
+  opacity: 0.6;
+}
+
+.seance .s-phone-code {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  fill: var(--bone);
+  text-anchor: middle;
+}
+
+.seance .s-phone-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  fill: var(--bone-dim);
+}
+
+.seance .s-phone-ring {
+  fill: none;
+  stroke: var(--spectral);
+  stroke-width: 2;
+}
+
+.seance .s-phone-zone {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1.5;
+}
+
+.seance .s-phone-level {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.seance .s-phone-dot {
+  fill: var(--spectral);
+}
+
+/* ---- Sections ----------------------------------------------------------- */
+
+.section {
+  padding-block: 64px;
+  border-top: 1px solid var(--ink-3);
+}
+
+.section-head {
+  display: grid;
+  gap: 18px;
+  margin-bottom: 36px;
+}
+
+.section-head p {
+  max-width: 38rem;
+}
+
+h2 {
+  font-size: clamp(2rem, 3.2vw, 2.875rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+.section-head code {
+  font-size: 1em;
+  color: var(--spectral);
+}
+
+/* ---- Cards -------------------------------------------------------------- */
+
+.cards {
+  display: grid;
+  gap: 24px;
+}
+
+.card {
+  --accent: var(--ember);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  background-color: var(--ink-2);
+}
+
+.card-spectral {
+  --accent: var(--spectral);
+}
+
+.card:hover {
+  border-color: var(--accent);
+}
+
+.card-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 480 / 220;
+  overflow: hidden;
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  border-bottom: 1px solid var(--ink-3);
+}
+
+.card-body {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: 22px 22px 26px;
+}
+
+.card-kind {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--bone-dim);
+}
+
+h3 {
+  font-size: clamp(1.875rem, 2.6vw, 2.375rem);
+  line-height: 1.1;
+}
+
+.card h3 a {
+  text-decoration: none;
+}
+
+/* The whole card is the link: its heading link is stretched over the card. */
+.card h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.card h3 a:focus-visible {
+  outline: none;
+}
+
+.card h3 a:focus-visible::after {
+  outline: 3px solid var(--spectral);
+  outline-offset: 4px;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 18px;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+
+.meta dt {
+  color: var(--bone-dim);
+}
+
+.card-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 4px;
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.arrow {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.aside {
+  max-width: 38rem;
+  margin-top: 32px;
+  color: var(--bone-dim);
+}
+
+/* One dry line in the display face, then the plain note under it. */
+.aside-dry {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  color: var(--bone);
+}
+
+.aside + .aside {
+  margin-top: 10px;
+}
+
+/* Card pictures. */
+.v-sky {
+  fill: var(--ink);
+}
+
+.v-moon {
+  fill: var(--bone);
+  opacity: 0.92;
+}
+
+.g-bone {
+  stop-color: var(--bone);
+}
+
+.v-crater {
+  fill: var(--bone-dim);
+  opacity: 0.45;
+}
+
+.v-ground {
+  fill: var(--ink-3);
+}
+
+.v-stone {
+  fill: var(--ink-2);
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-opacity: 0.5;
+}
+
+.v-line {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+.v-road {
+  fill: var(--ink-2);
+}
+
+.v-dash {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.v-rival {
+  fill: var(--ink);
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.v-head {
+  fill: var(--bone-dim);
+}
+
+.v-hat {
+  fill: var(--ink);
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.v-pumpkin {
+  fill: var(--ember);
+}
+
+.v-carve {
+  fill: var(--ink);
+}
+
+.v-stem {
+  fill: var(--bone-dim);
+}
+
+.v-window {
+  fill: var(--ember);
+}
+
+.v-bat {
+  fill: var(--ink);
+}
+
+.v-bat-far {
+  fill: var(--bone-dim);
+  opacity: 0.8;
+}
+
+.v-kart-glow {
+  fill: var(--ember);
+  opacity: 0.22;
+}
+
+.v-wheel {
+  fill: var(--bone-dim);
+}
+
+.v-coffin {
+  fill: var(--ink);
+  stroke: var(--ember);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.v-coffin-cross {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.8;
+}
+
+.v-ghost {
+  fill: var(--bone);
+}
+
+.v-eye {
+  fill: var(--ink);
+}
+
+.v-slide {
+  fill: var(--bone);
+  opacity: 0.94;
+}
+
+.v-slide-title {
+  fill: var(--ink);
+  opacity: 0.85;
+}
+
+.v-slide-line {
+  fill: var(--ink);
+  opacity: 0.3;
+}
+
+.v-doodle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  opacity: 0.7;
+}
+
+.v-trail {
+  fill: none;
+  stroke: var(--spectral);
+  stroke-width: 4;
+  stroke-linecap: round;
+  opacity: 0.5;
+}
+
+.v-laser-glow {
+  fill: var(--spectral);
+  opacity: 0.3;
+}
+
+.v-laser {
+  fill: var(--spectral);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.v-aim {
+  fill: none;
+  stroke: var(--spectral);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+.v-phone {
+  fill: var(--ink);
+  stroke: var(--bone-dim);
+  stroke-width: 2;
+}
+
+.v-phone-screen {
+  fill: var(--ink-2);
+}
+
+.v-phone-line {
+  fill: var(--bone-dim);
+  opacity: 0.6;
+}
+
+.v-phone-zone {
+  fill: none;
+  stroke: var(--spectral);
+  stroke-width: 1.5;
+  opacity: 0.8;
+}
+
+/* ---- Build your own ----------------------------------------------------- */
+
+.build {
+  display: grid;
+  gap: 28px;
+}
+
+.code {
+  min-width: 0;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  background-color: var(--ink-2);
+}
+
+.code-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--ink-3);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--bone-dim);
+}
+
+.code-dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--spectral);
+  border-radius: 50%;
+}
+
+.code-box {
+  max-width: 100%;
+  padding: 18px 22px 22px;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  tab-size: 2;
+  color: var(--bone);
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.code-box:focus-visible {
+  outline-offset: -3px;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.t-keyword {
+  color: var(--ember);
+}
+
+.t-string,
+.t-number {
+  color: var(--spectral);
+}
+
+.t-comment {
+  color: var(--bone-dim);
+}
+
+.t-call {
+  font-weight: 500;
+}
+
+.build-notes {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  justify-items: start;
+}
+
+.build-notes ul {
+  display: grid;
+  gap: 8px;
+}
+
+.build-notes li {
+  position: relative;
+  padding-left: 26px;
+  color: var(--bone-dim);
+}
+
+/* A small planchette window as the list mark. */
+.build-notes li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.55em;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--spectral);
+  border-radius: 50%;
+}
+
+/* ---- Footer ------------------------------------------------------------- */
+
+.foot {
+  display: grid;
+  gap: 18px;
+  padding-block: 44px 64px;
+  border-top: 1px solid var(--ink-3);
+}
+
+/* Three small candles above the last line. */
+.candles {
+  display: block;
+}
+
+.c-wax {
+  fill: var(--bone);
+  opacity: 0.9;
+}
+
+.c-wick {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.c-flame {
+  fill: var(--ember);
+}
+
+.c-flame-core {
+  fill: var(--bone);
+  opacity: 0.85;
+}
+
+.foot-line {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.25;
+  max-width: 34rem;
+}
+
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 36px;
+}
+
+.foot-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  text-decoration: underline;
+  text-decoration-color: var(--bone-dim);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
+}
+
+.foot-links a:hover {
+  text-decoration-color: var(--spectral);
+}
+
+.foot-small {
+  color: var(--bone-dim);
+}
+
+/* ---- Wider windows ------------------------------------------------------ */
+
+@media (min-width: 700px) {
+  body {
+    --gutter: 40px;
+  }
+
+  .wide-only {
+    display: inline-flex !important;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .card-body {
+    padding: 26px 28px 30px;
+  }
+}
+
+@media (min-width: 900px) {
+  body {
+    --gutter: 56px;
+    --top: 76px;
+    font-size: 1.125rem;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 48px;
+    min-height: calc(100dvh - var(--top));
+    padding-block: 12px 44px;
+  }
+
+  .lede {
+    font-size: 1.3125rem;
+  }
+
+  .section {
+    padding-block: 96px;
+  }
+
+  .section-head {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    align-items: end;
+    gap: 48px;
+    margin-bottom: 48px;
+  }
+
+  .code-box {
+    font-size: 1.125rem;
+    padding: 22px 26px 26px;
+  }
+
+  /* 18 px, like every other line of text at this width (7.3). */
+  .card-kind,
+  .meta,
+  .code-bar {
+    font-size: 1.125rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  .build {
+    grid-template-columns: minmax(0, auto) minmax(260px, 1fr);
+    gap: 40px;
+    align-items: start;
+  }
+}
+
+@media (min-width: 1600px) {
+  body {
+    font-size: 1.1875rem;
+  }
+}
+
+/* ---- Motion -------------------------------------------------------------
+   Opt in only. With reduced motion the page is complete and still: the hero
+   keeps the pose set in its markup. Only transform and opacity ever animate;
+   colours and shadows change at once. The planchette's own keyframes are
+   written by site/hero/seance.ts under the same media query. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .skip {
+    transition: transform 240ms var(--ease);
+  }
+
+  .button {
+    transition: transform 240ms var(--ease);
+  }
+
+  .button:hover {
+    transform: translateY(-2px);
+  }
+
+  .button:active {
+    transform: translateY(1px);
+  }
+
+  .arrow {
+    transition: transform 320ms var(--ease);
+  }
+
+  .card:hover .arrow {
+    transform: translateX(6px);
+  }
+
+  @keyframes site-flicker {
+    0%,
+    100% {
+      transform: scale(1, 1);
+      opacity: 1;
+    }
+    22% {
+      transform: scale(0.94, 1.06);
+      opacity: 0.9;
+    }
+    47% {
+      transform: scale(1.04, 0.95);
+      opacity: 1;
+    }
+    71% {
+      transform: scale(0.97, 1.04);
+      opacity: 0.86;
+    }
+  }
+
+  @keyframes site-breathe {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.82;
+    }
+  }
+
+  .seance .flame,
+  .candles .flame {
+    animation: site-flicker 2600ms linear infinite;
+  }
+
+  /* The footer candles do not flicker in step. */
+  .candles .late .flame {
+    animation-delay: -900ms;
+  }
+
+  .candles .later .flame {
+    animation-delay: -1700ms;
+  }
+
+  .seance .candle-glow,
+  .seance .pumpkin-glow,
+  .seance .pumpkin-face {
+    animation: site-breathe 2600ms linear infinite;
+  }
+
+  /* A bat's flight path is written by site/hero/seance.ts. This is only the wing beat. */
+  @keyframes site-flap {
+    0% {
+      transform: scale(1, 1);
+    }
+    100% {
+      transform: scale(0.86, 0.45);
+    }
+  }
+
+  .seance .bat-wings {
+    animation: site-flap 240ms ease-in-out infinite alternate;
+  }
+
+  @keyframes site-drift {
+    0% {
+      transform: translateX(-16px);
+    }
+    100% {
+      transform: translateX(16px);
+    }
+  }
+
+  .seance .fog-a {
+    animation: site-drift 31000ms ease-in-out infinite alternate;
+  }
+
+  .seance .fog-b {
+    animation: site-drift 43000ms ease-in-out infinite alternate-reverse;
+  }
+}
