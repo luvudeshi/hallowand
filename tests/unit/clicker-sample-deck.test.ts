@@ -52,7 +52,7 @@ describe('clicker sample deck', () => {
     await task.destroy();
 
     const all = slides.join('\n');
-    expect(slides[0]).toContain('Planchette');
+    expect(slides[0]).toContain('Hallowand');
     expect(slides[5]).toContain('It moves.');
     expect(all.replace('It moves.', '')).not.toContain('!');
     expect(all).not.toMatch(/\p{Extended_Pictographic}/u);

@@ -159,7 +159,7 @@ describe('site: motion (2.9, 2.10)', () => {
         .filter((rule) => (rule[1] ?? '').split(',').some((one) => one.trim() === `${selector}:active`))
         .map((rule) => /transform:\s*([^;]+);/.exec(rule[2] ?? '')?.[1])
         .find((value) => value !== undefined);
-    for (const selector of ['.button', '.quiet', '.wordmark', '.top-nav a', '.foot-links a', '.copy', '.motion-button']) {
+    for (const selector of ['.button', '.quiet', '.wordmark', '.top-nav a', '.foot-links a', '.copy', '.motion-button', '.try-go']) {
       // Once with no motion (it answers at once) and once in the motion block (it answers in 80 ms).
       expect(pressed(before, selector), selector).toBe('scale(0.97)');
       expect(pressed(motion, selector), selector).toBe('scale(0.97)');
@@ -295,8 +295,9 @@ describe('site: the page itself', () => {
     .replace(/<[^>]+>/g, ' ')}\n${labels}`;
 
   it('links to both apps, the repository, the licence and the phone page (1.4, 1.5, 3.2, 5.1 to 5.3)', () => {
-    expect(hrefs.filter((h) => h === '/apps/last-ride/')).toHaveLength(2);
-    expect(hrefs.filter((h) => h === '/apps/clicker/')).toHaveLength(2);
+    // Each app three times: the hero, the first-minute steps and its card.
+    expect(hrefs.filter((h) => h === '/apps/last-ride/')).toHaveLength(3);
+    expect(hrefs.filter((h) => h === '/apps/clicker/')).toHaveLength(3);
     expect(hrefs).toContain('https://github.com/luvudeshi/planchette');
     expect(hrefs).toContain('https://github.com/luvudeshi/planchette/blob/main/LICENSE');
     expect(hrefs).toContain('/kit/pad/');
@@ -311,11 +312,11 @@ describe('site: the page itself', () => {
     expect(emberBackgrounds).toEqual(['.button']);
   });
 
-  it('says what Planchette is in one h1 (1.1) and keeps the landmarks (8.4)', () => {
+  it('says what Hallowand is in one h1 (1.1) and keeps the landmarks (8.4)', () => {
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1]?.trim());
     expect(h1).toEqual(['Turn any phone into a motion controller for any web page.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
-    expect((body.match(/<h2\b/g) ?? []).length).toBe(2);
+    expect((body.match(/<h2\b/g) ?? []).length).toBe(3);
     expect(html).toMatch(/<html lang="en">/);
   });
 
@@ -457,6 +458,87 @@ describe('site: the page itself', () => {
     // No hard rule between sections any more: the hairlines are drawn and fade out.
     expect(siteCss).not.toMatch(/border-top:/);
     expect(siteCss).toMatch(/\.section::before,\s*\.foot::before \{/);
+  });
+});
+
+describe('site: the first minute (requirement 13)', () => {
+  const body = html.slice(html.indexOf('<body'));
+  const text = (markup: string): string =>
+    markup
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<svg[\s\S]*?<\/svg>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const section = /<section class="section wrap" id="try"[\s\S]*?<\/section>/.exec(body)?.[0] ?? '';
+
+  it('comes right after the hero and before the apps (13.1, 13.5)', () => {
+    const sections = [...body.matchAll(/<section class="([^"]+)"(?: id="([^"]+)")?/g)].map((m) => m[2] ?? m[1]);
+    expect(sections).toEqual(['hero wrap', 'try', 'apps', 'build']);
+    expect(section).toContain('<h2 id="try-title">Try it in one minute.</h2>');
+    expect(section).toContain('aria-labelledby="try-title"');
+  });
+
+  it('gives three numbered steps in order: open, scan, tilt (13.1)', () => {
+    const list = /<ol class="steps reveal" role="list">([\s\S]*?)<\/ol>/.exec(section)?.[1] ?? '';
+    const items = [...list.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? '');
+    expect(items).toHaveLength(3);
+    const numbers = items.map((item) => /<span class="step-n" aria-hidden="true">(\d)<\/span>/.exec(item)?.[1]);
+    expect(numbers).toEqual(['1', '2', '3']);
+    const steps = items.map((item) => text(/<p class="step-do">([\s\S]*?)<\/p>/.exec(item)?.[1] ?? ''));
+    expect(steps).toEqual(['Open Last Ride on a laptop.', 'Scan the code with your phone camera.', 'Tilt the phone to steer.']);
+    // Each step has one more line, and it is a sentence.
+    for (const item of items) expect(text(/<p class="step-more">([\s\S]*?)<\/p>/.exec(item)?.[1] ?? '')).toMatch(/^[A-Z].{12,}\.$/);
+  });
+
+  it('offers both apps again in the words of the hero, outlined, each with what to expect (13.2, 13.3)', () => {
+    const ways = [...section.matchAll(/<a class="try-go" href="([^"]+)">([\s\S]*?)<\/a>\s*<p>([\s\S]*?)<\/p>/g)].map((m) => [m[1], text(m[2] ?? ''), text(m[3] ?? '')]);
+    expect(ways).toEqual([
+      ['/apps/last-ride/', 'Play Last Ride', 'A three-lap kart race in 3D, against seven rivals.'],
+      ['/apps/clicker/', 'Present with Clicker', 'A slide remote with a laser pointer. A sample deck is ready to try.'],
+    ]);
+    // The same words as the hero's two ways in.
+    const hero = /<div class="actions">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '';
+    expect(text(hero)).toContain('Play Last Ride');
+    expect(text(hero)).toContain('Present with Clicker');
+    // Not a second filled button: the outline takes its colour from the app's accent.
+    expect(section).not.toContain('class="button"');
+    const go = /\.try-go \{([^}]*)\}/.exec(siteCss)?.[1] ?? '';
+    expect(go).toContain('min-height: 48px;');
+    expect(go).toMatch(/border: 1px solid color-mix\(in srgb, var\(--accent\) \d+%, transparent\);/);
+    expect(go).not.toContain('background-color');
+  });
+
+  it('tells people with no phone what to do, in one line (13.4)', () => {
+    expect(text(section)).toContain('No phone to hand? Each app lends you a ghost phone on the screen, and both also run from the keyboard.');
+  });
+
+  it('has a small link in the hero that jumps to the steps (13.5)', () => {
+    const hero = /<div class="actions">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '';
+    const how = /<a class="quiet how" href="#try">([\s\S]*?)<\/a>/.exec(hero)?.[1] ?? '';
+    expect(text(how)).toBe('How to try it');
+    // It is the third thing in the row, after the two apps.
+    expect(hero.indexOf('href="#try"')).toBeGreaterThan(hero.indexOf('href="/apps/clicker/"'));
+  });
+
+  it('draws each step number at 56 px or more at 1280 px wide (13.6)', () => {
+    const size = /\.step-n \{[^}]*font-size: clamp\(([\d.]+)rem, ([\d.]+)vw, ([\d.]+)rem\);/.exec(siteCss);
+    expect(size).not.toBeNull();
+    const [lo, vw, hi] = [Number(size?.[1]) * 16, (Number(size?.[2]) * 1280) / 100, Number(size?.[3]) * 16];
+    expect(lo).toBeGreaterThanOrEqual(56);
+    expect(Math.min(hi, Math.max(lo, vw))).toBeGreaterThanOrEqual(56);
+  });
+
+  it('reveals with the rest of the page: every block of the section is marked (13.9)', () => {
+    expect((section.match(/class="[^"]*\breveal\b[^"]*"/g) ?? []).length).toBe(3);
+  });
+
+  it('calls the phone on loan a ghost phone everywhere, and Last Ride a 3D race (13.8)', () => {
+    const visible = text(body);
+    expect(visible).not.toMatch(/virtual/i);
+    expect(visible).toMatch(/A Halloween kart race in 3D\./);
+    expect(visible).toMatch(/The pairing screen lends you a ghost phone/);
+    expect(visible).toMatch(/a ghost phone for desks with no phone/);
   });
 });
 

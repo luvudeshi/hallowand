@@ -6,13 +6,13 @@ Suggested tags: `kiro`, `kiroween`, `webdev`, `typescript`, `hackathon`
 
 ---
 
-# Planchette: turning any phone into a motion controller with Kiro (my Kiroween 2026 build)
+# Hallowand: turning any phone into a motion controller with Kiro (my Kiroween 2026 build)
 
 *This post is part of my entry for the Kiroween 2026 hackathon.*
 
 Your phone has an accelerometer, a gyroscope and a touchscreen. So does a game controller. So does a presenter's laser-pointer remote. Yet almost no website uses the phone in your pocket as an input device — because doing it properly is a small nightmare.
 
-For Kiroween I built **Planchette**: a tiny kit that turns any phone into a motion controller for any web page. The screen shows a QR code, you scan it with your normal camera, and your phone's browser becomes the controller. No app, no account, no server of our own — the two browsers talk directly over WebRTC.
+For Kiroween I built **Hallowand**: a tiny kit that turns any phone into a motion controller for any web page. The screen shows a QR code, you scan it with your normal camera, and your phone's browser becomes the controller. No app, no account, no server of our own — the two browsers talk directly over WebRTC.
 
 To prove the kit is a real skeleton (my category was **Skeleton Crew**), I built two very different apps on it:
 
@@ -52,7 +52,7 @@ The correctness properties turned into **property-based tests** (fast-check, 200
 
 ## Step three: a crew of Kiro agents and one project board
 
-I built Planchette with a teammate, and we each ran several Kiro CLI agents in parallel. The coordination lived in plain GitHub:
+I built Hallowand with a teammate, and we each ran several Kiro CLI agents in parallel. The coordination lived in plain GitHub:
 
 - A project board with one issue per piece of work. Each issue lists **the exact files it owns**.
 - An `AGENTS.md` (also loaded into Kiro as a steering doc) with a claim protocol: assign yourself, move the card, comment `claimed by <agent>`, touch only your files, open a PR, get reviewed by the other side.

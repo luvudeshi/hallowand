@@ -1,4 +1,4 @@
-// Clicker: a presentation remote built on the Planchette kit.
+// Clicker: a presentation remote built on the Hallowand kit.
 // This file only loads the fonts and styles and switches between the two screens.
 
 import '@fontsource-variable/fraunces/index.css';

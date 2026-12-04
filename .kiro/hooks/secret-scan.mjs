@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Secret scanner for Planchette. Plain Node, no dependencies, so a Kiro hook can run it
+// Secret scanner for Hallowand. Plain Node, no dependencies, so a Kiro hook can run it
 // with `node` and a test can import it. Pure functions first; the command line is at the end.
 //
 // Rules of the road (see .kiro/specs/kiro-setup/design.md):

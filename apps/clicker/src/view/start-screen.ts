@@ -37,7 +37,7 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
   let dragDepth = 0;
 
   // --- left column: what this is -------------------------------------------------
-  const home = el('a', { class: 'ck-home', attrs: { href: '/' } }, [planchetteMark('ck-mark'), el('span', { text: 'Planchette' })]);
+  const home = el('a', { class: 'ck-home', attrs: { href: '/' } }, [planchetteMark('ck-mark'), el('span', { text: 'Hallowand' })]);
   const title = el('h1', { class: 'ck-title', text: 'No clicker in the room? There is one in your pocket.' });
   const lead = el('p', {
     class: 'ck-lead',

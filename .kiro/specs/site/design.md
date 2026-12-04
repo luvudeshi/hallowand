@@ -44,7 +44,7 @@ tests/property/site.property.test.ts
 | Part | Element | Content |
 |---|---|---|
 | Skip link | `a.skip` | "Skip to the apps" (8.3) |
-| Top bar | `header` | wordmark "Planchette" on the left; "GitHub" link on the right |
+| Top bar | `header` | wordmark "Hallowand" on the left; "GitHub" link on the right |
 | Hero | `section.hero` | `h1`, lede, ember button "Play Last Ride", quiet link "Present with Clicker", note "No phone? Borrow a ghost one."; the illustration in a `figure` |
 | Apps | `section#apps` | `h2` "One skeleton, two apps", the Skeleton Crew paragraph, two cards, one dry line ("One is for the graveyard shift. The other is for the Monday meeting.") and the no-phone note |
 | Build | `section#build` | `h2` "Build a third in ten lines", two sentences, the code box, a link to the kit folder |
@@ -336,3 +336,59 @@ export function dwell(state: Dwell, letter: string | null, dtMs: number): Dwell;
 **Property 10: The pointer and the device agree on sides.** For any pointer left of the middle `steer` is negative, right of it positive; for any `gamma`, `steer` has the sign of `gamma`; both are always in -1..1. Validates 11.1, 11.2.
 
 **Property 11: The read-out only grows by letters rested on.** For any sequence of (letter or null, time step) pairs, `dwell` never holds more than eight letters, adds a letter only after 350 ms without a change, and adds it once per rest. Validates 11.5.
+
+## First minute (issue #57)
+
+### Where it goes (13.1, 13.5)
+
+At 1280 x 720 the hero already fills the first screen: the board's caption ends at 677 px and the hero at 721 px. Three steps with words of 18 px cannot fit there too without shrinking the board. So the steps are the first section after the hero, `section#try`, and the hero's row of actions gets a third, dimmer link: "How to try it", with a small arrow pointing down, `href="#try"`. On a 375 px phone that link sits beside "Present with Clicker" on the second row, so the hero does not grow.
+
+The page order is now: hero, `#try`, `#apps`, `#build`, footer. The skip link still goes to `#apps`.
+
+### Markup
+
+```html
+<section class="section wrap" id="try" aria-labelledby="try-title">
+  <div class="section-head reveal"> h2#try-title "Try it in one minute." + one sentence </div>
+  <ol class="steps reveal" role="list">
+    <li><span class="step-n" aria-hidden="true">1</span> <p class="step-do">...</p> <p class="step-more">...</p></li>
+    (three of these)
+  </ol>
+  <div class="try-apps reveal">
+    <div class="try-app try-ember">    <a class="try-go" href="/apps/last-ride/">Play Last Ride (arrow)</a> <p>what to expect</p></div>
+    <div class="try-app try-spectral"> <a class="try-go" href="/apps/clicker/">Present with Clicker (arrow)</a> <p>what to expect</p></div>
+  </div>
+  <p class="try-note reveal">No phone to hand? ...</p>
+</section>
+```
+
+- The list is a real `ol`, so the order is in the markup. The big numbers are drawn from `span.step-n` (hidden from screen readers, which already count the items). `role="list"` keeps the list a list where `list-style: none` would drop it.
+- From 900 px up the three steps sit side by side, each with its number above a hairline. Below that they stack, number on the left.
+- `a.try-go` looks like the card's `p.card-go`: a 48 px outlined pill in the app's accent, with the arrow that slides on hover. It is not `.button`, so ember is still filled once.
+
+### Words (13.1 to 13.4, 13.8)
+
+| Place | Words |
+|---|---|
+| Heading | Try it in one minute. |
+| Beside it | You need a laptop and a phone. Nothing to install on either. |
+| Step 1 | Open Last Ride on a laptop. / Its main button brings up a code to scan. |
+| Step 2 | Scan the code with your phone camera. / The phone opens a page. No app, no account. |
+| Step 3 | Tilt the phone to steer. / Hold it sideways, like a wheel. Shake it to boost. |
+| Under "Play Last Ride" | A three-lap kart race in 3D, against seven rivals. |
+| Under "Present with Clicker" | A slide remote with a laser pointer. A sample deck is ready to try. |
+| No phone | No phone to hand? Each app lends you a ghost phone on the screen, and both also run from the keyboard. |
+
+Elsewhere on the page: the Last Ride card says "A Halloween kart race in 3D."; "virtual phone" becomes "ghost phone" in the note under the cards and in the list by the code, to match the kit's pairing screen.
+
+### The Last Ride picture (13.7)
+
+Shot from the deployed page with headless Chrome at 1280 x 720, a few seconds into a race, with the kart, the road and the moon in view. Before it is kept, the script reads the WebGL renderer's name and the picture is looked at: a black frame, or a frame from a software renderer that looks wrong, is thrown away and the drawing stays. `main.ts` already swaps the file in (12.3), so the commit is one file.
+
+### Sizes (13.6, 13.9)
+
+Step numbers: display face, `clamp(3.5rem, 5vw, 4.5rem)` (56 px at 1280 px wide is the floor: 5vw is 64 px there). Step lines: display face, 1.5rem. Everything else is body size, 18 px from 900 px up. The text-size test in `tests/unit/site-style.test.ts` covers the new rules by itself.
+
+### Tests
+
+`tests/unit/site-style.test.ts`: the section follows the hero and comes before `#apps`; three steps in order; both app links with the hero's words and no second `.button`; the two lines of what to expect; the no-phone line; the hero link to `#try`; `.try-go` answers a press; the step number's size at 1280 px; no "virtual phone" left on the page. The link counts and the `h2` count go up by one.

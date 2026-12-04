@@ -33,6 +33,20 @@ export function laneX(lane: number): number {
 }
 
 /**
+ * Two players: the roster id of the racer the second human wears. `createRivals(seed, count)`
+ * takes the first `count` racers of the seed's grid order; this is the next one, so no rival
+ * of that race has it. `count` is clamped to 0..MAX_RIVALS - 1.
+ */
+export function spareRacer(seed: number, count: number): number {
+  const n = Math.max(0, Math.min(MAX_RIVALS - 1, Math.floor(count)));
+  const grid = shuffle(
+    ROSTER.map((_, i) => i),
+    (seed ^ 0x52414345) >>> 0,
+  );
+  return grid.items[n] as number;
+}
+
+/**
  * The rivals of a new race, in id order. Which rivals take part, their grid slots and their
  * pace profiles all come from the seed. Places are filled in by the caller.
  */

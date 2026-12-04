@@ -1,4 +1,4 @@
-// The Planchette contract. Apps and the kit are built against this file in
+// The Hallowand contract. Apps and the kit are built against this file in
 // parallel, so change it only through a `contract` issue (see AGENTS.md §5).
 // Mirrors the "kit contract" section of .kiro/steering/tech.md.
 

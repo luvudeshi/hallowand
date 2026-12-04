@@ -1,4 +1,4 @@
-// Transports for the Planchette kit. Wiring into kit/src/index.ts belongs to the
+// Transports for the Hallowand kit. Wiring into kit/src/index.ts belongs to the
 // screen-side issue; apps never import from here directly.
 
 export { TransportError, peerErrorCode, transportError } from './errors';

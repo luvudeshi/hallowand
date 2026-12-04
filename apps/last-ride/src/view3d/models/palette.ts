@@ -1,5 +1,5 @@
 // The models' palette. The nine token values mirror kit/styles/tokens.css, which is
-// the only place Planchette's colours are defined. Every other colour here is a mix
+// the only place Hallowand's colours are defined. Every other colour here is a mix
 // of two of them. The tint names match apps/last-ride/src/view/palette.ts, so the 3D
 // models keep the colours of the 2D art.
 

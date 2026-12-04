@@ -2,9 +2,9 @@
 inclusion: always
 ---
 
-# Product: Planchette
+# Product: Hallowand
 
-Planchette is a starter kit that turns **any phone into a motion controller for any web page**. A screen (laptop, TV, projector) shows a QR code; a phone scans it with its normal camera; the phone's browser becomes the controller. No app install, no account, no server of our own.
+Hallowand is a starter kit that turns **any phone into a motion controller for any web page**. A screen (laptop, TV, projector) shows a QR code; a phone scans it with its normal camera; the phone's browser becomes the controller. No app install, no account, no server of our own.
 
 It is a Kiroween 2026 entry in the **Skeleton Crew** category: one lean skeleton (`/kit`) and two distinct applications built from it, each in its own folder.
 
