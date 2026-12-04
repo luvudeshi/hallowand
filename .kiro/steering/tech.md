@@ -22,7 +22,7 @@ Dev: `typescript`, `vite`, `@vitejs/plugin-basic-ssl` (LAN testing on a real pho
 
 `dev`, `dev:lan` (HTTPS on the LAN so a phone can reach it), `build`, `preview`, `typecheck` (`tsc --noEmit`), `test` (`vitest run`), `test:watch`.
 
-Import alias: `planchette` → `kit/src/index.ts` (in both `tsconfig.json` paths and `vite.config.ts`/`vitest.config.ts`).
+Import alias: `hallowand` is the name to use; `planchette` is the older name and still works. Both map to `kit/src/index.ts` (in `tsconfig.json` paths and in `vite.config.ts`/`vitest.config.ts`).
 
 ## The kit contract (public API — apps and specs must conform exactly)
 

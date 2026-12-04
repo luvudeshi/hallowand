@@ -1,0 +1,41 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "2. Add the alias to `vite.config.ts` (`resolve.alias`) and `tsconfig.json` (`paths`), keeping `planchette`. Add the alias example tests (both keys present, same absolute path, path is `kit/src/index.ts`) to `tests/unit/site-sample.test.ts`, written first and seen failing. _Requirements: 1.1 to 1.4, 2.1 to 2.4, 5.3_": [
+      {
+        "executionId": "90ff11a2-2481-4853-9a35-cd4b60d2bfb3",
+        "chatSessionId": "sess_b27e2294-7929-411b-a55c-bfbace2e4b93",
+        "timestamp": 1796383795135
+      },
+      {
+        "executionId": "90ff11a2-2481-4853-9a35-cd4b60d2bfb3",
+        "chatSessionId": "sess_b27e2294-7929-411b-a55c-bfbace2e4b93",
+        "timestamp": 1796384227327
+      }
+    ],
+    "3. Change line 1 of `site/sample/build-your-own.ts` to import from `hallowand`, check `index.html` and `site/sample/**` for any other mention of the module name, and update the import expectations in `tests/unit/site-sample.test.ts`. Add the test that the sample compiles with the repo's `tsconfig.json` and the alias-equivalence check (Properties 3 and 4). _Requirements: 3.1 to 3.5, 5.1, 5.2_": [
+      {
+        "executionId": "f2be4cf5-a47d-4383-b60d-aacdce9e8701",
+        "chatSessionId": "sess_12225492-2c85-4e5a-86be-93af63d8ee47",
+        "timestamp": 1796384309258
+      },
+      {
+        "executionId": "f2be4cf5-a47d-4383-b60d-aacdce9e8701",
+        "chatSessionId": "sess_12225492-2c85-4e5a-86be-93af63d8ee47",
+        "timestamp": 1796384486655
+      }
+    ],
+    "4. Update `kit/README.md`: samples and prose say `hallowand`, plus one sentence that `planchette` is an older name that still works. Keep every sentence that `tests/unit/kit-readme.test.ts` matches unless its owner has agreed to a change. _Requirements: 4.1 to 4.3_": [
+      {
+        "executionId": "7629aaa4-846b-467c-ac31-f0162b6afb93",
+        "chatSessionId": "sess_cd7dbbe1-cb20-40ba-b19c-fe8b14cf87d2",
+        "timestamp": 1796384506039
+      },
+      {
+        "executionId": "7629aaa4-846b-467c-ac31-f0162b6afb93",
+        "chatSessionId": "sess_cd7dbbe1-cb20-40ba-b19c-fe8b14cf87d2",
+        "timestamp": 1796384603320
+      }
+    ]
+  }
+}
