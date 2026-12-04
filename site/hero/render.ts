@@ -2,8 +2,25 @@
 // with a jack-o'-lantern, a cobweb, three bats and low fog around them.
 // All SVG, built here from the pure geometry in board.ts and seance.ts.
 // Colours come from classes in site.css, which read kit/styles/tokens.css.
+// It also lets the visitor steer: the mouse, a finger or a real phone's tilt
+// moves the drawn phone, and the planchette follows it (live.ts has the maths).
 
 import { BOARD, boardDigits, boardGlyphs, type Point } from './board';
+import {
+  DWELL_MS,
+  NO_DWELL,
+  READOUT_LENGTH,
+  arrived,
+  dwell,
+  follow,
+  letterUnder,
+  nearestLetter,
+  targetPose,
+  tiltFromDevice,
+  tiltFromPointer,
+  type Dwell,
+  type Tilt,
+} from './live';
 import { BATS, BOARD_WORD, PHONE, SCENE, phonePose, restPose, seanceCss, spell, type Pose } from './seance';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -196,8 +213,12 @@ function fog(): SVGElement {
   ]);
 }
 
-function phone(pose: Pose): SVGElement {
+const phoneAttr = (pose: Pose): string => {
   const { rotate, lift } = phonePose(pose);
+  return `translate(${SCENE.phone.x} ${(SCENE.phone.y + lift).toFixed(2)}) rotate(${rotate.toFixed(2)})`;
+};
+
+function phone(pose: Pose): SVGElement {
   const body = svg('g', { transform: `scale(${SCENE.phone.scale})` }, [
     svg('rect', { class: 's-phone', x: -PHONE.width / 2, y: -PHONE.height / 2, width: PHONE.width, height: PHONE.height, rx: 20 }),
     svg('rect', { class: 's-phone-screen', x: -50, y: -98, width: 100, height: 196, rx: 12 }),
@@ -212,7 +233,7 @@ function phone(pose: Pose): SVGElement {
     svg('path', { class: 's-phone-level', d: 'M-26 46 H26' }),
     svg('circle', { class: 's-phone-dot', cx: 0, cy: 46, r: 4 }),
   ]);
-  return svg('g', { class: 'phone', transform: `translate(${SCENE.phone.x} ${(SCENE.phone.y + lift).toFixed(2)}) rotate(${rotate.toFixed(2)})` }, [body]);
+  return svg('g', { class: 'phone', transform: phoneAttr(pose) }, [body]);
 }
 
 function fillReadout(readout: HTMLElement): void {
@@ -229,14 +250,248 @@ function fillReadout(readout: HTMLElement): void {
   readout.replaceChildren(...spans);
 }
 
+/** The read-out while the visitor steers: the letters rested on, then a dot for each empty place. */
+function showDwell(readout: HTMLElement, text: string): void {
+  const spans = Array.from({ length: READOUT_LENGTH }, (_, i) => {
+    const span = document.createElement('span');
+    const char = text[i];
+    span.textContent = char ?? '·';
+    if (char === undefined) span.className = 'readout-empty';
+    return span;
+  });
+  readout.replaceChildren(...spans);
+}
+
+/** Where an element is right now, loop or not, read from its computed transform. */
+function currentPose(node: SVGElement, fallback: Pose): Pose {
+  const value = getComputedStyle(node).transform;
+  if (!value || value === 'none') return fallback;
+  try {
+    const m = new DOMMatrixReadOnly(value);
+    const pose = { x: m.e, y: m.f, rotate: (Math.atan2(m.b, m.a) * 180) / Math.PI };
+    return Number.isFinite(pose.x + pose.y + pose.rotate) ? pose : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** With nothing steering for this long, the planchette glides home and the loop starts again. */
+const IDLE_MS = 6000;
+/** How far a real phone must tilt, as a part of full tilt, before it starts steering. A phone lying on a table stays quiet. */
+const DEVICE_WAKE = 0.08;
+/** While steering, a real phone must move at least this much to count as still in use. */
+const DEVICE_STIR = 0.02;
+
+const HINT_MOUSE = 'Move the mouse. The phone tilts and the planchette follows.';
+const HINT_TOUCH = 'Tilt this phone, or drag across the picture. The planchette follows.';
+const LIVE_LINE = 'It moves. Rest on a letter to write it down.';
+const MOTION_REFUSED = 'The page cannot read motion here. Drag across the picture instead.';
+
+/** Safari on a phone hands out motion only after a tap. Other browsers have no such function. */
+interface MotionGate {
+  requestPermission?: () => Promise<string>;
+}
+
+interface Parts {
+  figure: HTMLElement;
+  picture: SVGElement;
+  readout: HTMLElement;
+  /** The first pose of the loop, where steering hands back to it. */
+  home: Pose;
+  /** The still pose. */
+  still: Pose;
+  onScreen: () => boolean;
+}
+
+/** Lets the visitor steer the picture. The loop plays until they do, and again 6 s after they stop. */
+function steerable({ figure, picture, readout, home, still, onScreen }: Parts): void {
+  const planchetteNode = picture.querySelector<SVGElement>('.planchette');
+  const phoneNode = picture.querySelector<SVGElement>('.phone');
+  const dot = picture.querySelector<SVGElement>('.s-phone-dot');
+  if (!planchetteNode || !phoneNode || !dot) return;
+
+  const caption = figure.querySelector<HTMLElement>('.caption');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const hint = window.matchMedia('(hover: hover) and (pointer: fine)').matches ? HINT_MOUSE : HINT_TOUCH;
+  if (caption) caption.textContent = hint;
+
+  let pose = still;
+  // The phone answers faster than the planchette: the hand leads, the planchette follows.
+  let lead = still;
+  let target = still;
+  let live = false;
+  let returning = false;
+  let lastInput = 0;
+  let lastFrame = 0;
+  let frame = 0;
+  let rest: Dwell = NO_DWELL;
+  let shown: string | null = null;
+  let timer = 0;
+
+  const draw = (): void => {
+    planchetteNode.setAttribute('transform', `translate(${pose.x.toFixed(2)} ${pose.y.toFixed(2)}) rotate(${pose.rotate.toFixed(2)})`);
+    phoneNode.setAttribute('transform', phoneAttr(lead));
+    const { steer, lift } = phonePose(lead);
+    dot.setAttribute('transform', `translate(${(steer * 22).toFixed(1)} ${(lift * 2).toFixed(1)})`);
+  };
+
+  const write = (): void => {
+    if (rest.text === shown) return;
+    shown = rest.text;
+    showDwell(readout, shown);
+  };
+
+  const wake = (): void => {
+    if (live) return;
+    live = true;
+    // Take over from wherever the loop has the planchette, so nothing jumps.
+    if (!reduced.matches) pose = currentPose(planchetteNode, pose);
+    lead = pose;
+    draw();
+    figure.classList.add('is-live');
+    rest = NO_DWELL;
+    shown = null;
+    write();
+    if (caption) {
+      caption.textContent = LIVE_LINE;
+      caption.classList.add('is-struck');
+    }
+  };
+
+  const sleep = (): void => {
+    live = false;
+    returning = false;
+    pose = still;
+    lead = still;
+    draw();
+    // In the loop the level's dot rests in the middle.
+    dot.removeAttribute('transform');
+    figure.classList.remove('is-live');
+    fillReadout(readout);
+    if (caption) {
+      caption.textContent = hint;
+      caption.classList.remove('is-struck');
+    }
+  };
+
+  const tick = (now: number): void => {
+    frame = 0;
+    const dt = Math.min(100, Math.max(0, now - lastFrame));
+    lastFrame = now;
+    if (!returning && now - lastInput > IDLE_MS) {
+      returning = true;
+      target = home;
+    }
+    pose = follow(pose, target, dt);
+    lead = follow(lead, target, dt * 2.5);
+    if (returning && arrived(pose, home)) {
+      sleep();
+      return;
+    }
+    draw();
+    if (!returning) {
+      rest = dwell(rest, letterUnder(pose), dt);
+      write();
+    }
+    frame = requestAnimationFrame(tick);
+  };
+
+  // Reduced motion: no glide. The planchette is placed on the nearest letter at once.
+  const snap = (): void => {
+    const glyph = nearestLetter(target);
+    pose = { x: glyph.x, y: glyph.y, rotate: glyph.rotate };
+    lead = pose;
+    draw();
+    if (glyph.char === rest.letter) return;
+    window.clearTimeout(timer);
+    rest = dwell(rest, glyph.char, 0);
+    timer = window.setTimeout(() => {
+      rest = dwell(rest, glyph.char, DWELL_MS);
+      write();
+    }, DWELL_MS);
+  };
+
+  const input = (tilt: Tilt): void => {
+    if (!onScreen()) return;
+    lastInput = performance.now();
+    returning = false;
+    target = targetPose(tilt);
+    wake();
+    if (reduced.matches) {
+      snap();
+      return;
+    }
+    if (frame === 0) {
+      lastFrame = lastInput;
+      frame = requestAnimationFrame(tick);
+    }
+  };
+
+  const onPointer = (event: PointerEvent): void => {
+    input(tiltFromPointer(event.clientX, event.clientY, window.innerWidth, window.innerHeight));
+  };
+  window.addEventListener('pointermove', onPointer, { passive: true });
+  window.addEventListener('pointerdown', onPointer, { passive: true });
+
+  // A real phone. The first reading is how it is held; steering is measured from there.
+  let restBeta: number | null = null;
+  let anchor: Tilt | null = null;
+  const onDevice = (event: DeviceOrientationEvent): void => {
+    if (event.beta === null && event.gamma === null) return;
+    if (restBeta === null) restBeta = event.beta ?? 0;
+    const tilt = tiltFromDevice(event.beta, event.gamma, restBeta);
+    if (!anchor) {
+      anchor = tilt;
+      return;
+    }
+    const moved = Math.hypot(tilt.steer - anchor.steer, tilt.pitch - anchor.pitch);
+    if (moved >= (live ? DEVICE_STIR : DEVICE_WAKE)) {
+      anchor = tilt;
+      input(tilt);
+    } else if (live && !returning && !reduced.matches) {
+      target = targetPose(tilt);
+    }
+  };
+
+  if (!('DeviceOrientationEvent' in window)) return;
+  const listen = (): void => window.addEventListener('deviceorientation', onDevice, { passive: true });
+  const gate = window.DeviceOrientationEvent as unknown as MotionGate;
+  const ask = figure.querySelector<HTMLElement>('.motion-ask');
+  const button = ask?.querySelector<HTMLButtonElement>('.motion-button');
+  const note = ask?.querySelector<HTMLElement>('.motion-note');
+  if (typeof gate.requestPermission !== 'function') {
+    listen();
+    return;
+  }
+  if (!ask || !button) return;
+  ask.hidden = false;
+  const refused = (): void => {
+    button.hidden = true;
+    if (note) note.textContent = MOTION_REFUSED;
+  };
+  button.addEventListener('click', () => {
+    gate.requestPermission?.().then((answer) => {
+      if (answer !== 'granted') {
+        refused();
+        return;
+      }
+      ask.hidden = true;
+      listen();
+    }, refused);
+  });
+}
+
 /**
  * Builds the picture inside `stage` and the read-out letters inside `readout`.
- * `figure` holds both; it gets the `is-paused` class while it is off screen.
+ * `figure` holds both; it gets the `is-paused` class while it is off screen
+ * and the `is-live` class while the visitor steers.
  */
 export function mountSeance(figure: HTMLElement, stage: HTMLElement, readout: HTMLElement): void {
   const timeline = spell(BOARD_WORD);
   // The still version. The keyframes take over only when motion is allowed.
   const rest = restPose(timeline);
+  const first = timeline.stops[0];
+  const home: Pose = first ? { x: first.x, y: first.y, rotate: first.rotate } : rest;
 
   const style = document.createElement('style');
   style.textContent = seanceCss(timeline);
@@ -251,13 +506,20 @@ export function mountSeance(figure: HTMLElement, stage: HTMLElement, readout: HT
     bats(),
   ]);
 
+  // This also takes away the "Setting the table." block that index.html shows until now.
   stage.replaceChildren(style, picture);
   fillReadout(readout);
 
+  let seen = true;
   if ('IntersectionObserver' in window) {
     const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) figure.classList.toggle('is-paused', !entry.isIntersecting);
+      for (const entry of entries) {
+        seen = entry.isIntersecting;
+        figure.classList.toggle('is-paused', !seen);
+      }
     });
     observer.observe(stage);
   }
+
+  steerable({ figure, picture, readout, home, still: rest, onScreen: () => seen });
 }

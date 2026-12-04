@@ -26,7 +26,7 @@ Polish round, after the first look at the running page:
 
 Round 2 (issue #44):
 
-- [ ] 18. `site/hero/live.ts`: tilt from pointer and from device, target pose, follow step, letter under the window, dwell. Unit tests and Properties 9 to 11. _Requirements: 11.1, 11.2, 11.4, 11.5, 11.9_
+- [x] 18. `site/hero/live.ts`: tilt from pointer and from device, target pose, follow step, letter under the window, dwell. Unit tests and Properties 9 to 11. _Requirements: 11.1, 11.2, 11.4, 11.5, 11.9_
 - [ ] 19. Live hero in `site/hero/render.ts`: pointer and device input, the frame loop, `is-live`, back to the loop after 6 s, the reduced-motion snap, the motion button, the caption, the loader in the stage. _Requirements: 11.1 to 11.8, 11.10_
 - [ ] 20. Depth: haze layer, a pool of light per section, hairlines, card and code box shadows. _Requirements: 12.1_
 - [ ] 21. Card pictures: the Clicker picture from the running app; the Last Ride slot that takes one file. _Requirements: 12.2 to 12.4_

@@ -11,6 +11,16 @@ import {
   seanceCss,
   spell,
 } from '../../site/hero/seance';
+import {
+  DWELL_MS,
+  READOUT_LENGTH,
+  NO_DWELL,
+  dwell,
+  follow,
+  targetPose,
+  tiltFromDevice,
+  tiltFromPointer,
+} from '../../site/hero/live';
 import { tokenise } from '../../site/sample/highlight';
 
 const RUNS = { numRuns: 200 };
@@ -220,6 +230,117 @@ describe('site: the code sample', () => {
         const tokens = tokenise(source);
         expect(tokens.map((t) => t.text).join('')).toBe(source);
         for (const token of tokens) expect(token.text.length).toBeGreaterThan(0);
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe('site: steering the hero', () => {
+  const pad = BOARD.inset + BOARD.windowRadius;
+  const anyNumber = fc.oneof(fc.double(), fc.double({ min: -2, max: 2, noNaN: true }), fc.constantFrom(Number.NaN, Infinity, -Infinity, 0, -0));
+  const anyTilt = fc.record({ steer: anyNumber, pitch: anyNumber });
+  // Smaller than any tilt a hand or a sensor can make.
+  const EDGE = 1e-9;
+  const inside = (p: { x: number; y: number }): boolean =>
+    p.x >= pad - 1e-9 && p.x <= BOARD.width - pad + 1e-9 && p.y >= pad - 1e-9 && p.y <= BOARD.height - pad + 1e-9;
+
+  // Property 9 (site 11.4): steering keeps the window on the board.
+  it('Property 9: steering keeps the window on the board', () => {
+    fc.assert(
+      fc.property(anyTilt, anyTilt, fc.double({ min: -50, max: 5000, noNaN: true }), (a, b, dt) => {
+        const from = targetPose(a);
+        const to = targetPose(b);
+        for (const pose of [from, to]) {
+          expect(Number.isFinite(pose.x + pose.y + pose.rotate)).toBe(true);
+          expect(inside(pose)).toBe(true);
+          // The phone that matches it never tilts past its limit.
+          expect(Math.abs(phonePose(pose).rotate)).toBeLessThanOrEqual(PHONE_MAX_TILT_DEG);
+        }
+        const next = follow(from, to, dt);
+        expect(inside(next)).toBe(true);
+        // One step never moves away from the target, and never goes past it.
+        const gapBefore = Math.hypot(to.x - from.x, to.y - from.y);
+        const gapAfter = Math.hypot(to.x - next.x, to.y - next.y);
+        expect(gapAfter).toBeLessThanOrEqual(gapBefore + 1e-9);
+        expect((next.x - from.x) * (to.x - next.x)).toBeGreaterThanOrEqual(-1e-9);
+        expect((next.y - from.y) * (to.y - next.y)).toBeGreaterThanOrEqual(-1e-9);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 10 (site 11.1, 11.2): the pointer and the device agree on sides.
+  it('Property 10: the pointer and the device agree on sides', () => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: 1, max: 8000, noNaN: true }),
+        fc.double({ min: 1, max: 8000, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.double({ min: -180, max: 180, noNaN: true }),
+        fc.double({ min: -90, max: 90, noNaN: true }),
+        fc.double({ min: -180, max: 180, noNaN: true }),
+        (width, height, px, py, beta, gamma, restBeta) => {
+          const pointer = tiltFromPointer(px * width, py * height, width, height);
+          expect(Math.abs(pointer.steer)).toBeLessThanOrEqual(1);
+          expect(Math.abs(pointer.pitch)).toBeLessThanOrEqual(1);
+          // A hair either side of the exact middle may round to level, so the sides start just off it.
+          if (px < 0.5 - EDGE) expect(pointer.steer).toBeLessThan(0);
+          if (px > 0.5 + EDGE) expect(pointer.steer).toBeGreaterThan(0);
+          // Left of the middle steers the planchette left of the middle, and the same for right.
+          if (Math.abs(pointer.steer) > EDGE) {
+            expect(Math.sign(targetPose(pointer).x - BOARD.width / 2)).toBe(Math.sign(pointer.steer));
+          }
+
+          const device = tiltFromDevice(beta, gamma, restBeta);
+          expect(Math.abs(device.steer)).toBeLessThanOrEqual(1);
+          expect(Math.abs(device.pitch)).toBeLessThanOrEqual(1);
+          if (Math.abs(gamma) > EDGE) {
+            expect(Math.sign(device.steer)).toBe(Math.sign(gamma));
+            expect(Math.sign(targetPose(device).x - BOARD.width / 2)).toBe(Math.sign(gamma));
+          } else {
+            expect(Math.abs(device.steer)).toBeLessThanOrEqual(EDGE);
+          }
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  // Property 11 (site 11.5): the read-out only grows by letters rested on.
+  it('Property 11: the read-out only grows by letters rested on', () => {
+    const frame = fc.record({
+      letter: fc.oneof(fc.constant(null), fc.constantFrom('A', 'B', 'C')),
+      dt: fc.oneof(fc.double({ min: 0, max: 400, noNaN: true }), fc.constantFrom(Number.NaN, -5, 16, DWELL_MS)),
+    });
+    fc.assert(
+      fc.property(fc.array(frame, { maxLength: 80 }), (frames) => {
+        let state = NO_DWELL;
+        // The model: how long the same letter has been under the window, and whether this rest was written.
+        let held = 0;
+        let last: string | null = null;
+        let written = false;
+        let expected = '';
+        for (const { letter, dt } of frames) {
+          const before = state.text;
+          state = dwell(state, letter, dt);
+          if (letter !== last) {
+            last = letter;
+            held = 0;
+            written = false;
+          } else {
+            held += dt > 0 && Number.isFinite(dt) ? dt : 0;
+            if (letter !== null && !written && held >= DWELL_MS) {
+              written = true;
+              expected = (expected + letter).slice(-READOUT_LENGTH);
+            }
+          }
+          expect(state.text).toBe(expected);
+          expect(state.text.length).toBeLessThanOrEqual(READOUT_LENGTH);
+          // It grows by one letter at most, and only by the letter under the window.
+          if (state.text !== before) expect(state.text).toBe((before + String(letter)).slice(-READOUT_LENGTH));
+        }
       }),
       RUNS,
     );
