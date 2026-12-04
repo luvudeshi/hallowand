@@ -6,7 +6,7 @@ import type { DisplayPatch, DisplaySpec, PadLayout, ZoneSpec } from '../types';
 import { toLayout, type Design } from './model';
 
 /** The name apps import the kit by. One place to change when the alias is renamed. */
-export const KIT_IMPORT = 'planchette';
+export const KIT_IMPORT = 'hallowand';
 
 export interface CodeOptions {
   kitImport?: string;
