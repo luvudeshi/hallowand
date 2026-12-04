@@ -68,6 +68,12 @@ describe('clicker ink', () => {
     expect(strokesFor(ink, 0)[0]?.points[1]).toEqual({ x: 1, y: 0 });
   });
 
+  it('stores negative zero as zero', () => {
+    const p = strokesFor(beginStroke(createInk(1), 0, -0, -0), 0)[0]?.points[0];
+    expect(Object.is(p?.x, 0)).toBe(true);
+    expect(Object.is(p?.y, 0)).toBe(true);
+  });
+
   it('ignores points that are not finite numbers', () => {
     const ink = createInk(1);
     expect(beginStroke(ink, 0, NaN, 0.5)).toBe(ink);

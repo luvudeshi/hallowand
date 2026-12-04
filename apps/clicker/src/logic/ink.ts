@@ -26,7 +26,8 @@ export function createInk(pageCount: number): InkState {
 }
 
 function clamp01(v: number): number {
-  return v < 0 ? 0 : v > 1 ? 1 : v;
+  // `<=` (not `<`) so that -0 becomes +0.
+  return v <= 0 ? 0 : v >= 1 ? 1 : v;
 }
 
 function acceptable(ink: InkState, slide: number, x: number, y: number): boolean {
