@@ -53,6 +53,7 @@ Owned folders: `kit/src/sensors/`, `kit/src/filters/`, `kit/src/gestures/`.
 6. The calibrated tilt state SHALL store the frame's steer angle and pitch angle as the zeros.
 7. The calibrated point state SHALL store the frame's `alpha` and `beta` as the zeros and SHALL carry empty smoothing filters, so that the next point output is exactly (0.5, 0.5) for that pose.
 8. The `neutralTilt(layout)` function SHALL return a tilt state with both zeros at 0 and the axis chosen as in 2 to 5 for `up[0] = 0`, for use before the first frame arrives.
+9. IF the frame has a non-finite `up` component, THEN `calibrate` SHALL return the neutral tilt state for the layout. IF `alpha` or `beta` is non-finite, THEN it SHALL return a fresh point state. Zero offsets are never `NaN`.
 
 ## Requirement 4: Tilt recogniser
 

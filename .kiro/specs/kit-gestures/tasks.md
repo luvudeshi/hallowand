@@ -21,7 +21,7 @@ Work in order. After each task: tick it, run `npm run typecheck` and `npm test`,
 
 - [x] 10. Add `tilt.ts` (`TiltState`, `neutralTilt`, `tiltAngles`, `tiltStep`) with example tests for the three poses in the `r` table. _Requirements: 4.1, 4.2, 4.3, 4.8, 4.9, 4.10_
 - [x] 11. Add `point.ts` (`PointState`, `freshPointState`, `pointStep`) with example tests (centre, right, up, off-screen, bad frame, first-frame zeroing, smoothing 0 versus 0.5). _Requirements: 5.1–5.6, 5.10_
-- [ ] 12. Add `calibrate.ts` with example tests for the four `up[0]` cases and for point zeros and empty filters. _Requirements: 3.1–3.8_
+- [x] 12. Add `calibrate.ts` with example tests for the four `up[0]` cases and for point zeros and empty filters. _Requirements: 3.1–3.8_
 - [ ] 13. Property tests for tilt and calibrate in `tests/property/gestures.property.test.ts`. _Properties 10–13, 28; requirements 3.2–3.5, 4.4–4.7_
 - [ ] 14. Property tests for point in `tests/property/gestures.property.test.ts`. _Properties 14–19; requirements 3.7, 5.2, 5.3, 5.5, 5.7–5.9_
 - [ ] 15. Add `shake.ts` with example tests (below threshold, one shake, cooldown, clock restart, bad frame). _Requirements: 6.1–6.7_

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_TUNING, type MotionFrame, type Tuning } from '../../kit/src/types';
 import { upVector } from '../../kit/src/sensors/up-vector';
+import { calibrate } from '../../kit/src/gestures/calibrate';
 import { freshPointState, pointStep } from '../../kit/src/gestures/point';
 import { neutralTilt, rightAxis, tiltAngles, tiltStep, type TiltState } from '../../kit/src/gestures/tilt';
 
@@ -184,5 +185,54 @@ describe('point', () => {
       expect(s).toBe(state);
     }
     expect(pointStep(state, at(0, 0), { ...raw, pointYawDeg: 0 })[1]).toBeNull();
+  });
+});
+
+describe('calibrate', () => {
+  const portrait = { orientation: 'portrait' } as const;
+  const landscape = { orientation: 'landscape' } as const;
+
+  it('uses (1,0,0) for portrait whatever the pose', () => {
+    expect(calibrate(frame({ beta: 0, gamma: -90 }), portrait).tilt.r).toEqual([1, 0, 0]);
+    expect(calibrate(frame({ beta: 90 }), portrait).tilt.r).toEqual([1, 0, 0]);
+  });
+
+  it('picks the landscape axis from the sign of up[0]', () => {
+    expect(calibrate(frame({ beta: 0, gamma: -90 }), landscape).tilt.r).toEqual([0, -1, 0]);
+    expect(calibrate(frame({ beta: 0, gamma: 90 }), landscape).tilt.r).toEqual([0, 1, 0]);
+    expect(calibrate(frame({ up: [0, 1, 0] }), landscape).tilt.r).toEqual([0, -1, 0]);
+  });
+
+  it('stores the pose angles as zero, so the calibrated pose reads steer 0 and pitch 0', () => {
+    for (const [layout, pose] of [
+      [portrait, frame({ beta: 70, gamma: 12 })],
+      [landscape, frame({ beta: 15, gamma: -80 })],
+      [landscape, frame({ beta: -15, gamma: 80 })],
+    ] as const) {
+      const cal = calibrate(pose, layout);
+      const [, ev] = tiltStep(cal.tilt, pose, DEFAULT_TUNING);
+      expect(ev).toEqual({ steer: 0, pitch: 0, t: pose.t });
+    }
+  });
+
+  it('stores alpha and beta and empties the point filters', () => {
+    const cal = calibrate(frame({ alpha: 200, beta: 33 }), portrait);
+    expect(cal.point).toEqual({ zero: { alpha: 200, beta: 33 }, fx: null, fy: null });
+  });
+
+  it('puts the dot at the centre right after, even with smoothing and an old filter state', () => {
+    const heavy: Tuning = { ...DEFAULT_TUNING, smoothing: 1 };
+    let [s] = pointStep(freshPointState(), frame({ alpha: 0, beta: 0, t: 0 }), heavy);
+    [s] = pointStep(s, frame({ alpha: -20, beta: 0, t: 16 }), heavy);
+    expect(s.fx?.x).not.toBe(0.5);
+    const pose = frame({ alpha: -20, beta: 0, t: 32 });
+    const [, ev] = pointStep(calibrate(pose, portrait).point, pose, heavy);
+    expect(ev).toMatchObject({ x: 0.5, y: 0.5, onScreen: true });
+  });
+
+  it('never stores NaN from a bad frame', () => {
+    const bad = calibrate(frame({ up: [NaN, 0, 1], alpha: NaN }), landscape);
+    expect(bad.tilt).toEqual(neutralTilt(landscape));
+    expect(bad.point).toEqual(freshPointState());
   });
 });
