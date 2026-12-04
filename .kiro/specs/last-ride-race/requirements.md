@@ -216,3 +216,31 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 15.5 THE Race SHALL trim the steer it gives the Game so that steering alone never takes the kart off the road (the kerb). Steering back towards the centre SHALL NOT be trimmed. A steer held back by the kerb SHALL NOT count as a drift.
 
 15.6 FOR any seed, a driver who only holds the gas and steers back to the middle of the road SHALL finish three laps of 550 m without running out of candles, and SHALL on average end mid-pack (3rd to 6th of 8), having passed two rivals or more by the end of lap 1.
+
+## 16. Two players (#53, part 1)
+
+**User story:** As two people at one screen, each with a phone as the wheel, I want to race each other and the rivals on the same road, so that we can see who wins.
+
+16.1 THE Race SHALL offer a two-player race, `createDuel(seed, config)` and `stepDuel(state, inputs, dt)`, beside the one-player race. `createRace`, `stepRace`, `standings` and every other present export SHALL keep their signatures and their results.
+
+16.2 THE two-player race SHALL have two human karts (seat 0 and seat 1) and up to `DUEL_RIVALS` (6) rivals, on one road from one seed. Both seats SHALL meet the same hazards in the same places (the same thinned spawn), and each seat's hits, lanterns and spent hazards SHALL be its own.
+
+16.3 EACH seat SHALL have its own candles, safe time, drift, charge, boost, bump, lap, progress, place, finish time and events, with the same rules as the one-player race (Req 3, 8 to 13, 15).
+
+16.4 WHEN `stepDuel` is given two inputs THE input at index 0 SHALL drive seat 0 and the input at index 1 SHALL drive seat 1. A missing or hostile input SHALL be cleaned like a one-player input.
+
+16.5 THE two human karts SHALL NOT collide with each other. Rivals SHALL treat both humans alike: they make room for either human (6.3), bump either human (12.1), and set their rubber band (5.2) by the leading human still racing.
+
+16.6 THE starting grid SHALL put both humans at 0 m: seat 0 in the centre lane, as in the one-player race, and seat 1 beside it in the right lane. Both lanes are clear for the first `CLEAR_START` metres (15.1). The rivals SHALL take the grid slots of a one-player race with the same number of rivals.
+
+16.7 THE second human SHALL wear a roster racer (kind and id) that no rival in that race uses: the next racer in the seed's grid order. Seat 0 SHALL be named `Player 1` and seat 1 `Player 2`.
+
+16.8 WHEN a seat finishes or loses its last candle THAT seat SHALL stop and its state SHALL no longer change. THE other seat and the rivals SHALL race on. THE race SHALL be over WHEN both seats have stopped.
+
+16.9 `seatView(state, seat)` SHALL return a one-player `RaceState` seen from that seat: that seat's kart is the player, the other human is one more `Rival` with the spare roster id and kind, its own name, its place and `seat` set. It SHALL share the seat's game and obstacles with the duel state and copy no road.
+
+16.10 `duelStandings(state)` SHALL return one table of every kart (rivals and both humans) in place order, with no two places the same, each human row marked with its seat.
+
+16.11 WHEN the two humans are level THE seat with the lower number SHALL be placed ahead. Against rivals each human keeps the one-player rule (7.2): ties go to the human.
+
+16.12 FOR any seed, config and inputs, IF seat 1 stays idle (no gas) THEN seat 0's view SHALL match a one-player race with the same seed, the same config and the same number of rivals, step for step, until seat 0 stops, apart from the extra kart and the racer count.

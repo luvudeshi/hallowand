@@ -344,3 +344,111 @@ Nothing throws. Bad values are repaired at the edge:
 
 - **#6 (game logic)** is on `main`. The Race uses `createGame(seed, { curveScale })`, `step(state, input, dt)`, `maxSpeedAt`, `curvatureAt`, the constants above and the `GameState` fields `seed`, `distance`, `x`, `speed`, `offroad`, `gameOver`, `lanterns`, `obstacles`, `events`. All through `wrapped.ts`.
 - **#7 (view)** reads `RaceState` and `RaceState.events` only, builds `RaceInput` from tilt, the gas and brake zones and the `shake` gesture, and never reads `game.events` (see "Sub-steps").
+
+## Two players (#53, part 1)
+
+### Overview
+
+A second entry point beside the one-player race, in `duel.ts`. The one-player functions keep their signatures and their results; the parts of `stepRacing` the duel also needs are pulled out into small helpers in `race.ts` (`driveKart`, `bumpKart`, `endOf`, `lapsOf`, `handOn`) and the one-player step calls them in the same order with the same arithmetic. A property checks that a two-player race whose seat 1 sits idle gives seat 0 the one-player race (Req 16.12).
+
+### Choices
+
+- **Two entry points, not a flag on `createRace`.** `createRace` keeps its return type, so no caller has to narrow a union. The duel has its own state, `DuelState`, and `seatView` turns it into the one-player shape for each half of the screen.
+- **Each seat owns a full wrapped `GameState`.** Both are made from the same seed. The spawn depends only on the seed and on `z`, and the thinning depends only on what was spawned before, so both seats see the same hazards in the same places (16.2). Hits mark a hazard spent in that seat's game only. A ghost drifts only near the kart that sees it, so a ghost's `x` can differ between the two halves; this is drawing only, both seats meet the same ghost.
+- **Humans pass through each other** (16.5). A human bump would make one human's race depend on the other's inputs, and it would break 16.12. Rivals still bump both.
+- **Rivals treat both humans alike.** They make room for either human (lane cost 12 for each human in the way), bump either human, and band to the leading human still racing (by distance, ties to the lower seat). Banding to the leader keeps the field near whoever is ahead; with seat 1 idle the leader is seat 0, which is what makes 16.12 hold. When one rival touches both humans in one step, seat 0 is checked first; the rival then has bump time, so it bumps one human per step, as in the one-player race.
+- **Grid.** Seat 0 starts where the one-player kart starts: 0 m, centre lane. Seat 1 starts at 0 m in the right lane (`x = LANE_WIDTH`). The rivals take the one-player grid slots (6 m ahead and more), so neither human has a rival alongside at the start, and the first `CLEAR_START` metres have no hazard in any lane.
+- **The second human's racer.** `createRivals(seed, n)` deals the roster in a seeded grid order and takes the first `n`. The duel takes `n ≤ 6`, and `spareRacer(seed, n)` is racer number `n` in that order, so it is never a rival's. In `seatView`, whichever human is "the other" wears that racer's id and kind, with its own name (`Player 1` or `Player 2`) and `seat` set, so the present renderer draws a real character and a split screen view can tell it is a human. Each half shows its own kart as the player and the other human as that racer, so no character appears twice in one half.
+- **Places.** `placeAll` orders every kart: finishers by time, then by distance. A human against a rival keeps the one-player rule (ties to the human); two humans level go to the lower seat (16.11).
+- **A stopped seat is frozen** (16.8): its game, time, place at the line and events stop. Its `position` is still worked out from the live order, so the shared table stays complete; a finished seat's place cannot change, a dnf seat may be passed.
+
+### Interfaces
+
+```ts
+// types.ts (all additive)
+export type Seat = 0 | 1;
+export type DuelPhase = 'countdown' | 'racing' | 'over';
+export type DuelInputs = readonly [RaceInput, RaceInput];
+export interface Rival { /* as before */ readonly seat?: Seat } // set only on the other human in seatView
+export interface DuelSeat {
+  readonly seat: Seat;
+  readonly name: string;           // 'Player 1' | 'Player 2'
+  readonly game: GameState;
+  readonly phase: RacePhase;       // this seat's phase
+  readonly time: number;           // race clock; stops when this seat stops
+  readonly vx: number;             // sideways speed in the last step, m/s
+  readonly position: number;       // 1..racers among every kart
+  readonly lap: number;
+  readonly progress: number;
+  readonly finished: boolean;
+  readonly dnf: boolean;
+  readonly finishTime: number | null;
+  readonly finishPlace: number | null;
+  readonly drift: DriftState;
+  readonly boost: BoostState;
+  readonly bump: BumpState;
+  readonly field: FieldState;
+  readonly clean: number;
+  readonly pace: number;
+  readonly displaySpeed: number;
+  readonly events: readonly RaceEvent[]; // this seat's events in the last step
+}
+export interface DuelState {
+  readonly seed: number;
+  readonly config: RaceConfig;     // rivals clamped to 0..DUEL_RIVALS
+  readonly phase: DuelPhase;
+  readonly countdown: number;
+  readonly count: number;
+  readonly time: number;
+  readonly rivals: readonly Rival[]; // rivals only, in id order, places among every kart
+  readonly racers: number;         // rivals + 2
+  readonly laps: number;
+  readonly lapLength: number;
+  readonly raceDistance: number;
+  readonly guest: { readonly id: number; readonly kind: RivalKind }; // the spare roster racer
+  readonly seats: readonly [DuelSeat, DuelSeat];
+}
+export interface DuelStanding extends Standing { readonly seat: Seat | null } // humans: racer 'player'
+
+// duel.ts, exported from index.ts
+export function createDuel(seed: number, config?: Partial<RaceConfig>): DuelState;
+export function stepDuel(state: DuelState, inputs: DuelInputs, dt: number): DuelState;
+export function seatView(state: DuelState, seat: Seat): RaceState;
+export function duelStandings(state: DuelState): readonly DuelStanding[];
+
+// constants.ts
+export const DUEL_RIVALS = 6;
+export const SEAT_NAMES: readonly [string, string] = ['Player 1', 'Player 2'];
+export const SEAT_X: readonly [number, number] = [0, LANE_WIDTH];
+
+// roster.ts
+export function spareRacer(seed: number, count: number): number; // a roster id no rival uses
+
+// rivals.ts: RivalContext gets `others?: readonly HumanAt[]`, the other humans still racing.
+// chooseLane gets an optional last argument `others: readonly HumanAt[] = []`.
+export interface HumanAt { readonly distance: number; readonly x: number; readonly speed: number }
+```
+
+### Data flow of one `stepDuel(state, inputs, dt)` while racing
+
+1. Each seat still racing drives its own kart with its own input: drift, wrapped game, hits, lanterns, candles, boost timer (`driveKart`, the first half of the one-player step).
+2. The rivals move once, with the leading seat still racing as "the player" and the other racing seat in `others`.
+3. Each moved rival may bump a racing seat (seat 0 checked first).
+4. Each racing seat: the line or the last candle, lap lines and their candles, the game handed on with thinned hazards (`endOf`, `lapsOf`, `handOn`).
+5. Places for every kart (`placeAll`), then each racing seat's `overtake` and `overtaken` events against the rivals (in id order) and the other human (with the guest id), then its `lap`, `finish`, `gameover` and `dnf` events, in the one-player order.
+6. The duel is `over` when both seats have stopped.
+
+### `seatView(state, seat)`
+
+Builds a `RaceState` from that seat's own fields and the shared ones. `game` is the seat's own object (no copy). `rivals` is the duel's rivals plus one `Rival` for the other human, in id order: `id` and `kind` of the guest racer, `name` of the other seat, `z = game.distance`, `x = game.x`, `vx`, `speed = displaySpeed`, `lane` from `x`, `place = position`, `bump = bump.slow`, `finished`, `finishTime`, `seat`, and neutral pace numbers. `racers = rivals + 2`, `config.rivals = rivals + 1`. `phase` is the seat's phase; `time` is the seat's clock. `countdown` and `count` are shared. `events` are the seat's own.
+
+### Correctness properties (two players)
+
+In `tests/property/last-ride-race-duel.property.test.ts`, 200 runs each.
+
+- **Property 18: Idle second seat.** For any seed, config and inputs for seat 0, with seat 1 idle, `seatView(duel, 0)` without the other human and the racer count equals the one-player race with the same rivals, after every step until seat 0 stops. *Validates 16.1, 16.3, 16.5, 16.6, 16.12.*
+- **Property 19: Seat views are one-player states.** For any seed, config and two input runs, both seat views keep Properties 4, 5 (on-road), 6, 8 and 13, with the tie rule of 16.11 between the humans, and share the seat's game object. *Validates 16.3, 16.9, 16.11.*
+- **Property 20: Each seat drives itself.** For any seed and inputs with no rivals, seat 0's own state does not depend on seat 1's inputs, and the other way round. With rivals, a seat's candles fall only by its own `hit` events and its charge rises only from its own drift or `lantern`. *Validates 16.2, 16.3, 16.4, 16.5.*
+- **Property 21: Both can finish.** For any seed, with the autopilot driving both seats, the duel ends `over`, both seats stop, and `duelStandings` lists every kart once with places 1..racers. *Validates 16.8, 16.10.*
+- **Property 22: Determinism and purity.** For any seed, config and inputs, two duels stepped the same way are deeply equal, and `stepDuel` and `seatView` leave their arguments unchanged. *Validates 16.1.*
+The one-player race is held to its old behaviour by the present unit and property tests, which stay as they are and must pass unedited, and by Property 18, which ties the duel to it.

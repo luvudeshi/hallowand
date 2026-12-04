@@ -46,3 +46,16 @@ Work in order. Tick a task when its code and tests are in and `npx tsc --noEmit`
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6_
 - [x] 8. `README.md` for the folder: what it is, how the view calls it, what each field means.
   - _Requirements: 14.3_
+- [ ] 10. Two players (#53, part 1). Design: "Two players" in `design.md`.
+  - [ ] 10.1 Types and constants: `Seat`, `DuelPhase`, `DuelInputs`, `DuelSeat`, `DuelState`, `DuelStanding`, optional `Rival.seat`; `DUEL_RIVALS`, `SEAT_NAMES`, `SEAT_X`.
+    - _Requirements: 16.1, 16.6, 16.7_
+  - [ ] 10.2 Pull the shared parts of the one-player step into helpers in `race.ts`, same order and arithmetic. The present race tests pass unedited.
+    - _Requirements: 16.1, 16.3_
+  - [ ] 10.3 `rivals.ts`: other humans in `RivalContext` and `chooseLane`. `roster.ts`: `spareRacer`. `standings.ts`: `placeAll`.
+    - _Requirements: 16.5, 16.7, 16.10, 16.11_
+  - [ ] 10.4 `duel.ts`: `createDuel`, `stepDuel`, `seatView`, `duelStandings`; exported from `index.ts`; README section.
+    - _Requirements: 16.1, 16.2, 16.3, 16.4, 16.6, 16.8, 16.9, 16.10_
+  - [ ] 10.5 `tests/unit/last-ride-race-duel.test.ts`: the created duel and grid, the guest racer, per-seat events, a seat stopping while the other races on, the shared table.
+    - _Requirements: 16.2, 16.6, 16.7, 16.8, 16.9, 16.10_
+  - [ ] 10.6 `tests/property/last-ride-race-duel.property.test.ts`, 200 runs each: Property 18 (idle second seat), 19 (seat views), 20 (each seat drives itself), 21 (both can finish), 22 (determinism and purity).
+    - _Requirements: 16.1, 16.3, 16.4, 16.5, 16.8, 16.9, 16.10, 16.11, 16.12_
