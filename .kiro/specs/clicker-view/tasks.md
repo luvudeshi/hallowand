@@ -35,3 +35,12 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 24. Start screen dressing in `view/decor.ts` and `clicker.css`: moon and bats behind the heading, cobweb, fog, candle; still under reduced motion; tests for `cobwebPath`, for keyframes that touch only transform and opacity, and for motion living only inside the reduced-motion query. _Requirements: 11.3, 11.4, 11.5_
 - [x] 25. Keep the chrome, the hint and the notes panel clear of the kit's virtual phone while it is on the stage. First done with a 230 px strip at the right; replaced by task 26. _Requirements: 10.6_
 - [x] 26. Lift the virtual phone above the bar with `--pl-ghost-bottom` on the mount and take the bar's extra padding away; hint left of the phone, notes on the left while it shows. Skip keys another handler took. Keep a pad that reports `closed`, and close it before asking for a new one. Unit tests for all three. _Requirements: 6.12, 8.2, 10.6_
+
+## Round 2: look and feel (issue #46)
+
+- [ ] 27. Pure helpers with tests: loader progress (`view/loader.ts`), the lesson order (`view/coach.ts`), spotlight ease (`view/spotlight.ts`), ink taper (`view/ink-shape.ts`), the `?` key. _Requirements: 13.1, 13.6, 13.9, 13.10, 13.12_
+- [ ] 28. Start screen: hero drop area with the loader and the drag-over state, depth (vignette, grain, glow), three steps in place of the key list. _Requirements: 13.1, 13.3, 13.4_
+- [ ] 29. Presenter transitions: slide change with direction, spotlight ease, notes panel and cards in and out, first-slide loader. _Requirements: 13.2, 13.5, 13.6, 13.7_
+- [ ] 30. Chrome in three plaques with a heavier timer, the lesson cards, the keys sheet. _Requirements: 13.8, 13.9, 13.10_
+- [ ] 31. The connect moment and the first-point pulse; tapered ink and an eased trail; press, hover and focus states on every button. _Requirements: 13.11, 13.12, 13.13_
+- [ ] 32. Look at it at 1280 x 720 and 1920 x 1080 with the keyboard, the virtual phone and a second tab as the phone; fix what looks weak; list the hooks that changed. _Requirements: 13.14_
