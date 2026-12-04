@@ -2,7 +2,9 @@ import { describe, it } from 'vitest';
 import fc from 'fast-check';
 import {
   MESSAGE_KINDS,
+  NO_SEQ,
   PROTOCOL_VERSION,
+  acceptMotion,
   decode,
   encode,
   type DecodeReason,
@@ -218,6 +220,51 @@ describe('protocol properties: classification', () => {
         const body = JSON.stringify({ k: 'motion', frame: o }).replace(marker, bad);
         const r = decode(body);
         return !r.ok && r.reason === 'malformed';
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe('protocol properties: motion ordering', () => {
+  const seqs = fc.integer({ min: -1, max: 1000 });
+  const at = (frame: MotionFrame, seq: number): MotionFrame => ({ ...frame, seq });
+
+  // Property 8 (kit-protocol 5.1, 5.2): acceptMotion never accepts a frame whose seq ≤ last.
+  it('Property 8: accepts exactly the frames with seq > lastSeq', () => {
+    fc.assert(
+      fc.property(seqs, frameArb, fc.integer({ min: 0, max: 1000 }), (last, frame, seq) => {
+        const r = acceptMotion(last, at(frame, seq));
+        return seq > last
+          ? r.accept && r.lastSeq === seq
+          : !r.accept && r.lastSeq === last;
+      }),
+      RUNS,
+    );
+  });
+
+  it('Property 8: over any arrival order, accepted seqs strictly increase and lastSeq is the maximum', () => {
+    fc.assert(
+      fc.property(frameArb, fc.array(fc.integer({ min: 0, max: 50 }), { maxLength: 60 }), (frame, order) => {
+        let last = NO_SEQ;
+        const accepted: number[] = [];
+        for (const seq of order) {
+          const r = acceptMotion(last, at(frame, seq));
+          if (r.accept) accepted.push(seq);
+          last = r.lastSeq;
+        }
+        const increasing = accepted.every((s, i) => i === 0 || s > (accepted[i - 1] ?? Infinity));
+        const max = order.length === 0 ? NO_SEQ : Math.max(...order);
+        return increasing && last === max;
+      }),
+      RUNS,
+    );
+  });
+
+  it('Property 8: NaN is never accepted', () => {
+    fc.assert(
+      fc.property(frameArb, fc.double({ noDefaultInfinity: true }), (frame, last) => {
+        return !acceptMotion(last, at(frame, Number.NaN)).accept;
       }),
       RUNS,
     );
