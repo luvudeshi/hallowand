@@ -235,7 +235,7 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 
 16.7 THE second human SHALL wear a roster racer (kind and id) that no rival in that race uses: the next racer in the seed's grid order. Seat 0 SHALL be named `Player 1` and seat 1 `Player 2`.
 
-16.8 WHEN a seat finishes or loses its last candle THAT seat SHALL stop and its state SHALL no longer change. THE other seat and the rivals SHALL race on. THE race SHALL be over WHEN both seats have stopped.
+16.8 WHEN a seat finishes or loses its last candle THAT seat SHALL stop: its game, clock, finish time, finish place and events SHALL no longer change (its `position` follows the live order, so a dnf seat may be passed). THE other seat and the rivals SHALL race on. THE race SHALL be over WHEN both seats have stopped.
 
 16.9 `seatView(state, seat)` SHALL return a one-player `RaceState` seen from that seat: that seat's kart is the player, the other human is one more `Rival` with the spare roster id and kind, its own name, its place and `seat` set. It SHALL share the seat's game and obstacles with the duel state and copy no road.
 
