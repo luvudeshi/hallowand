@@ -25,3 +25,12 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 ## Checks
 
 - [x] 10. Pictures at 1280 x 720 (first load, each preset, a new button, tilt, shake, Copy, real phone pairing, a second tab as a phone) and one at 1440 x 900; measure text sizes; fix what is wrong. _Requirements: 7.1, 7.2_
+
+## Issue #81: the kit from any page
+
+- [x] 11. Add `kit/src/standalone.ts` and `standalone-css.ts`, one build input and a fixed file name for it in `vite.config.ts`, and tests. _Requirements: 9.1, 9.2_
+- [x] 12. Add `kit/src/screen/pair-origin.ts` and use it on the origin line of `kit/src/screen/index.ts`, with tests. _Requirements: 9.3_
+- [x] 13. Add `starter.ts`, the Download button and its help line, with tests and property 6. _Requirements: 10.1 to 10.5_
+- [x] 14. Size the preview like a real phone, fit zone names in `pad.css`, shorter sample values, tighter Design column. _Requirements: 8.1 to 8.4_
+- [x] 15. Open on a preset from `?start=`, parsed by a pure function with a test. _Requirements: 8.5_
+- [x] 16. Build, serve `dist`, download the starter, open it from disk: pairing styles, QR address, ghost phone, a second tab as a phone. _Requirements: 9, 10_

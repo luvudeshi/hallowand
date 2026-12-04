@@ -94,10 +94,10 @@ function sectionHead(title: string, extra?: HTMLElement): HTMLElement {
   return head;
 }
 
-export function createDesignForm(dispatch: (action: DesignAction) => void): DesignForm {
+export function createDesignForm(dispatch: (action: DesignAction) => void, start: PresetId = 'wheel'): DesignForm {
   let design: Design | null = null;
   let pick: Pick = null;
-  let preset: PresetId | null = 'wheel';
+  let preset: PresetId | null = start;
   /** Set when an add should focus the new item's label once it is drawn. */
   let focusNew = false;
 

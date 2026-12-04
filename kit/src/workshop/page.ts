@@ -20,7 +20,7 @@ import { HOSTED_PATH, starterName, writeStarter } from './starter';
 import { createDesignForm } from './form';
 import { createHand } from './hand';
 import { createMeters } from './meters';
-import { presetDesign, reduceDesign, toLayout, type Design, type DesignAction } from './model';
+import { presetDesign, reduceDesign, startPreset, toLayout, type Design, type DesignAction } from './model';
 
 /** The phone's screen in CSS px, before it is scaled to fit its column. */
 const SCREEN = { portrait: { w: 360, h: 720 }, landscape: { w: 720, h: 340 } } as const;
@@ -88,7 +88,8 @@ const typing = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
 
 export function startPage(root: HTMLElement): void {
-  let design: Design = presetDesign('wheel');
+  const start = startPreset(window.location.search);
+  let design: Design = presetDesign(start);
   let layout: PadLayout = toLayout(design);
   let code = writeCode(design);
 
@@ -123,7 +124,7 @@ export function startPage(root: HTMLElement): void {
   designCol.setAttribute('aria-labelledby', 'ws-design-title');
   const designTitle = el('h2', 'ws-col__title', COPY.designTitle);
   designTitle.id = 'ws-design-title';
-  const form = createDesignForm((action) => apply(action));
+  const form = createDesignForm((action) => apply(action), start);
   designCol.append(designTitle, form.element);
 
   // Phone

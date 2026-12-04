@@ -12,6 +12,7 @@ import {
   presetDesign,
   reduceDesign,
   slugFor,
+  startPreset,
   toLayout,
   type Design,
   type DesignAction,
@@ -44,6 +45,17 @@ describe('presets (requirement 1)', () => {
       theme: 'ember',
       zones: [{ id: 'button', label: 'Button', area: 'center', mode: 'tap' }],
     });
+  });
+
+  it('the address picks the first preset, with Racing wheel as the default (requirement 8.5)', () => {
+    expect(startPreset('?start=wheel')).toBe('wheel');
+    expect(startPreset('?start=remote')).toBe('remote');
+    expect(startPreset('?start=blank')).toBe('blank');
+    expect(startPreset('?dev=tabs&start=remote')).toBe('remote');
+    expect(startPreset('')).toBe('wheel');
+    expect(startPreset('?start=')).toBe('wheel');
+    expect(startPreset('?start=Remote')).toBe('wheel');
+    expect(startPreset('?start=nope')).toBe('wheel');
   });
 
   it('a preset action replaces the whole design', () => {

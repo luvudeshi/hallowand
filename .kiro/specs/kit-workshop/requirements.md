@@ -91,3 +91,31 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 5. Every control SHALL be reachable by keyboard, have a label, and show a `--spectral` focus ring.
 6. Copy SHALL follow `design.md`: sentence case, no exclamation marks, no emoji, one short line per step (12 words at most).
 7. THE page title SHALL be "Workshop — Hallowand", with a short heading, one line under it, and links to home and the two apps.
+
+## Requirement 8: The preview phone fits (issue #81)
+
+**User story:** As a judge, I want the preview phone to look like a real one, so that nothing in it looks broken.
+
+1. THE preview phone SHALL draw at the size of a small real phone: 360 x 720 upright, 720 x 340 sideways, scaled to fit.
+2. A zone name of up to nine letters (like SPOTLIGHT) SHALL stay on one line in a 360 px phone, at 18 px or more.
+3. THE sample values the preview shows SHALL be short enough for the big top read-out.
+4. THE Design column SHALL keep 18 px text and use tighter spacing so more of it fits at 1280 x 720.
+5. WHEN the address has `?start=wheel`, `?start=remote` or `?start=blank`, THE page SHALL open on that preset. No value or an unknown value SHALL open on Racing wheel, as before.
+
+## Requirement 9: The kit from any page (issue #81)
+
+**User story:** As someone with my own page, I want to import the kit from one address, so that I need no build step.
+
+1. THE build SHALL write the kit's public entry to `/kit/hallowand.js`, with no hash in its name. Every other output name SHALL stay as before.
+2. WHEN `/kit/hallowand.js` loads, it SHALL add the pairing screen's styles to the page once, with font addresses pointing at the site the module came from.
+3. WHEN the kit is loaded from another origin than the page (or the page is a file), THE QR code and the typed address SHALL point at the phone page on the module's site. Same-origin pages SHALL behave as before.
+
+## Requirement 10: The starter page (issue #81)
+
+**User story:** As a stranger, I want one file to download and open, so that my design runs at once.
+
+1. THE code tab SHALL offer "Download starter page" next to a line saying what it is, and keep Copy.
+2. THE starter SHALL be one HTML file named `<app>-starter.html`, with one `<script type="module">` of plain JavaScript that imports from this site's `/kit/hallowand.js`.
+3. THE starter SHALL hold the design's layout, a wisp that follows tilt or point and flares on shake, a lamp per button, and the last event as text.
+4. No label SHALL be able to end the script or the title early.
+5. THE starter's script SHALL be short (90 lines at most) and commented in plain sentences.
