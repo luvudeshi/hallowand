@@ -44,3 +44,100 @@ pad.on('zone', ({ id, phase }) => id === 'fire' && phase === 'tap' && pad.displa
 ```
 
 `connect()` draws the pairing overlay (QR code, room code and a "No phone? Borrow a ghost one." button) and resolves with a `Pad` as soon as a phone, or the virtual phone, is paired. Run `npm run dev`, open the page and press the ghost-phone button to try it with the keyboard.
+
+## Reference
+
+Everything below is exported from `planchette`. Apps import the kit only through that name and never reach into `kit/src/`.
+
+### connect and ConnectOptions
+
+`connect(options: ConnectOptions): Promise<Pad>` shows the pairing overlay and resolves with a `Pad` once a phone (or the virtual phone) has paired. It returns a promise in every case.
+
+| Option | Type | Meaning |
+|---|---|---|
+| `app` | `string` | Name shown on the phone, for example `"Last Ride"`. Required. |
+| `layout` | `PadLayout` | What the phone shows and which gestures run. Required. |
+| `mount` | `HTMLElement` | Where the pairing overlay is drawn. Default: `document.body`. |
+| `virtual` | `boolean` | Offer the virtual phone in the overlay. Default: `true`. |
+| `transport` | `Transport` | Replace the network transport. For tests, see "Testing your app". |
+| `tuning` | `Partial<Tuning>` | Gesture ranges and smoothing. Merged over `DEFAULT_TUNING`. |
+
+### Pad
+
+| Member | Description |
+|---|---|
+| `kind` | `'phone'` for a real phone, `'virtual'` for the virtual phone. |
+| `status` | `'connected'`, `'reconnecting'` or `'closed'` (type `PadStatus`). |
+| `on(event, handler)` | Subscribe to one of the events below. Returns a function that unsubscribes. |
+| `layout(layout)` | Replace what the phone shows and which gestures run. |
+| `display(patch)` | Update the phone's read-outs. `patch` is a `DisplayPatch`: display id to string or number. |
+| `vibrate(pattern)` | Vibrate the phone for a number of milliseconds, or a pattern of them. Does nothing where unsupported. |
+| `recenter()` | The current pose becomes neutral for `tilt` and `point`. |
+| `close()` | End the session and release the phone. |
+
+### Events (PadEvents)
+
+Only the gestures named in `layout.gestures` produce events. Every event carries `t`, the phone's clock in milliseconds.
+
+| Event | Payload | Notes |
+|---|---|---|
+| `tilt` | `{ steer, pitch, t }` | Each `-1..1`. `steer` is positive when the phone leans right. |
+| `point` | `{ x, y, onScreen, t }` | `x`, `y` are `0..1` from the top-left, clamped. `onScreen` is false when the phone points outside the screen. |
+| `shake` | `{ strength, t }` | `strength` is `0..1`. At most one event per 400 ms. |
+| `zone` | `{ id, phase, t }` | `phase` is `'down'`, `'up'` or `'tap'`. Tap zones send `tap`. Hold zones send `down` then `up`. |
+| `status` | `PadStatus` | Fires when the connection state changes. |
+| `raw` | `MotionFrame` | Every accepted motion frame, before recognition. |
+
+### PadLayout, ZoneSpec and DisplaySpec
+
+`PadLayout` describes the phone's screen. Send a new one at any time with `pad.layout()`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `orientation` | `'portrait'` or `'landscape'` | How the phone is held. Landscape layouts are drawn upright when the phone is turned. |
+| `gestures` | `GestureName[]` | Which recognisers run: `'tilt'`, `'point'`, `'shake'`. |
+| `zones` | `ZoneSpec[]` | Touch areas. |
+| `display` | `DisplaySpec[]` | Read-outs. Optional. |
+| `title` | `string` | Heading on the phone. Optional. |
+| `theme` | `'ember'` or `'spectral'` | Accent colour: orange or green. Optional. |
+
+`ZoneSpec` is one touch area.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | `string` | Reported in `zone` events. |
+| `label` | `string` | Printed on the zone. |
+| `area` | `'left'`, `'right'`, `'top'`, `'bottom'`, `'center'` or `'full'` | Where it sits on the phone. |
+| `mode` | `'tap'` or `'hold'` | `tap` fires once on touch. `hold` reports `down` and `up`. |
+
+`DisplaySpec` is one read-out. Update it with `pad.display({ [id]: value })`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | `string` | Key in the `DisplayPatch`. |
+| `kind` | `'text'`, `'number'`, `'meter'`, `'image'` or `'notes'` | How the value is drawn. For `image`, the value is a data URL. |
+| `label` | `string` | Caption. Optional. |
+
+### Tuning
+
+Pass `tuning` to `connect()` to change any of these. The defaults are `DEFAULT_TUNING`.
+
+| Key | Default | Unit | What it does |
+|---|---|---|---|
+| `steerMaxDeg` | 40 | degrees | Lean that gives `steer` (and `pitch`) of exactly ±1. A smaller value makes steering touchier. Affects `tilt`. |
+| `steerDeadDeg` | 2 | degrees | Lean around neutral that gives exactly 0, so a resting hand does not drift. Affects `tilt`. |
+| `pointYawDeg` | 22 | degrees | Half-width of the pointing cone. Turning the phone this far from centre puts the dot at the screen edge. Affects `point`. |
+| `pointPitchDeg` | 13 | degrees | The same, for up and down. Affects `point`. |
+| `smoothing` | 0.5 | 0 to 1 | 0 passes the dot through raw. 1 is heavy smoothing that lags but does not jitter. Affects `point`. |
+| `shakeThreshold` | 14 | m/s² | Acceleration (gravity removed) at which a shake starts to count. `strength` rises from 0 at this value to 1 at twice it. Affects `shake`. |
+
+### Other exports
+
+| Name | What it is |
+|---|---|
+| `PadStatus` | `'connected' \| 'reconnecting' \| 'closed'`. |
+| `GestureName` | `'tilt' \| 'point' \| 'shake'`. |
+| `DisplayPatch` | `Record<string, string \| number>`: display id to value. |
+| `MotionFrame` | One sensor sample: `seq`, `t`, `alpha`, `beta`, `gamma`, `ax`, `ay`, `az` and the unit `up` vector. This is the payload of `raw`. |
+| `Transport`, `Channel` | The seam under `connect()`. You only need them to supply your own transport in a test. |
+| `DEFAULT_TUNING` | The `Tuning` defaults above. |

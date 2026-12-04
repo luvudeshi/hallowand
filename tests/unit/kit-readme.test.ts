@@ -533,3 +533,96 @@ describe('kit/README.md pitch and diagram', () => {
     }
   });
 });
+
+describe('kit/README.md reference', () => {
+  const typesSource = readFileSync(join(ROOT, 'kit/src/types.ts'), 'utf8');
+  const stripped = stripComments(typesSource);
+
+  /** Member names of an exported interface, read from the source text. */
+  function members(iface: string): string[] {
+    const m = new RegExp(`export interface ${iface}(?:<[^>]*>)?\\s*\\{([\\s\\S]*?)\\n\\}`).exec(stripped);
+    expect(m, `interface ${iface} not found in types.ts`).not.toBeNull();
+    const found = [...(m?.[1] ?? '').matchAll(/^\s{2}(?:readonly\s+)?(\w+)\s*[?(<:]/gm)].map((x) => x[1] ?? '');
+    expect(found.length, `no members read from ${iface}`).toBeGreaterThan(0);
+    return found;
+  }
+
+  it('reads the member lists it checks (guards the reader itself)', () => {
+    expect(members('PadEvents')).toEqual(['tilt', 'point', 'shake', 'zone', 'status', 'raw']);
+    expect(members('Pad')).toEqual(['kind', 'status', 'on', 'layout', 'display', 'vibrate', 'recenter', 'close']);
+    expect(members('ZoneSpec')).toEqual(['id', 'label', 'area', 'mode']);
+    expect(members('PadLayout')).toEqual(['orientation', 'gestures', 'title', 'theme', 'zones', 'display']);
+  });
+
+  const mentioned = (name: string): boolean => new RegExp(`\\b${name}\\b`).test(readme);
+
+  it('mentions every interface and type alias exported by types.ts (3.1, 3.6)', () => {
+    const names = typeNames(typesSource);
+    expect(names.length).toBeGreaterThan(10);
+    expect(names.filter((n) => !mentioned(n))).toEqual([]);
+  });
+
+  it('mentions DEFAULT_TUNING and connect (3.1)', () => {
+    expect(mentioned('DEFAULT_TUNING')).toBe(true);
+    expect(readme).toMatch(/`connect\(options: ConnectOptions\): Promise<Pad>`/);
+  });
+
+  it('lists every key of PadEvents, with its payload fields (3.2)', () => {
+    const rows = readme.split('\n');
+    for (const key of members('PadEvents')) {
+      expect(rows.some((r) => r.startsWith(`| \`${key}\` |`)), `PadEvents.${key}`).toBe(true);
+    }
+    for (const field of ['steer', 'pitch', 'x', 'y', 'onScreen', 'strength', 'id', 'phase']) {
+      expect(readme, field).toMatch(new RegExp(`\\b${field}\\b`));
+    }
+  });
+
+  it('lists every Pad member (3.2)', () => {
+    const rows = readme.split('\n');
+    for (const key of members('Pad')) {
+      expect(rows.some((r) => r.startsWith(`| \`${key}`)), `Pad.${key}`).toBe(true);
+    }
+  });
+
+  it('lists every field of ConnectOptions, PadLayout, ZoneSpec and DisplaySpec (3.2)', () => {
+    const rows = readme.split('\n');
+    for (const iface of ['ConnectOptions', 'PadLayout', 'ZoneSpec', 'DisplaySpec']) {
+      for (const key of members(iface)) {
+        expect(rows.some((r) => r.startsWith(`| \`${key}\` |`)), `${iface}.${key}`).toBe(true);
+      }
+    }
+  });
+
+  it('has a Tuning table whose defaults equal DEFAULT_TUNING (3.3)', () => {
+    const body = section(readme, 'Tuning');
+    expect(body, 'no Tuning section').not.toBeNull();
+    expect(tuningTable(body ?? '')).toEqual({ ...DEFAULT_TUNING });
+  });
+
+  it('says in words what each Tuning value does and its unit (3.4, 3.5)', () => {
+    const rows = (section(readme, 'Tuning') ?? '').split('\n');
+    const affects: Record<string, string> = {
+      steerMaxDeg: 'tilt',
+      steerDeadDeg: 'tilt',
+      pointYawDeg: 'point',
+      pointPitchDeg: 'point',
+      smoothing: 'point',
+      shakeThreshold: 'shake',
+    };
+    const units: Record<string, RegExp> = {
+      steerMaxDeg: /\| degrees \|/,
+      steerDeadDeg: /\| degrees \|/,
+      pointYawDeg: /\| degrees \|/,
+      pointPitchDeg: /\| degrees \|/,
+      smoothing: /\| 0 to 1 \|/,
+      shakeThreshold: /\| m\/s² \|/,
+    };
+    expect(Object.keys(affects).sort()).toEqual(Object.keys(DEFAULT_TUNING).sort());
+    for (const [key, gesture] of Object.entries(affects)) {
+      const row = rows.find((r) => r.startsWith(`| \`${key}\` |`)) ?? '';
+      expect(row, key).toMatch(units[key] ?? /$^/);
+      expect(row, key).toContain(`Affects \`${gesture}\`.`);
+      expect(row.split('|')[4]?.trim().length ?? 0, key).toBeGreaterThan(30);
+    }
+  });
+});

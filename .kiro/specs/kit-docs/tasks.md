@@ -10,7 +10,7 @@ Tick a box when the task is done and `npm run typecheck` and `npm test` are gree
   - [x] 2.4 Property 4: code line count ignores blanks and comments
   - [x] 2.5 Property 5: tuning table round trip
 - [x] 3. Write `kit/README.md`: title, pitch, Mermaid diagram and the `## Quick start` block. Add the example tests for the quick start (found, at most 15 lines, imports exported, required calls, banned tokens, compiles, and the two mutation checks). _Requirements: 1.1 to 1.7, 2.1 to 2.3_
-- [ ] 4. Add the reference: `connect` and `ConnectOptions`, `Pad`, events, `PadLayout`, `ZoneSpec`, `DisplaySpec`, other exports, and the `Tuning` table. Add tests that every type name, event key, `Pad` method and `Tuning` default is in the Guide. _Requirements: 3.1 to 3.6_
+- [x] 4. Add the reference: `connect` and `ConnectOptions`, `Pad`, events, `PadLayout`, `ZoneSpec`, `DisplaySpec`, other exports, and the `Tuning` table. Add tests that every type name, event key, `Pad` method and `Tuning` default is in the Guide. _Requirements: 3.1 to 3.6_
 - [ ] 5. Add `How the phone reads motion`, summarising `sensors.md`. Add the test that the `up` formula line is verbatim and that the iPhone, sign, `alpha` and calibration points are present. _Requirements: 4.1 to 4.7_
 - [ ] 6. Add `Testing your app`, `Limits` and `Worked examples`. Add tests for required statements, for the `kit/src/transport` import path, and that every relative link resolves. _Requirements: 5.1 to 5.5, 6.1, 6.2, 7.1, 7.2_
 - [ ] 7. Style checks (no emoji, no exclamation mark, sentence-case headings, no secrets) and final run of `npm run typecheck` and `npm test`; confirm with `git status` that only owned files changed. _Requirements: 8.1 to 8.4_
