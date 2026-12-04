@@ -380,10 +380,15 @@ describe('site: the page itself', () => {
     expect(html).toMatch(/<html lang="en">/);
   });
 
-  it('sets the hero facts as a list of three, with no lede (17.2)', () => {
-    const list = /<ul class="facts">([\s\S]*?)<\/ul>/.exec(body)?.[1] ?? '';
-    expect((list.match(/<li>/g) ?? []).length).toBe(3);
-    expect(body).not.toContain('class="lede"');
+  it('sets the hero as headline, then text, then the picture, with no lede or facts (17.1, 17.2)', () => {
+    const hero = body.slice(body.indexOf('<section class="hero'), body.indexOf('<section class="section'));
+    const at = (needle: string) => hero.indexOf(needle);
+    expect(at('<h1')).toBeGreaterThan(-1);
+    expect(at('<h1')).toBeLessThan(at('class="hero-text"'));
+    expect(at('class="hero-text"')).toBeLessThan(at('<figure class="seance"'));
+    expect(hero).not.toContain('class="lede"');
+    expect(hero).not.toContain('class="facts"');
+    expect(siteCss).not.toMatch(/\.(lockup|facts)/);
   });
 
   it('offers the skip link first, to the Workshop (8.3, 14.8)', () => {
@@ -524,8 +529,7 @@ describe('site: the page itself', () => {
     expect(haze).toContain('overflow: hidden;');
     expect(haze).toContain('pointer-events: none;');
     // No hard rule between sections any more: the hairlines are drawn and fade out.
-    // The hero facts strip (17.2) is the one deliberate rule.
-    expect(siteCss.replace(/\.facts \{[^}]*\}/, '')).not.toMatch(/border-top:/);
+    expect(siteCss).not.toMatch(/border-top:/);
     expect(siteCss).toMatch(/\.section::before,\s*\.foot::before \{/);
   });
 });

@@ -215,8 +215,9 @@ The owner asked for the kit to lead the page, with the two apps shown as example
 16.1 IN `section#try`, THE row with "Play Last Ride", "Present with Clicker" and "No phone to hand?" SHALL stand apart from the three numbered steps above it, so "Present with Clicker" does not read as the action for step 2. THE space above the row SHALL be larger than before (44 px): 72 px or more from 900 px up, where the steps and the row share three columns, and 56 px or more below that.
 16.2 THE change SHALL use spacing only: no new colour, rule or box. AT 1280 x 720 and 390 x 844 nothing SHALL overlap, be cut off or scroll sideways.
 
-## Requirement 17: The hero text is a type lockup (issue #118)
+## Requirement 17: The hero is a staggered headline over a maple talking board (issue #118)
 
-17.1 THE headline SHALL keep its words and be set as three parts: "Turn any phone", a small uppercase joining line "into a motion controller for" with a short ember rule before it, and a lighter "any web page.".
-17.2 THE lede paragraph SHALL be replaced by a strip of three numbered facts: "Scan the code", "Tilt, point or tap", "No app, no account".
-17.3 THE change SHALL use only tokens from `tokens.css`, keep every font size at 18 px or more at 1280 px wide, and add no ember background (12.1). THE buttons, the note and the seance picture SHALL stay as they were.
+17.1 THE hero SHALL hold, in this order, one h1 "Turn any phone into a motion controller for any web page." set as two block lines (the second right-aligned from 900 px up), a `.hero-text` block (the buttons and the note, unchanged, with the actions stacked so "Build a controller" comes first), and the seance picture. THE hero SHALL hold no lede and no list of facts.
+17.2 FROM 900 px up, THE headline SHALL span the top row, with the text block and the picture below it in two columns (1 : 2.2), the text block bottom-aligned. BELOW 900 px, THE order on screen SHALL be headline, picture, text.
+17.3 THE spirit board SHALL be drawn as a lit maple board: a maple face and umber marks, both mixed from tokens with `color-mix`, digits in the display face, a dark planchette, and one soft ember glow behind the board.
+17.4 THE change SHALL use only tokens from `tokens.css`, keep every font size at 18 px or more at 1280 px wide, add no ember background (12.1), and leave the motion rules and the other sections as they were.

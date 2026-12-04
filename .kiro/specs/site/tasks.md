@@ -66,5 +66,7 @@ First-look spacing (issue #100):
 
 Hero lockup (issue #118):
 
-- [x] 43. Replace the h1 and lede in `index.html` with the lockup and the facts strip; add the `.lockup` and `.facts` rules and drop `.lede` in `site/site.css`. _Requirements: 17.1, 17.2, 17.3_
-- [x] 44. Update the h1 test and add the facts test in `tests/unit/site-style.test.ts`. _Requirements: 17.1, 17.2_
+- [x] 43. Replace the hero markup in `index.html` with the staggered h1, `.hero-text` and the figure; replace the `.lockup` and `.facts` rules in `site/site.css` with the `.hero-title` grid layout. _Requirements: 17.1, 17.2, 17.4_
+- [x] 44. Update the hero tests in `tests/unit/site-style.test.ts` (headline first, no facts or lede). _Requirements: 17.1, 17.2_
+- [x] 45. Re-colour the spirit board as a maple board with umber marks and a glow behind it in `site/site.css`. _Requirements: 17.3, 17.4_
+- [x] 46. Run typecheck and tests. _Requirements: 17.4_
