@@ -452,3 +452,25 @@ In `tests/property/last-ride-race-duel.property.test.ts`, 200 runs each.
 - **Property 21: Both can finish.** For any seed, with the autopilot driving both seats, the duel ends `over`, both seats stop, and `duelStandings` lists every kart once with places 1..racers. *Validates 16.8, 16.10.*
 - **Property 22: Determinism and purity.** For any seed, config and inputs, two duels stepped the same way are deeply equal, and `stepDuel` and `seatView` leave their arguments unchanged. *Validates 16.1.*
 The one-player race is held to its old behaviour by the present unit and property tests, which stay as they are and must pass unedited, and by Property 18, which ties the duel to it.
+
+## Feel (#61)
+
+### Choices
+
+- **Spin.** `Rival.spin?: number`, seconds left, optional so older states and readers still work. `bumpKart` sets `spin = SPIN_SECONDS` and `bump = SPIN_SECONDS` (so no second bump while it spins). `stepRival` keeps the lane while spinning, aims at `targetSpeed × SPIN_PACE` and slows at `SPIN_DECEL`. The duel uses the same helper, so a rival either human rams spins. No new event type: the view and the sound already know `bump`, and a new member of `RaceEvent` would break the view's exhaustive switch. The spin's start is the `bump` event.
+- **Eased bump.** The trim is `1 − (1 − BUMP_PACE) × slow / BUMP_SECONDS`: `BUMP_PACE` just after the bump, 1 when the slow is over.
+- **Drift the bends.** `into = clamp(curvature × direction / CURVE_MAX, 0, 1)`, from the road under the kart before the step. `updateDrift` takes it as a new last argument, default 0, so its old callers keep their numbers. On a straight the rate is the old one.
+- **Fading part-charge.** Dropped for the deadline (17.4); not built.
+- **Lantern kick.** `kick(boost)`: when no burst runs, a tier 1 burst of `LANTERN_KICK_SECONDS`. The charge is untouched.
+- **Ease out.** `boostFactor(tier, remaining) = 1 + (BOOST_FACTOR[tier] − 1) × smooth(min(1, remaining / BOOST_EASE_SECONDS))`, with `smooth(t) = t²(3 − 2t)`. Full strength until the last `BOOST_EASE_SECONDS`.
+- **The good driver.** Dropped for the deadline (17.7); `autopilot` is unchanged.
+
+### Properties (in `tests/property/last-ride-race-feel.property.test.ts`, 200 runs each)
+
+- **Property 24: A rammed rival spins, slows and recovers.** For any seed and run, a rival's `spin` is within 0..`SPIN_SECONDS`, rises only in a step with a `bump` event for that rival (to exactly `SPIN_SECONDS`), never rises again before it is 0, and while it spins the rival keeps its lane and is never faster than in the step before. After the spin the rival is never stuck: within a few seconds its speed rises again. *Validates 17.1.*
+- **Property 25: Ramming is safe for the player.** For any seed and run, in a step with a `bump` the player's `game.distance` does not fall, the kart stays on the road, and its pace trim is within `BUMP_PACE`..1. *Validates 17.2.*
+- **Property 26: No contact, no spin.** For any seed and run with no `bump` event, no rival ever has a spin above 0 or a bump timer, so the spin rules never touch a race without contact. *Validates 17.1.*
+- **Property 27: A burst eases out.** For any tier and time left, `boostFactor` is within 1..`BOOST_FACTOR[tier]`, is full from `BOOST_EASE_SECONDS` left, never rises as time runs out, never jumps, and is 1 at 0. *Validates 17.6.*
+- **Property 11** (changed on purpose): pace is `boostFactor(activeTier, remaining)` times the eased bump trim, and `boost.factor` equals that formula. The rest of Property 11 stays.
+
+Driver numbers: dropped for the deadline (17.7). No balance knob was changed: `CHARGE_SECONDS` stays 2.4 and `PACE_MAX` 1.04, and `STRAIGHT_CHARGE` is 1, so a drift on a straight charges as before.

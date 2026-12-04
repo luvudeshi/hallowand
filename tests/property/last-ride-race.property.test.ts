@@ -16,6 +16,8 @@ import {
 } from '../../apps/last-ride/src/race';
 import type { RaceConfig, RaceInput, RaceState, Rival } from '../../apps/last-ride/src/race';
 import { rubberBand, targetSpeed } from '../../apps/last-ride/src/race/rivals';
+import { boostFactor } from '../../apps/last-ride/src/race/boost';
+import { bumpTrim } from '../../apps/last-ride/src/race/race';
 
 const RUNS = { numRuns: 200 };
 const EPS = 1e-9;
@@ -372,21 +374,27 @@ describe('last-ride-race properties', () => {
     );
   }, 60000);
 
-  // Property 11 (last-ride-race 3.2, 3.5, 11.4): pace is a boost factor times an optional bump trim
+  // Property 11 (last-ride-race 3.2, 3.5, 11.4, 17.2, 17.6): pace is a boost factor times the bump trim.
+  // Changed on purpose in #61: a burst eases out over its last BOOST_EASE_SECONDS and the bump's
+  // trim eases back to 1, so the pace is no longer one of a few fixed values.
   it('Property 11: pace', () => {
-    const paces = BOOST_FACTOR.flatMap((f) => [f, f * BUMP_PACE]);
     fc.assert(
       fc.property(seedArb, configArb, longRunArb, (seed, config, steps) => {
         const states = trace(createRace(seed, config), steps);
         pairs(states).forEach(([a, b], i) => {
           const dt = Math.min((steps[i] as Step)[1], MAX_DT);
-          expect(paces.some((p) => Math.abs(p - b.pace) < EPS)).toBe(true);
+          // After the race stops the state is frozen and keeps the pace of its last racing step.
+          const trim = a.phase === 'racing' ? bumpTrim(a.bump.slow) : BUMP_PACE;
+          expect(b.pace).toBeGreaterThanOrEqual(trim - EPS);
+          expect(b.pace).toBeLessThanOrEqual(BOOST_FACTOR[3] + EPS);
+          expect(bumpTrim(a.bump.slow)).toBeGreaterThanOrEqual(BUMP_PACE - EPS);
           expect(b.displaySpeed).toBeCloseTo(b.game.speed * b.pace, 9);
           expect(b.boost.remaining).toBeGreaterThanOrEqual(0);
           expect(b.boost.remaining).toBeLessThanOrEqual(BOOST_SECONDS[3]);
           expect(b.boost.active).toBe(b.boost.remaining > 0);
           expect(b.boost.active).toBe(b.boost.activeTier > 0);
-          expect(b.boost.factor).toBe(BOOST_FACTOR[b.boost.activeTier]);
+          expect(b.boost.factor).toBeCloseTo(boostFactor(b.boost.activeTier, b.boost.remaining), 12);
+          expect(b.boost.factor).toBeLessThanOrEqual(BOOST_FACTOR[b.boost.activeTier] + EPS);
           // The wrapped game's clock runs at the pace, and never faster.
           const gameTime = b.game.time - a.game.time;
           expect(gameTime).toBeLessThanOrEqual(dt * b.pace + EPS);

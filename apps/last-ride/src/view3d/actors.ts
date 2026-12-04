@@ -28,6 +28,18 @@ const RIVAL_LATERAL = 4; // m/s, a rival's top sideways speed in the race layer
 const SHOW_BEHIND = 60;
 const SHOW_AHEAD = 320;
 
+// A rammed rival spins once (#61). The race layer's SPIN_SECONDS; the snapshot may carry the
+// spin as a share (1 just rammed, 0 done). Until it does, a touch with the player starts one.
+const SPIN_SECONDS = 0.9;
+const TOUCH_Z = 3.2; // the hearse's and a rival's half lengths added
+const TOUCH_X = 1.6; // their half widths added
+const WOBBLE = 0.22; // radians: the player's kart shakes this much when it hits something
+
+function smooth(t: number): number {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+}
+
 interface RivalSlot {
   kart: KartModel;
   z: number;
@@ -35,6 +47,8 @@ interface RivalSlot {
   speed: number;
   steer: number;
   seen: boolean;
+  spin: number; // seconds of spin left
+  touching: boolean;
 }
 
 export interface Actors {
@@ -71,7 +85,7 @@ export function makeActors(roadWidth: number): Actors {
   function rivalFor(character: RacerCharacter): RivalSlot {
     let slot = rivals.get(character);
     if (!slot) {
-      slot = { kart: buildKart(RACER_ID[character] ?? 'plain'), z: 0, x: 0, speed: 0, steer: 0, seen: false };
+      slot = { kart: buildKart(RACER_ID[character] ?? 'plain'), z: 0, x: 0, speed: 0, steer: 0, seen: false, spin: 0, touching: false };
       group.add(slot.kart.root);
       rivals.set(character, slot);
     }
@@ -139,6 +153,8 @@ export function makeActors(roadWidth: number): Actors {
       player.up.z = frame.up.z;
       // The nose turns into the bend, and further when the tail steps out in a drift.
       playerKart.root.rotateY(-(f.lean * 0.1 + f.slide * 0.36));
+      // A hit shakes the kart for a moment (#61).
+      if (f.hit > 0 && !f.reduced) playerKart.root.rotateY(Math.sin(f.time * 30) * WOBBLE * f.hit);
       pose.time = f.time;
       pose.speed = moving ? s.speed : 0;
       pose.steer = f.lean;
@@ -167,16 +183,33 @@ export function makeActors(roadWidth: number): Actors {
         }
         slot.z = rival.z;
         slot.x = rival.x;
+
+        // The spin: from the snapshot when it carries one, else from a fresh touch.
+        const told = (rival as { readonly spin?: number }).spin;
+        const touching = moving && Math.abs(rival.z - s.distance) < TOUCH_Z && Math.abs(rival.x - s.x) < TOUCH_X;
+        if (typeof told === 'number' && Number.isFinite(told)) {
+          slot.spin = Math.max(0, Math.min(1, told)) * SPIN_SECONDS;
+        } else {
+          if (touching && !slot.touching && slot.spin <= 0) slot.spin = SPIN_SECONDS;
+          else if (dt > 0) slot.spin = Math.max(0, slot.spin - dt);
+        }
+        slot.touching = touching;
+        if (!moving) slot.spin = 0;
+
         if (!slot.seen) continue;
-        place(slot.kart.root, track, frame, rival.z, rival.x, 0.02);
+        const turn = slot.spin > 0 ? 1 - slot.spin / SPIN_SECONDS : 0; // 0..1 through the spin
+        const hop = slot.spin > 0 && !f.reduced ? Math.sin(Math.PI * turn) * 0.18 : 0;
+        place(slot.kart.root, track, frame, rival.z, rival.x, 0.02 + hop);
         slot.kart.root.rotateY(-slot.steer * 0.14);
+        // One full turn, quick at first and slowing to a stop. Reduced motion: no turn.
+        if (slot.spin > 0 && !f.reduced) slot.kart.root.rotateY(2 * Math.PI * smooth(turn));
         pose.time = f.time + rival.id * 1.7;
         pose.speed = slot.speed;
         pose.steer = slot.steer;
         pose.drift = 0;
         pose.boost = 0;
         pose.brake = false;
-        pose.hit = 0;
+        pose.hit = slot.spin > 0 ? slot.spin / SPIN_SECONDS : 0;
         pose.reduced = f.reduced;
         slot.kart.tick(pose, dt);
       }
@@ -196,6 +229,8 @@ export function makeActors(roadWidth: number): Actors {
       for (const slot of rivals.values()) {
         slot.speed = 0;
         slot.steer = 0;
+        slot.spin = 0;
+        slot.touching = false;
       }
     },
   };
