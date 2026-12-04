@@ -11,7 +11,7 @@ Recording setup:
 - Voice-over recorded separately in a quiet room, read from the lines below.
 
 Prep checklist:
-- [ ] Production URL open: https://planchette-mocha.vercel.app
+- [ ] Production URL open: https://hallowand.vercel.app
 - [ ] Phone on the same Wi-Fi, brightness up, Do Not Disturb on, screen lock off
 - [ ] Sound on the laptop up (Last Ride's engine is synthesised)
 - [ ] Kiro open on `.kiro/specs/kit-gestures/requirements.md`, `.kiro/hooks/` and `.kiro/steering/sensors.md` for the Kiro section

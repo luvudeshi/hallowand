@@ -6,7 +6,7 @@ Items marked **(you)** need a human. Everything else is done or being done by th
 
 ## 1. Real-phone test — 15 minutes **(you)**
 
-On the laptop open https://planchette-mocha.vercel.app. Phone on the same Wi-Fi.
+On the laptop open https://hallowand.vercel.app. Phone on the same Wi-Fi.
 
 | Check | Expected | Result |
 |---|---|---|
@@ -34,7 +34,7 @@ The Kiroween FAQ says work done in another AI coding tool does not count as Kiro
 
 ## 3a. Make the repository public **(you)**
 
-GitHub → `luvudeshi/planchette` → Settings → General → Danger zone → Change visibility → Public. Then check the repo page's **About** box shows **MIT license**. The agents keep the repo free of secrets (CI checks every push), but glance at the latest CI run before flipping.
+GitHub → `luvudeshi/hallowand` → Settings → General → Danger zone → Change visibility → Public. Then check the repo page's **About** box shows **MIT license**. The agents keep the repo free of secrets (CI checks every push), but glance at the latest CI run before flipping.
 
 Run the final rules check after it is public:
 
@@ -54,8 +54,8 @@ Text is in [`docs/devpost.md`](devpost.md); the Kiro write-up is [`docs/kiro.md`
 - [ ] Project name, tagline, description (inspiration / what it does / how we built it / challenges / accomplishments / learned / next)
 - [ ] Category: **Skeleton Crew**
 - [ ] Bonus prizes ticked: Best Demo; Blog and Social Blitz only if posted
-- [ ] App URL: https://planchette-mocha.vercel.app (no login needed)
-- [ ] GitHub URL: https://github.com/luvudeshi/planchette (public)
+- [ ] App URL: https://hallowand.vercel.app (no login needed)
+- [ ] GitHub URL: https://github.com/luvudeshi/hallowand (public)
 - [ ] YouTube URL (public)
 - [ ] "How Kiro was used" — paste from `docs/kiro.md`
 - [ ] Built with: kiro, kiro-cli, typescript, vite, webrtc, peerjs, pdf.js, canvas, web-audio, fast-check, vitest, vercel
