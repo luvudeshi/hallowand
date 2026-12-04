@@ -13,6 +13,8 @@
 
 html {
   background-color: var(--ink);
+  /* In a narrow window the page scrolls. Leave room for the focus ring when Tab scrolls it. */
+  scroll-padding: 8px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -176,6 +178,8 @@ body::before {
 .ws-col--design {
   padding: 14px 16px 16px;
   overflow-y: auto;
+  /* When Tab scrolls to a control, leave room for its focus ring (3 px, 2 px away). */
+  scroll-padding: 8px;
   scrollbar-color: var(--ink-3) transparent;
 }
 
@@ -722,11 +726,18 @@ body::before {
   color: var(--bone);
 }
 
+/* A tab sits 1 px from the edge of its column, which cuts a ring drawn outside it. */
+.ws-tab:focus-visible {
+  outline-offset: -3px;
+}
+
 .ws-panel {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding: 12px 14px 14px;
+  /* Room for the focus ring when Tab scrolls to a control, as in the Design column. */
+  scroll-padding: 8px;
   scrollbar-color: var(--ink-3) transparent;
 }
 

@@ -136,6 +136,32 @@ describe('workshop.css: an option that cannot be picked, and the focus ring of a
   });
 });
 
+// Focus rings need 5 px of room (3 px wide, 2 px away). Spec: .kiro/specs/kit-workshop/ (requirement 16).
+describe('workshop.css: every focus ring shows whole', () => {
+  const decl = (selector: string, prop: string): string | undefined => rules.find((r) => r.selector === selector && r.inside.length === 0)?.decls.find(([p]) => p === prop)?.[1];
+  const ROOM = 3 + 2;
+
+  it('the ring is 3 px wide and 2 px away, which the rules below rely on', () => {
+    expect(decl('.ws :focus-visible', 'outline')).toBe('3px solid var(--spectral)');
+    expect(decl('.ws :focus-visible', 'outline-offset')).toBe('2px');
+  });
+
+  it('draws the ring of a tab inside the tab (16.1)', () => {
+    expect(decl('.ws-tab:focus-visible', 'outline-offset')).toBe('-3px');
+  });
+
+  it('leaves room for the ring when Tab scrolls the Design column or a panel (16.2)', () => {
+    for (const selector of ['.ws-col--design', '.ws-panel']) {
+      expect(decl(selector, 'overflow-y')).toBe('auto');
+      expect(Number.parseFloat(decl(selector, 'scroll-padding') ?? '0')).toBeGreaterThanOrEqual(ROOM);
+    }
+  });
+
+  it('leaves the same room when the page itself scrolls, in a narrow window (16.2)', () => {
+    expect(Number.parseFloat(decl('html', 'scroll-padding') ?? '0')).toBeGreaterThanOrEqual(ROOM);
+  });
+});
+
 // The controls under the preview phone. Spec: .kiro/specs/kit-workshop/ (requirement 13.1, 13.2).
 describe('workshop.css: the controls row with three motions', () => {
   const decl = (selector: string, prop: string): string | undefined => rules.find((r) => r.selector === selector && r.inside.length === 0)?.decls.find(([p]) => p === prop)?.[1];
