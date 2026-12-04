@@ -19,8 +19,8 @@ export const RIDE_LAYOUT: PadLayout = {
   ],
   display: [
     { id: 'place', kind: 'text', label: 'Place' },
-    { id: 'lap', kind: 'text', label: 'Lap' },
-    { id: 'speed', kind: 'number', label: 'km/h' },
+    { id: 'lap', kind: 'text' },
+    { id: 'speed', kind: 'text', label: 'Speed' },
     { id: 'boost', kind: 'meter', label: 'Soul boost' },
     { id: 'status', kind: 'text' },
   ],
@@ -29,7 +29,7 @@ export const RIDE_LAYOUT: PadLayout = {
 export interface Readouts {
   place: string;
   lap: string;
-  speed: number; // whole km/h
+  speed: string; // "142 km/h"
   boost: number; // 0..1 in steps of 0.05
   status: string;
 }
@@ -54,9 +54,9 @@ export function statusLine(screen: Screen, snapshot: RideSnapshot): string {
 
 export function readoutsOf(snapshot: RideSnapshot, screen: Screen): Readouts {
   return {
-    place: ordinal(snapshot.position),
-    lap: formatLap(snapshot.lap, snapshot.laps),
-    speed: Math.round(clamp(finite(snapshot.speed) * 3.6, 0, 999)),
+    place: `${ordinal(snapshot.position)} of ${Math.max(1, Math.round(finite(snapshot.racers, 1)))}`,
+    lap: `Lap ${formatLap(snapshot.lap, snapshot.laps)}`,
+    speed: `${Math.round(clamp(finite(snapshot.speed) * 3.6, 0, 999))} km/h`,
     boost: Math.round(clamp(finite(snapshot.boostCharge), 0, 1) * 20) / 20,
     status: statusLine(screen, snapshot),
   };

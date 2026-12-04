@@ -44,7 +44,7 @@ Press **Summon your phone** on the title screen and scan the code, or borrow the
 
 The phone shows your place, the lap, the speed, the boost meter and one line of status. It buzzes once when you hit something and twice when a boost fires.
 
-The keyboard keeps working while a phone is connected. With a phone connected, Space belongs to the ghost phone (it is its shake), so use Shift for the boost on the keyboard.
+The keyboard keeps working while a phone is connected. The ghost phone takes a few keys for itself while it is up: the arrows, A and D tilt it, Space shakes it, and 1 and 2 press brake and gas. They do the same job in the race, so nothing changes for your hands. Up, Down, W, S, Shift, P, R and M still go straight to the game.
 
 ### Drift and the soul boost
 
@@ -90,9 +90,10 @@ pad.on('zone', (zone) => { /* 'gas' and 'brake', down and up */ });
 pad.on('shake', () => { /* spend the soul boost */ });
 pad.on('status', (status) => { /* pause when the phone drops */ });
 
-pad.display({ place: '3rd', lap: '2 / 3', speed: 142, boost: 0.65, status: 'Shake to boost.' });
+pad.display({ place: '3rd of 8', lap: 'Lap 2 / 3', speed: '142 km/h', boost: 0.65, status: 'Shake to boost.' });
 pad.vibrate(80);            // a hit
 pad.vibrate([40, 60, 40]);  // a boost
+pad.recenter();             // at "Go": the way the phone is held now is straight ahead
 ```
 
 The layout (`RIDE_LAYOUT` in `src/view/readouts.ts`) is landscape, with the `tilt` and `shake` gestures, a `brake` zone on the left and a `gas` zone on the right (both hold), and five read-outs: `place`, `lap`, `speed`, `boost` (a meter) and `status`. Read-outs are sent at most ten times a second, and only the values that changed.

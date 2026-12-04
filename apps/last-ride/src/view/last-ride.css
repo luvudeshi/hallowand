@@ -231,6 +231,10 @@ body {
 /* The kit draws its pairing overlay and the ghost phone in here. The layer itself
    lets clicks through; only what the kit puts in it takes them. */
 .ride__pairing {
+  /* The HUD is laid out at 1280 by 720 and scaled by the smaller ratio. The ghost phone
+     sits on the right edge, just above the speed plaque (20 + 88 + 12 at full size). */
+  --pl-ghost-right: calc(min(100vw / 1280, 100vh / 720) * 20);
+  --pl-ghost-bottom: calc(min(100vw / 1280, 100vh / 720) * 120);
   position: absolute;
   inset: 0;
   pointer-events: none;

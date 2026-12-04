@@ -132,10 +132,12 @@ export function startApp(root: HTMLElement): void {
         act('pause');
         break;
       case 'closed':
+        // The kit puts its own screen up with "Scan again", which revives the same pad.
+        // Our "Drive with the keyboard instead" button sits above it.
         act('pause');
-        setPairing('closed');
+        setPairing('asking');
         ui.setPhone('lost');
-        ui.say('The phone has gone quiet. Arrow keys or WASD will drive.');
+        ui.say('The phone has gone quiet. Scan again, or drive with the arrow keys or WASD.');
         break;
       case 'failed':
         setPairing('closed');
@@ -205,6 +207,8 @@ export function startApp(root: HTMLElement): void {
           break;
         case 'go':
           goAt = performance.now();
+          // The player is holding the phone to drive by now: that pose is "straight ahead".
+          phone.recenter();
           ui.say('Go.');
           break;
         case 'lap':
@@ -237,6 +241,9 @@ export function startApp(root: HTMLElement): void {
 
   function onKey(event: KeyboardEvent, down: boolean): void {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    // A press the ghost phone already took (arrows, A, D, Space, 1, 2) is its own:
+    // counting it here too would steer or boost twice. Releases always count.
+    if (down && event.defaultPrevented) return;
     const command = commandFor(event.code);
     if (!command) return;
     // Enter and Space on a button belong to that button. The pairing overlay keeps its own keys too.
@@ -250,11 +257,8 @@ export function startApp(root: HTMLElement): void {
 
     switch (command) {
       case 'boost':
+      case 'boost-space': // with the ghost phone up, Space is its shake and never gets here
         boostAsked = true;
-        break;
-      case 'boost-space':
-        // The ghost phone uses Space for its own shake, so leave it alone while a pad is connected.
-        if (!phone.connected) boostAsked = true;
         break;
       case 'pause':
         act('toggle-pause');
@@ -273,9 +277,10 @@ export function startApp(root: HTMLElement): void {
     }
   }
 
-  // Capture phase, so the keys still arrive when another listener on the page stops them.
-  window.addEventListener('keydown', (event) => onKey(event, true), true);
-  window.addEventListener('keyup', (event) => onKey(event, false), true);
+  // Bubble phase on purpose: the kit's ghost phone listens in the capture phase and marks
+  // the keys it takes with preventDefault(), and this listener must run after it to see that.
+  window.addEventListener('keydown', (event) => onKey(event, true));
+  window.addEventListener('keyup', (event) => onKey(event, false));
   window.addEventListener('blur', () => act('blur'));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) act('blur');

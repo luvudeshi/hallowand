@@ -27,7 +27,7 @@ const KEY_MAP: Readonly<Record<string, KeyCommand>> = {
   KeyS: 'brake',
   ShiftLeft: 'boost',
   ShiftRight: 'boost',
-  Space: 'boost-space', // only used while no pad is connected: the virtual phone owns Space
+  Space: 'boost-space', // the ghost phone takes Space first when it is up (its shake)
   KeyP: 'pause',
   Escape: 'pause',
   Enter: 'start',

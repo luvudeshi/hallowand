@@ -362,9 +362,9 @@ describe('Last Ride view: phone read-outs', () => {
   // Property 21 (last-ride-view 6.5): pad read-outs
   it('Property 21: a patch holds exactly what changed, or is null', () => {
     const readoutsArb: fc.Arbitrary<Readouts> = fc.record({
-      place: fc.constantFrom('1st', '2nd', '8th'),
-      lap: fc.constantFrom('1 / 3', '2 / 3'),
-      speed: fc.integer({ min: 0, max: 3 }),
+      place: fc.constantFrom('1st of 8', '2nd of 8', '8th of 8'),
+      lap: fc.constantFrom('Lap 1 / 3', 'Lap 2 / 3'),
+      speed: fc.constantFrom('0 km/h', '88 km/h', '142 km/h'),
       boost: fc.constantFrom(0, 0.5, 1),
       status: fc.constantFrom('Tilt to steer.', 'Ready.'),
     });

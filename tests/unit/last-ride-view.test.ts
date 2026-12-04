@@ -116,7 +116,7 @@ describe('Last Ride view: the phone layout', () => {
     expect(RIDE_LAYOUT.display?.map((d) => [d.id, d.kind])).toEqual([
       ['place', 'text'],
       ['lap', 'text'],
-      ['speed', 'number'],
+      ['speed', 'text'],
       ['boost', 'meter'],
       ['status', 'text'],
     ]);
@@ -125,7 +125,7 @@ describe('Last Ride view: the phone layout', () => {
   it('writes read-outs and a status line from a snapshot', () => {
     const ride = newRide(7);
     const readouts = readoutsOf(ride.snapshot, 'racing');
-    expect(readouts).toEqual({ place: '8th', lap: '1 / 3', speed: 0, boost: 0, status: 'Ready.' });
+    expect(readouts).toEqual({ place: '8th of 8', lap: 'Lap 1 / 3', speed: '0 km/h', boost: 0, status: 'Ready.' });
     expect(statusLine('title', ride.snapshot)).toBe('Hold gas to start.');
     for (const screen of ['title', 'racing', 'paused', 'finished', 'over'] as const) {
       expect(statusLine(screen, ride.snapshot)).not.toMatch(/!/);

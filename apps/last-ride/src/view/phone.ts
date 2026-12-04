@@ -29,6 +29,8 @@ export interface Phone {
   /** Send the read-outs that changed since the last call. */
   show(readouts: Readouts): void;
   vibrate(pattern: number | number[]): void;
+  /** Make the way the phone is held right now mean "straight ahead". */
+  recenter(): void;
 }
 
 export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone {
@@ -37,26 +39,13 @@ export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone {
   let asking = false;
   let input: PadInput = NO_PAD;
   let sent: Readouts | null = null;
-  let unsubscribe: (() => void)[] = [];
 
-  function drop(): void {
-    for (const off of unsubscribe) {
-      try {
-        off();
-      } catch {
-        // An unsubscribe that throws has nothing left to undo.
-      }
-    }
-    unsubscribe = [];
+  function fail(reason: unknown): void {
+    asking = false;
     pad = null;
     live = false;
     input = NO_PAD;
     sent = null;
-  }
-
-  function fail(reason: unknown): void {
-    asking = false;
-    drop();
     const why = reason instanceof Error ? reason.message.replace(/^\[planchette\]\s*/, '') : String(reason);
     console.warn(`[planchette] Last Ride: no phone (${why}). Arrow keys or WASD still drive.`);
     handlers.status('failed');
@@ -68,28 +57,27 @@ export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone {
     live = next.status === 'connected';
     input = NO_PAD;
     sent = null;
-    unsubscribe = [
-      next.on('tilt', (tilt) => {
-        input = reducePad(input, { type: 'tilt', steer: tilt.steer });
-      }),
-      next.on('zone', (zone) => {
-        input = reducePad(input, { type: 'zone', id: zone.id, phase: zone.phase });
-        if (zone.id === 'gas' && zone.phase === 'down') handlers.gas();
-      }),
-      next.on('shake', () => handlers.shake()),
-      next.on('status', (status) => {
-        input = reducePad(input, { type: 'status', status });
-        live = status === 'connected';
-        if (status === 'connected') sent = null; // a phone that came back gets every read-out again
-        if (status === 'closed') drop();
-        handlers.status(status);
-      }),
-    ];
+    next.on('tilt', (tilt) => {
+      input = reducePad(input, { type: 'tilt', steer: tilt.steer });
+    });
+    next.on('zone', (zone) => {
+      input = reducePad(input, { type: 'zone', id: zone.id, phase: zone.phase });
+      if (zone.id === 'gas' && zone.phase === 'down') handlers.gas();
+    });
+    next.on('shake', () => handlers.shake());
+    next.on('status', (status) => {
+      input = reducePad(input, { type: 'status', status });
+      live = status === 'connected';
+      if (status === 'connected') sent = null; // a phone that came back gets every read-out again
+      // On 'closed' the Pad and these handlers are kept: the kit's "Scan again" revives the same Pad.
+      handlers.status(status);
+    });
     handlers.status(live ? 'connected' : 'reconnecting');
   }
 
   return {
     summon() {
+      // A pad that closed is still ours: the kit's own screen offers "Scan again" for it.
       if (asking || pad) return;
       asking = true;
       try {
@@ -124,6 +112,14 @@ export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone {
         pad.vibrate(pattern);
       } catch {
         // Vibration is a nicety; the race does not depend on it.
+      }
+    },
+    recenter() {
+      if (!pad || !live) return;
+      try {
+        pad.recenter();
+      } catch {
+        // The old centre is still a centre.
       }
     },
   };

@@ -161,14 +161,16 @@ game at once.
 2. WHILE Up or W is held THE SYSTEM SHALL apply the gas, and WHILE Down or S is held it SHALL brake.
 3. WHEN a steering key is pressed or released THE SYSTEM SHALL ease the steering towards its target instead
    of jumping, and the eased value shall stay within -1..1.
-4. WHEN Shift is pressed THE SYSTEM SHALL ask the race to spend the soul boost. WHEN Space is pressed and no
-   pad is connected THE SYSTEM SHALL do the same. WHILE a pad is connected THE SYSTEM SHALL leave Space
-   alone, because the virtual phone uses it for a shake.
+4. WHEN Space or Shift is pressed THE SYSTEM SHALL ask the race to spend the soul boost.
 5. WHEN the page loses focus THE SYSTEM SHALL treat every key as released.
 6. THE SYSTEM SHALL accept the keyboard at all times, whether or not a pad is connected.
 7. WHEN M is pressed THE SYSTEM SHALL switch the sound off or on.
 8. WHEN Enter or Space is pressed while a button has the focus THE SYSTEM SHALL leave the key to that
    button, so that one press never does two things.
+9. WHEN a key press was already taken by the kit's ghost phone (the event says `defaultPrevented`) THE
+   SYSTEM SHALL ignore that press, so that no key steers or boosts twice. The ghost phone takes the arrow
+   keys, A and D (its tilt), Space (its shake) and 1 and 2 (brake and gas). Every other key SHALL still
+   drive the game.
 
 ### Requirement 6: Phone
 
@@ -180,19 +182,21 @@ steers the kart and a shake fires the boost.
 1. WHEN the player presses "Summon your phone" THE SYSTEM SHALL call `connect()` from `planchette`, with
    app name "Last Ride", its own pairing layer as the mount, and a landscape layout: gestures
    `['tilt', 'shake']`; zone `brake` (left, hold) and zone `gas` (right, hold); displays `place` (text),
-   `lap` (text), `speed` (number), `boost` (meter) and `status` (text). It SHALL not call `connect()`
-   again while a pad is connected or being asked for.
+   `lap` (text), `speed` (text), `boost` (meter, labelled "Soul boost") and `status` (text). It SHALL not
+   call `connect()` again while it holds a pad or is asking for one.
 2. WHEN the pad sends a `tilt` event THE SYSTEM SHALL use its `steer` value as the steering input.
 3. WHILE the pad's `gas` zone is held THE SYSTEM SHALL apply the gas, and WHILE its `brake` zone is held it
    SHALL brake.
 4. WHEN the pad sends a `shake` event THE SYSTEM SHALL ask the race to spend the soul boost.
-5. WHILE a pad is connected THE SYSTEM SHALL send `place`, `lap`, `speed`, `boost` and `status` to it with
-   `pad.display()`, no more than 10 times a second, and only the values that changed.
+5. WHILE a pad is connected THE SYSTEM SHALL send `place` ("3rd of 8"), `lap` ("Lap 2 / 3"), `speed`
+   ("142 km/h"), `boost` (a fraction 0..1) and `status` to it with `pad.display()`, no more than 10 times
+   a second, and only the values that changed.
 6. WHEN the logic reports a `hit` event THE SYSTEM SHALL call `pad.vibrate(80)`. WHEN the race reports a
    `boost` event THE SYSTEM SHALL call `pad.vibrate([40, 60, 40])`. WHEN the race reports a `bump` event
    THE SYSTEM SHALL call `pad.vibrate(30)`.
 7. WHEN the pad's status becomes `reconnecting` or `closed` THE SYSTEM SHALL release the pad's gas, brake
-   and steering, and pause a race in progress.
+   and steering, and pause a race in progress. On `closed` it SHALL keep the pad and its handlers and show
+   the pairing layer again, because the kit's "Scan again" revives the same pad.
 8. IF `connect()` throws, rejects or never resolves THEN THE SYSTEM SHALL keep running with the keyboard,
    and shall tell the player in one sentence that the keyboard drives.
 9. THE SYSTEM SHALL add the keyboard and pad steering together and clamp the sum to -1..1. Gas is on when
@@ -201,6 +205,10 @@ steers the kart and a shake fires the boost.
     instead" above it, which puts the pairing layer away and hands the focus back to the game.
 11. WHEN the pad's gas zone is pressed on the title screen, the pause screen or an end screen THE SYSTEM
     SHALL start or carry on the race, as Enter does.
+12. WHEN the countdown ends THE SYSTEM SHALL call `pad.recenter()`, so that the way the phone is held at
+    the start means straight ahead.
+13. THE SYSTEM SHALL place the kit's ghost phone on the right edge above the speed plaque, clear of every
+    HUD plaque, by setting `--pl-ghost-right` and `--pl-ghost-bottom` on the pairing layer.
 
 ### Requirement 7: Sound
 

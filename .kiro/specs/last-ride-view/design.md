@@ -268,7 +268,7 @@ saws and a sub square through a low-pass filter; every one-shot is a short tone 
 ```ts
 // readouts.ts
 export const RIDE_LAYOUT: PadLayout;
-export interface Readouts { place: string; lap: string; speed: number; boost: number; status: string }
+export interface Readouts { place: string; lap: string; speed: string; boost: number; status: string }  // "3rd of 8", "Lap 2 / 3", "142 km/h", 0..1
 export function statusLine(screen: Screen, snapshot: RideSnapshot): string;
 export function readoutsOf(snapshot: RideSnapshot, screen: Screen): Readouts;
 export function readoutPatch(prev: Readouts | null, next: Readouts): DisplayPatch | null;
@@ -277,7 +277,7 @@ export function readoutPatch(prev: Readouts | null, next: Readouts): DisplayPatc
 export type PhoneEvent = 'connected' | 'reconnecting' | 'closed' | 'failed';
 export interface PhoneHandlers { status(event: PhoneEvent): void; gas(): void; shake(): void }
 export interface Phone { summon(): void; readonly input: PadInput | null; readonly connected: boolean; readonly asking: boolean;
-  show(readouts: Readouts): void; vibrate(pattern: number | number[]): void }
+  show(readouts: Readouts): void; vibrate(pattern: number | number[]): void; recenter(): void }
 export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone;
 ```
 
@@ -297,9 +297,16 @@ export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone;
   connects the layer stays up (it holds the ghost phone) and the summon button is hidden.
 - **Ride again.** `restart()` in `app.ts` sends the `restart` action: key R, the in-race bar, the pause
   screen and both end screens. End screens ignore it for `END_HOLD` seconds.
-- **Keys.** One `keydown` and one `keyup` listener on `window`, in the capture phase. Enter and Space are
-  left alone when a button has the focus or the pairing screen is up. Space spends the boost only while no
-  pad is connected; Shift always does.
+- **Keys.** One `keydown` and one `keyup` listener on `window`, in the bubble phase. The kit's ghost phone
+  listens in the capture phase and calls `preventDefault()` on the keys it takes, so the view runs after
+  it and skips any press with `defaultPrevented`. Releases always count. Enter and Space are left alone
+  when a button has the focus or the pairing screen is up. Space and Shift spend the boost.
+- **A dropped phone.** On `reconnecting` the race pauses and the kit shows its own notice. On `closed` the
+  pad and its handlers are kept, the pairing layer comes back (the kit's screen there offers "Scan
+  again"), and the view's keyboard button sits above it.
+- **Recentre.** `phone.recenter()` is called on the `go` event.
+- **Ghost phone place.** `.ride__pairing` sets `--pl-ghost-right` and `--pl-ghost-bottom` from the HUD
+  scale `min(100vw / 1280, 100vh / 720)`: 20 and 120 design pixels, just above the speed plaque.
 - **The arch.** The bone arch stands 14 m past each lap line (`ARCH_AHEAD`), so on the grid it frames the
   road ahead instead of sitting on the kart. Floating candles hang between the line and the arch.
 
@@ -403,14 +410,15 @@ names) and the R key.
 ## Assumptions about other people's code
 
 - **Race layer (#16).** Used as its README describes; see "The adapter and the snapshot".
-- **`connect()` (#4).** Not on `main` when this was written: it still rejects, so the phone path has only
-  been read, not run. From the code on its branch the view assumes: the pairing screen, the ghost phone and
-  the reconnect notice are all added inside `mount`; the pairing screen has no close button; `Pad.on`
-  returns an unsubscribe function; `pad.status` is `'connected'` when `connect()` resolves.
+- **`connect()` (#4).** Merged into this branch from `task/4-kit-screen` (PR #35) to type-check against
+  it. The phone path type-checks but has not been run in a browser. The view relies on: the pairing
+  screen, the ghost phone and the reconnect notice are all added inside `mount`; the pairing screen has no
+  close button; `pad.status` is `'connected'` when `connect()` resolves; after `closed` the kit's "Scan
+  again" revives the same pad.
 - **`boost` meter read-out (#5).** Sent as a number in 0..1, in steps of 0.05.
-- **Ghost phone keys (#4).** It listens for the arrow keys, A and D (tilt), the digit keys (zones, 1 is
-  brake and 2 is gas) and Space (shake). The view also listens to the arrow keys; both sources are added
-  and clamped, so pressing Left steers left either way. Space is left to the pad while one is connected.
+- **Ghost phone (#4).** It takes the arrow keys, A and D (tilt), Space (shake) and 1 and 2 (brake and gas)
+  in the capture phase and marks them with `preventDefault()`. It is 368 px wide in landscape and is
+  placed with the `--pl-ghost-*` custom properties on the mount.
 
 ## Error handling
 
