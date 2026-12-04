@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
 import { broadcastTransport } from '../../kit/src/transport/broadcast';
-import { createFakeBroadcastBus } from '../../kit/src/transport/fakes';
+import { peerErrorCode, type TransportErrorCode } from '../../kit/src/transport/errors';
+import { hostPeerId, peerTransport } from '../../kit/src/transport/peer';
+import { FakeBroker, createFakeBroadcastBus } from '../../kit/src/transport/fakes';
 import { loopbackPair, loopbackTransport } from '../../kit/src/transport/loopback';
 
 const RUNS = { numRuns: 200 };
@@ -226,6 +228,121 @@ describe('broadcast transport properties', () => {
         expect(atScreen).toEqual(sentByPhone);
         expect(atPhone).toEqual(sentByScreen);
         expect(closes).toBe(0);
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe('peer transport properties', () => {
+  async function pairUp(room: string, motionOpens: boolean) {
+    const broker = new FakeBroker();
+    if (!motionOpens) broker.neverOpen.add('motion');
+    const transport = peerTransport({ createPeer: broker.createPeer });
+    const hosting = transport.host(room);
+    const phone = await transport.join(room);
+    const screen = await hosting;
+    return { broker, phone, screen };
+  }
+
+  // Property 8 (kit-transport 4.9, 4.10, 4.12): routing between the two connections
+  it('Property 8: reliable sends use the reliable connection; unreliable ones use motion only when it is open', async () => {
+    const step = fc.record({
+      from: fc.constantFrom('screen' as const, 'phone' as const),
+      data: message,
+      reliable: fc.constantFrom(true, false, undefined),
+    });
+    await fc.assert(
+      fc.asyncProperty(fc.array(step, { maxLength: 40 }), fc.boolean(), async (steps, motionOpens) => {
+        const { broker, phone, screen } = await pairUp('ABCDE', motionOpens);
+        const [screenPeer, phonePeer] = [broker.created[0]!, broker.created[1]!];
+        const atScreen: string[] = [];
+        const atPhone: string[] = [];
+        screen.onMessage((d) => atScreen.push(d));
+        phone.onMessage((d) => atPhone.push(d));
+        await flush();
+
+        const expected = {
+          phone: { reliable: [] as string[], motion: [] as string[] },
+          screen: { reliable: [] as string[], motion: [] as string[] },
+        };
+        steps.forEach((s, i) => {
+          const data = `${i}|${s.data}`; // unique, so equal payloads on different connections stay distinguishable
+          const end = s.from === 'phone' ? phone : screen;
+          end.send(data, s.reliable === undefined ? undefined : { reliable: s.reliable });
+          const viaMotion = s.reliable === false && motionOpens;
+          expected[s.from][viaMotion ? 'motion' : 'reliable'].push(data);
+        });
+        await flush();
+
+        const sentOn = (peer: typeof screenPeer, label: string) =>
+          peer.conns.find((c) => c.label === label)?.sent ?? [];
+        expect(sentOn(phonePeer, 'reliable')).toEqual(expected.phone.reliable);
+        expect(sentOn(screenPeer, 'reliable')).toEqual(expected.screen.reliable);
+        expect(sentOn(phonePeer, 'motion')).toEqual(motionOpens ? expected.phone.motion : []);
+        expect(sentOn(screenPeer, 'motion')).toEqual(motionOpens ? expected.screen.motion : []);
+        // Everything sent arrives (the fake network loses nothing); the reliable subsequence keeps its order.
+        const sentByPhone = [...expected.phone.reliable, ...expected.phone.motion];
+        const sentByScreen = [...expected.screen.reliable, ...expected.screen.motion];
+        expect([...atScreen].sort()).toEqual([...sentByPhone].sort());
+        expect([...atPhone].sort()).toEqual([...sentByScreen].sort());
+        const only = (all: string[], keep: string[]) => all.filter((d) => keep.includes(d));
+        expect(only(atScreen, expected.phone.reliable)).toEqual(expected.phone.reliable);
+        expect(only(atPhone, expected.screen.reliable)).toEqual(expected.screen.reliable);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 9 (kit-transport 5.1, 5.2): the PeerJS error mapping is total and stable
+  it('Property 9: peerErrorCode maps every string to exactly one valid code, as listed', () => {
+    const table: Record<string, TransportErrorCode> = {
+      'unavailable-id': 'unavailable-id',
+      'peer-unavailable': 'peer-unavailable',
+      network: 'broker-unreachable',
+      'server-error': 'broker-unreachable',
+      'socket-error': 'broker-unreachable',
+      'socket-closed': 'broker-unreachable',
+      disconnected: 'broker-unreachable',
+      'ssl-unavailable': 'broker-unreachable',
+      'browser-incompatible': 'unsupported',
+    };
+    const codes: TransportErrorCode[] = [
+      'unavailable-id',
+      'peer-unavailable',
+      'broker-unreachable',
+      'timeout',
+      'unsupported',
+      'closed',
+      'failed',
+    ];
+    fc.assert(
+      fc.property(
+        fc.oneof(fc.string(), fc.constantFrom(...Object.keys(table)), fc.constantFrom('constructor', '__proto__', 'toString')),
+        (type) => {
+          const code = peerErrorCode(type);
+          expect(codes).toContain(code);
+          expect(peerErrorCode(type)).toBe(code); // stable
+          const listed = Object.prototype.hasOwnProperty.call(table, type);
+          expect(code).toBe(listed ? table[type] : 'failed');
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  // Property 11 (kit-transport 4.1): the host registers exactly planchette-v1-<room>
+  it('Property 11: the host peer id is planchette-v1- followed by the room', async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.string({ minLength: 1, maxLength: 20 }), async (room) => {
+        const broker = new FakeBroker();
+        const transport = peerTransport({ createPeer: broker.createPeer });
+        void transport.host(room).catch(() => {});
+        await flush();
+        expect(hostPeerId(room)).toBe(`planchette-v1-${room}`);
+        expect(broker.created.map((p) => p.id)).toEqual([`planchette-v1-${room}`]);
+        expect([...broker.peers.keys()]).toEqual([`planchette-v1-${room}`]);
+        transport.close();
       }),
       RUNS,
     );
