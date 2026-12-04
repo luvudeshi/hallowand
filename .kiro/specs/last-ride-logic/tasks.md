@@ -1,0 +1,55 @@
+# Last Ride logic: tasks
+
+Work in order. Tick a task when its code and tests are in and `npm run typecheck` and `npm test` are green. Design: `design.md`. Requirements: `requirements.md`.
+
+- [ ] 1. Constants and types
+  - Create `constants.ts` (table in `design.md`) and `types.ts` (interfaces in `design.md`).
+  - _Requirements: 2.1, 3.3, 4.5, 6.4, 7.1, 8.1_
+- [ ] 2. Seeded randomness
+  - `rng.ts`: `normaliseSeed`, `hash01`, `nextRandom` (mulberry32).
+  - _Requirements: 1.2, 11.1_
+  - [ ] 2.1 Unit tests `tests/unit/last-ride-rng.test.ts`: fixed seed gives a fixed first values; negative, fractional, `NaN` and `Infinity` seeds.
+  - [ ] 2.2 Property test (Property 20) in `tests/property/last-ride-world.property.test.ts`.
+- [ ] 3. Road
+  - `road.ts`: `curvatureAt` (lattice value noise, smoothstep, start ramp, `curveScale`), `laneIndexOf`.
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
+  - [ ] 3.1 Unit tests `tests/unit/last-ride-road.test.ts`: zero at 0, zero on the start ramp, lane indices at −3, 0, 3 and at the edges.
+  - [ ] 3.2 Property test (Property 16) in `last-ride-world.property.test.ts`.
+- [ ] 4. Speed model
+  - `speed.ts`: `maxSpeedAt`, `nextSpeed(speed, input, offroad, distance, dt)` covering gas, coast, brake, off-road ceiling and the clamp.
+  - _Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 5.3_
+  - [ ] 4.1 Unit tests `tests/unit/last-ride-speed.test.ts`: numbers for gas, coast, brake with gas, off-road deceleration, top-speed growth and cap.
+- [ ] 5. Obstacles and spawning
+  - `obstacles.ts`: `OBSTACLE_SPECS`, `driftGhost`, `overlaps`. `spawn.ts`: `spacingAt`, `spawnObstacle`, `extendWorld`.
+  - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
+  - [ ] 5.1 Unit tests `tests/unit/last-ride-spawn.test.ts`: first obstacle at `FIRST_SPAWN_Z` or later, kinds on lane centres, ghost bounce, spacing numbers.
+  - [ ] 5.2 Property test (Property 18) in `last-ride-world.property.test.ts`.
+- [ ] 6. Game: create and step
+  - `game.ts`: `createGame`, `step`, `scoreOf`, as in the data-flow list in `design.md`.
+  - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 3.1, 3.2, 3.4, 5.1, 5.2, 5.4, 7.1, 7.2, 7.3, 7.5, 7.7, 8.1, 9.1, 10.1, 10.2_
+  - [ ] 6.1 Unit tests `tests/unit/last-ride-game.test.ts`: initial state, steering rate, curve push direction, one lantern, one hit, invulnerability, offroad event once, game over after three hits, frozen state after game over, event order.
+- [ ] 7. Property tests for the game, in `tests/property/last-ride-game.property.test.ts`
+  - [ ] 7.1 Property 1: determinism. _Requirements: 1.4_
+  - [ ] 7.2 Property 2: purity. _Requirements: 1.3_
+  - [ ] 7.3 Property 3: hostile inputs. _Requirements: 1.5_
+  - [ ] 7.4 Property 4: road bounds. _Requirements: 3.3_
+  - [ ] 7.5 Property 5: straight road keeps the lane. _Requirements: 3.4_
+  - [ ] 7.6 Property 6: steering direction. _Requirements: 3.1_
+  - [ ] 7.7 Property 7: speed range. _Requirements: 4.4, 4.5_
+  - [ ] 7.8 Property 8: braking never speeds up. _Requirements: 4.3_
+  - [ ] 7.9 Property 9: distance. _Requirements: 4.6_
+  - [ ] 7.10 Property 10: lives. _Requirements: 7.6, 7.7_
+  - [ ] 7.11 Property 11: score. _Requirements: 8.1, 8.2_
+  - [ ] 7.12 Property 12: game over is final. _Requirements: 9.1_
+  - [ ] 7.13 Property 13: invulnerability. _Requirements: 7.1, 7.2_
+  - [ ] 7.14 Property 14: event bookkeeping. _Requirements: 5.2, 10.1, 10.2, 10.3_
+  - [ ] 7.15 Property 15: off-road ceiling. _Requirements: 5.3, 5.4_
+  - [ ] 7.16 Property 17: the world depends only on the seed, in `last-ride-world.property.test.ts`. _Requirements: 6.3_
+  - [ ] 7.17 Property 19: obstacle list shape, in `last-ride-world.property.test.ts`. _Requirements: 6.1, 6.5, 6.6_
+  - [ ] 7.18 Property 21: no skipped obstacles. _Requirements: 7.1, 7.3, 7.4_
+- [ ] 8. Public API and README
+  - `index.ts` re-exports `createGame`, `step`, `scoreOf`, the constants and the types the view needs. Add a short `README.md` in `logic/`.
+  - _Requirements: 11.2, 11.3_
+- [ ] 9. Final check
+  - `npm run typecheck`, `npm test`, a search for `console`, `Math.random`, `Date` and forbidden imports under `logic/`.
+  - _Requirements: 11.1, 11.2_
