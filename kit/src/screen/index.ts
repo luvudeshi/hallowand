@@ -6,6 +6,7 @@ import type { ConnectOptions, Pad } from '../types';
 import { headlessUi, openPad, type ScreenEnv } from './connect';
 import { broadcastTransport, loopbackTransport, peerTransport } from './deps';
 import { createOverlay } from './overlay';
+import { pairOrigin } from './pair-origin';
 import { headlessGhost } from './virtual-client';
 import { startGhostPhone } from './virtual-phone';
 
@@ -41,7 +42,7 @@ function pageEnv(mount: HTMLElement | null): ScreenEnv {
     makeTransport: () => (devTabs ? broadcastTransport() : peerTransport()),
     makeLoopback: () => loopbackTransport(),
     startGhost: (start) => (mount ? startGhostPhone(start, mount) : headlessGhost(start)),
-    origin: mount ? window.location.origin : 'http://localhost',
+    origin: mount ? pairOrigin(window.location.origin, import.meta.url) : 'http://localhost',
     devTabs,
   };
 }

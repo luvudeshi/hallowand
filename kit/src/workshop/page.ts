@@ -16,13 +16,14 @@ import { loopbackPair } from '../transport/loopback';
 import { offerPageApi, type FrameApi } from './bridge';
 import { sampleDisplay, writeCode } from './codegen';
 import { COPY } from './copy';
+import { HOSTED_PATH, starterName, writeStarter } from './starter';
 import { createDesignForm } from './form';
 import { createHand } from './hand';
 import { createMeters } from './meters';
-import { presetDesign, reduceDesign, toLayout, type Design, type DesignAction } from './model';
+import { presetDesign, reduceDesign, startPreset, toLayout, type Design, type DesignAction } from './model';
 
 /** The phone's screen in CSS px, before it is scaled to fit its column. */
-const SCREEN = { portrait: { w: 300, h: 600 }, landscape: { w: 640, h: 300 } } as const;
+const SCREEN = { portrait: { w: 360, h: 720 }, landscape: { w: 720, h: 340 } } as const;
 /** The bezel round the screen, in the same px. Must match --ws-bezel in workshop.css. */
 const BEZEL = 12;
 /** How far the drawn phone turns at full lock, in degrees. */
@@ -87,7 +88,8 @@ const typing = (target: EventTarget | null): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName));
 
 export function startPage(root: HTMLElement): void {
-  let design: Design = presetDesign('wheel');
+  const start = startPreset(window.location.search);
+  let design: Design = presetDesign(start);
   let layout: PadLayout = toLayout(design);
   let code = writeCode(design);
 
@@ -122,7 +124,7 @@ export function startPage(root: HTMLElement): void {
   designCol.setAttribute('aria-labelledby', 'ws-design-title');
   const designTitle = el('h2', 'ws-col__title', COPY.designTitle);
   designTitle.id = 'ws-design-title';
-  const form = createDesignForm((action) => apply(action));
+  const form = createDesignForm((action) => apply(action), start);
   designCol.append(designTitle, form.element);
 
   // Phone
@@ -234,7 +236,11 @@ export function startPage(root: HTMLElement): void {
   const whereList = el('ol', 'ws-where__list');
   for (const line of COPY.where) whereList.append(el('li', 'ws-where__line', line));
   where.append(el('h3', 'ws-where__title', COPY.whereTitle), whereList);
-  codePanel.append(codeBar, pre, where);
+  const starter = el('section', 'ws-where ws-starter');
+  const downloadButton = el('button', 'ws-btn ws-btn--download', COPY.download);
+  downloadButton.type = 'button';
+  starter.append(el('h3', 'ws-where__title', COPY.starterTitle), el('p', 'ws-where__line', COPY.starter), downloadButton);
+  codePanel.append(codeBar, pre, where, starter);
 
   getsCol.append(tabs, livePanel, codePanel);
 
@@ -459,6 +465,20 @@ export function startPage(root: HTMLElement): void {
       return;
     }
     navigator.clipboard.writeText(code).then(() => copied(COPY.copied), selectAll);
+  });
+
+  // --- starter page -----------------------------------------------------------
+
+  // The starter imports the kit from the site this page came from. In development there is
+  // no built /kit/hallowand.js, so it points at the source entry instead.
+  const kitUrl = window.location.origin + (import.meta.env.DEV ? '/kit/src/standalone.ts' : HOSTED_PATH);
+  downloadButton.addEventListener('click', () => {
+    const blob = new Blob([writeStarter(design, kitUrl)], { type: 'text/html' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = starterName(design);
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
 
   // --- keys ------------------------------------------------------------------

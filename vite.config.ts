@@ -23,6 +23,12 @@ export default defineConfig(({ mode }) => ({
         lastRide: resolve(root, 'apps/last-ride/index.html'),
         clicker: resolve(root, 'apps/clicker/index.html'),
         workshop: resolve(root, 'kit/workshop/index.html'),
+        hallowand: resolve(root, 'kit/src/standalone.ts'),
+      },
+      // The hosted kit keeps its exports and a fixed, un-hashed address. Every other name is Vite's default.
+      preserveEntrySignatures: 'exports-only',
+      output: {
+        entryFileNames: (chunk) => (chunk.name === 'hallowand' ? 'kit/hallowand.js' : 'assets/[name]-[hash].js'),
       },
     },
   },

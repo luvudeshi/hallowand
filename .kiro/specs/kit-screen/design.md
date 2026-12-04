@@ -440,3 +440,7 @@ The owner's words, 4 December 2026: "improve all the ui a lot". The tone in `des
 - `tests/unit/screen-qr.test.ts`, `screen-emitter.test.ts`, `screen-pipeline.test.ts`.
 - `tests/property/screen-*.property.test.ts`: properties 1 to 15.
 - Not automated (DOM): `overlay.ts`, `virtual-phone.ts`, `kit.css`. Checked by hand in the browser at 1280x720 and 1024x600: the frame, the QR scanning from a phone, focus rings, reduced motion, the ghost phone's keys in both apps.
+
+## Note: the hosted module (issue #81)
+
+`pageEnv` in `kit/src/screen/index.ts` takes the pairing origin from `pairOrigin(window.location.origin, import.meta.url)` (`kit/src/screen/pair-origin.ts`). When the kit is loaded from `/kit/hallowand.js` on another site, or by a file opened from disk, the QR code points at the phone page on the module's site. A page that loads the kit from its own origin gets exactly the old behaviour. Tests: `tests/unit/kit-standalone.test.ts`.

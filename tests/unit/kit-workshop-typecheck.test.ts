@@ -67,7 +67,7 @@ describe('the written code type-checks', () => {
   }, 120000);
 
   it('a broken file is caught, so the check above means something', () => {
-    const out = compile({ 'broken.ts': "import { connect } from 'planchette';\nawait connect({ app: 1 });\n" });
+    const out = compile({ 'broken.ts': "import { connect } from 'hallowand';\nawait connect({ app: 1 });\n" });
     expect(out).toMatch(/error TS/);
   }, 120000);
 });

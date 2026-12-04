@@ -94,10 +94,19 @@ function sectionHead(title: string, extra?: HTMLElement): HTMLElement {
   return head;
 }
 
-export function createDesignForm(dispatch: (action: DesignAction) => void): DesignForm {
+/**
+ * Whether an editor must be drawn again. `drawnFor` is the item it was last drawn for:
+ * null before the first draw, '' for "no item picked". The first draw always runs, so an
+ * editor with nothing picked is hidden from the start instead of showing as an empty box.
+ */
+export function editorNeedsRedraw(drawnFor: string | null, key: string): boolean {
+  return drawnFor !== key;
+}
+
+export function createDesignForm(dispatch: (action: DesignAction) => void, start: PresetId = 'wheel'): DesignForm {
   let design: Design | null = null;
   let pick: Pick = null;
-  let preset: PresetId | null = 'wheel';
+  let preset: PresetId | null = start;
   /** Set when an add should focus the new item's label once it is drawn. */
   let focusNew = false;
 
@@ -181,6 +190,7 @@ export function createDesignForm(dispatch: (action: DesignAction) => void): Desi
   });
   const zoneChips = el('div', 'ws-chips ws-items');
   const zoneEditor = el('div', 'ws-editor');
+  zoneEditor.hidden = true;
   const zoneNote = el('p', 'ws-note');
   const zoneGroup = el('section', 'ws-group');
   zoneGroup.append(sectionHead(COPY.buttons, addZone), zoneChips, zoneNote, zoneEditor);
@@ -195,6 +205,7 @@ export function createDesignForm(dispatch: (action: DesignAction) => void): Desi
   });
   const readChips = el('div', 'ws-chips ws-items');
   const readEditor = el('div', 'ws-editor');
+  readEditor.hidden = true;
   const readNote = el('p', 'ws-note');
   const readGroup = el('section', 'ws-group');
   readGroup.append(sectionHead(COPY.readouts, addReadout), readChips, readNote, readEditor);
@@ -204,8 +215,8 @@ export function createDesignForm(dispatch: (action: DesignAction) => void): Desi
   // --- the editors -------------------------------------------------------------
 
   /** Which item each editor was drawn for, so it is only rebuilt when that changes. */
-  let zoneEditorFor = '';
-  let readEditorFor = '';
+  let zoneEditorFor: string | null = null;
+  let readEditorFor: string | null = null;
 
   function labelInput(id: string, value: string, onInput: (text: string) => void): HTMLInputElement {
     const input = el('input', 'ws-input');
@@ -224,7 +235,7 @@ export function createDesignForm(dispatch: (action: DesignAction) => void): Desi
 
   function drawZoneEditor(zone: ZoneSpec | undefined, index: number): void {
     const key = zone ? `${index}` : '';
-    if (key === zoneEditorFor) {
+    if (!editorNeedsRedraw(zoneEditorFor, key)) {
       // Same item: refresh values, but never under the caret.
       if (!zone) return;
       const input = zoneEditor.querySelector<HTMLInputElement>('input');
@@ -269,7 +280,7 @@ export function createDesignForm(dispatch: (action: DesignAction) => void): Desi
 
   function drawReadEditor(spec: DisplaySpec | undefined, index: number): void {
     const key = spec ? `${index}` : '';
-    if (key === readEditorFor) {
+    if (!editorNeedsRedraw(readEditorFor, key)) {
       if (!spec) return;
       const input = readEditor.querySelector<HTMLInputElement>('input');
       if (input && document.activeElement !== input) input.value = spec.label ?? '';

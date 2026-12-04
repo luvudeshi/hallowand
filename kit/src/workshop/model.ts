@@ -65,6 +65,15 @@ function fromLayout(app: string, layout: PadLayout): Design {
   };
 }
 
+/**
+ * The preset to open on, from the page address: `?start=wheel`, `?start=remote` or
+ * `?start=blank`. No value or any other value opens on Racing wheel.
+ */
+export function startPreset(search: string): PresetId {
+  const value = new URLSearchParams(search).get('start');
+  return value === 'remote' || value === 'blank' ? value : 'wheel';
+}
+
 export function presetDesign(preset: PresetId): Design {
   if (preset === 'wheel') return fromLayout(LAST_RIDE_LAYOUT.title ?? 'Last Ride', LAST_RIDE_LAYOUT);
   if (preset === 'remote') return fromLayout(CLICKER_LAYOUT.title ?? 'Clicker', CLICKER_LAYOUT);

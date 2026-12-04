@@ -76,4 +76,7 @@ export const COPY = {
     'Paste this into its main.ts.',
     'Run npm run dev and open the page.',
   ],
+  starterTitle: 'Or start from one file',
+  starter: 'One HTML file with this design and a scene. Open it, scan.',
+  download: 'Download starter page',
 } as const;

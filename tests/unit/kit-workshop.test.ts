@@ -3,6 +3,7 @@ import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from '../../kit/src/pad/sample-layou
 import { decode } from '../../kit/src/protocol';
 import { KIT_IMPORT, quote, readLayoutLiteral, writeCode } from '../../kit/src/workshop/codegen';
 import { COPY } from '../../kit/src/workshop/copy';
+import { editorNeedsRedraw } from '../../kit/src/workshop/form';
 import { EMPTY_LOG, LOG_SIZE, STREAM_GAP_MS, eventLine, logEvent, num } from '../../kit/src/workshop/log';
 import {
   MAX_APP,
@@ -12,6 +13,7 @@ import {
   presetDesign,
   reduceDesign,
   slugFor,
+  startPreset,
   toLayout,
   type Design,
   type DesignAction,
@@ -46,9 +48,32 @@ describe('presets (requirement 1)', () => {
     });
   });
 
+  it('the address picks the first preset, with Racing wheel as the default (requirement 8.5)', () => {
+    expect(startPreset('?start=wheel')).toBe('wheel');
+    expect(startPreset('?start=remote')).toBe('remote');
+    expect(startPreset('?start=blank')).toBe('blank');
+    expect(startPreset('?dev=tabs&start=remote')).toBe('remote');
+    expect(startPreset('')).toBe('wheel');
+    expect(startPreset('?start=')).toBe('wheel');
+    expect(startPreset('?start=Remote')).toBe('wheel');
+    expect(startPreset('?start=nope')).toBe('wheel');
+  });
+
   it('a preset action replaces the whole design', () => {
     const edited = run(presetDesign('wheel'), { type: 'add-zone' }, { type: 'preset', preset: 'remote' });
     expect(toLayout(edited)).toEqual(CLICKER_LAYOUT);
+  });
+});
+
+describe('the button and read-out editors', () => {
+  it('draw once at the start, so an editor with nothing picked is hidden, not an empty box', () => {
+    // Before the first draw nothing has been drawn, even for "no item picked" ('').
+    expect(editorNeedsRedraw(null, '')).toBe(true);
+    expect(editorNeedsRedraw(null, '0')).toBe(true);
+    expect(editorNeedsRedraw('', '')).toBe(false);
+    expect(editorNeedsRedraw('', '1')).toBe(true);
+    expect(editorNeedsRedraw('1', '1')).toBe(false);
+    expect(editorNeedsRedraw('1', '')).toBe(true);
   });
 });
 

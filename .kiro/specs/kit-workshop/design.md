@@ -112,8 +112,17 @@ Ids: a new button is "Button" / `button`, then `button-2` and so on. A label edi
 3. **Handlers match the design.** For any reachable design, the code has `pad.on('tilt'` / `'point'` / `'shake'` exactly for the chosen motions, `pad.on('zone'` exactly when there is a button, and a `case '<id>'` for every button id and no other. _Validates 6.3._
 4. **Edits stay local.** For any design and any edit to one button or read-out, every other button and read-out is unchanged. _Validates 2.2, 2.3._
 5. **The event list stays short and in order.** For any sequence of events and times, the log holds at most 5 lines, newest first, and ids rise. _Validates 5.3._
+6. **The starter runs as written.** For any reachable design, the starter script parses as a module body, its layout reads back to exactly `toLayout(design)`, and the page has exactly one closing script tag. _Validates 10.2 to 10.4._
 
 Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank preset; limits; `eventLine` for each event; the code for each preset and an edited design type-checks with the repo's `tsc` against `kit/src/index.ts`; `workshop.css` uses tokens only and animates only transform and opacity.
+
+## The hosted module and the starter (issue #81)
+
+- `kit/src/standalone.ts` re-exports `kit/src/index.ts` and puts `kit.css` (which pulls in the tokens and fonts) into one `<style data-hallowand-kit>` tag. `rebaseCssUrls` points `url(/...)` at the module's own origin, so fonts load on any page. The browser fetches only the Latin font files it needs.
+- `vite.config.ts` adds the input `hallowand`, keeps entry exports (`preserveEntrySignatures: 'exports-only'`) and names that one entry `kit/hallowand.js`. Other names keep the default `assets/[name]-[hash].js`. The module imports its shared chunks by relative path, so it works from any origin that may read the site (the live site sends `Access-Control-Allow-Origin: *`).
+- `pairOrigin(pageOrigin, import.meta.url)` picks the phone page's origin: the module's when it is http or https and differs from the page's; otherwise the page's, as before.
+- `starter.ts` writes the page from the same `layoutLiteral` as the code tab. The Workshop passes its own origin plus `/kit/hallowand.js` (the source entry in development).
+- `startPreset(search)` reads `?start=wheel|remote|blank` from the address; anything else gives `wheel`.
 
 ## Error handling
 

@@ -2,6 +2,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { decode } from '../../kit/src/protocol';
 import { readLayoutLiteral, writeCode } from '../../kit/src/workshop/codegen';
+import { starterScript, writeStarter } from '../../kit/src/workshop/starter';
 import { EMPTY_LOG, LOG_SIZE, logEvent, type LoggedEvent } from '../../kit/src/workshop/log';
 import {
   AREAS,
@@ -181,6 +182,23 @@ describe('kit-workshop properties', () => {
         expect(log.lines.length).toBe(Math.min(LOG_SIZE, added));
         const ids = log.lines.map((l) => l.id);
         expect([...ids].sort((a, b) => b - a)).toEqual(ids);
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe('Property 6: the starter page always runs as written', () => {
+  it('parses, carries the layout, and keeps one script tag', () => {
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (body: string) => unknown;
+    fc.assert(
+      fc.property(design, (d) => {
+        const script = starterScript(d, 'https://hallowand.vercel.app/kit/hallowand.js');
+        new AsyncFunction(script.replace(/^import \{ connect \} from .*;$/m, 'const connect = null;'));
+        const start = script.indexOf('const layout = ') + 'const layout = '.length;
+        const literal = script.slice(start, script.indexOf(';\n\nconst wisp'));
+        expect(new Function(`return (${literal});`)()).toEqual(toLayout(d));
+        expect(writeStarter(d, 'https://x.test/kit/hallowand.js').match(/<\/script/gi)).toHaveLength(1);
       }),
       RUNS,
     );
