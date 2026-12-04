@@ -204,3 +204,30 @@ describe('Property 6: the starter page always runs as written', () => {
     );
   });
 });
+
+describe('Property 8: pasted code never ends its own script tag', () => {
+  it('holds no closing script tag or comment opener, parses, and keeps the layout', () => {
+    const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor as new (body: string) => unknown;
+    const hardText = fc.constantFrom('</script>', '</SCRIPT', '</ScRiPt >', '<!--', '<!-- </script>', "'</script>'", '\\</script>', '<\\/script>');
+    const hardAction: fc.Arbitrary<DesignAction> = fc.oneof(
+      hardText.map((name) => ({ type: 'app', name }) as const),
+      fc.record({ index, label: hardText }).map((r) => ({ type: 'zone-label', ...r }) as const),
+      fc.record({ index, label: hardText }).map((r) => ({ type: 'readout-label', ...r }) as const),
+    );
+    const hardDesign = fc
+      .tuple(preset, fc.array(fc.oneof(action, hardAction), { maxLength: 40 }))
+      .map(([start, actions]) => actions.reduce(reduceDesign, presetDesign(start)));
+    fc.assert(
+      fc.property(hardDesign, fc.boolean(), (d, anyPage) => {
+        const code = anyPage ? writeCode(d, { kitImport: 'https://hallowand.vercel.app/kit/hallowand.js' }) : writeCode(d);
+        expect(code).not.toMatch(/<\/script/i);
+        expect(code).not.toContain('<!--');
+        new AsyncFunction(code.replace(/^import \{ connect \} from .*;$/m, 'const connect = null;'));
+        const literal = readLayoutLiteral(code);
+        expect(literal).not.toBeNull();
+        expect(new Function(`return (${literal ?? ''});`)()).toEqual(toLayout(d));
+      }),
+      RUNS,
+    );
+  });
+});

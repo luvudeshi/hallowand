@@ -151,7 +151,16 @@ function zoneHandlers(zones: readonly ZoneSpec[]): string[] {
   return lines;
 }
 
-/** The whole file for a design. */
+/**
+ * A script body that is safe inside <script>. Quoted labels may hold "</script" or "<!--",
+ * which would end or confuse the tag. In a JS string "<\/" reads as "</" and "<\!" as "<!".
+ * The starter page and the shown code both go through it.
+ */
+export function safeScript(js: string): string {
+  return js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
+}
+
+/** The whole file for a design. People paste it inside a script tag, so it is made safe there. */
 export function writeCode(design: Design, options: CodeOptions = {}): string {
   const layout = toLayout(design);
   const from = options.kitImport ?? KIT_IMPORT;
@@ -184,7 +193,7 @@ export function writeCode(design: Design, options: CodeOptions = {}): string {
     }
     out.push('});');
   }
-  return `${out.join('\n')}\n`;
+  return safeScript(`${out.join('\n')}\n`);
 }
 
 /** Who the code is for: any HTML page, or a page inside this repo. */

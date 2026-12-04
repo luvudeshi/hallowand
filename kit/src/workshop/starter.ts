@@ -4,7 +4,7 @@
 // Spec: .kiro/specs/kit-workshop/ (requirement 10; property 6).
 
 import type { PadLayout } from '../types';
-import { layoutLiteral, quote, sampleDisplay } from './codegen';
+import { layoutLiteral, quote, safeScript, sampleDisplay } from './codegen';
 import { slugFor, toLayout, type Design } from './model';
 
 /** Where the hosted kit lives on a site, from the site root. */
@@ -31,13 +31,8 @@ export function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-/**
- * A script body that is safe inside <script>. Quoted labels may hold "</script" or "<!--",
- * which would end or confuse the tag. In a JS string "<\/" reads as "</" and "<\!" as "<!".
- */
-export function safeScript(js: string): string {
-  return js.replace(/<\/(script)/gi, '<\\/$1').replace(/<!--/g, '<\\!--');
-}
+/** The same guard the shown code uses, so a label can never end the script tag. */
+export { safeScript };
 
 function motionHandlers(layout: PadLayout): string[] {
   const out: string[] = [];
