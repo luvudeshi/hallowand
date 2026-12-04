@@ -16,6 +16,7 @@ import { loopbackPair } from '../transport/loopback';
 import { offerPageApi, type FrameApi } from './bridge';
 import { sampleDisplay, writeCode } from './codegen';
 import { COPY } from './copy';
+import { HOSTED_PATH, starterName, writeStarter } from './starter';
 import { createDesignForm } from './form';
 import { createHand } from './hand';
 import { createMeters } from './meters';
@@ -234,7 +235,11 @@ export function startPage(root: HTMLElement): void {
   const whereList = el('ol', 'ws-where__list');
   for (const line of COPY.where) whereList.append(el('li', 'ws-where__line', line));
   where.append(el('h3', 'ws-where__title', COPY.whereTitle), whereList);
-  codePanel.append(codeBar, pre, where);
+  const starter = el('section', 'ws-where ws-starter');
+  const downloadButton = el('button', 'ws-btn ws-btn--download', COPY.download);
+  downloadButton.type = 'button';
+  starter.append(el('h3', 'ws-where__title', COPY.starterTitle), el('p', 'ws-where__line', COPY.starter), downloadButton);
+  codePanel.append(codeBar, pre, where, starter);
 
   getsCol.append(tabs, livePanel, codePanel);
 
@@ -459,6 +464,20 @@ export function startPage(root: HTMLElement): void {
       return;
     }
     navigator.clipboard.writeText(code).then(() => copied(COPY.copied), selectAll);
+  });
+
+  // --- starter page -----------------------------------------------------------
+
+  // The starter imports the kit from the site this page came from. In development there is
+  // no built /kit/hallowand.js, so it points at the source entry instead.
+  const kitUrl = window.location.origin + (import.meta.env.DEV ? '/kit/src/standalone.ts' : HOSTED_PATH);
+  downloadButton.addEventListener('click', () => {
+    const blob = new Blob([writeStarter(design, kitUrl)], { type: 'text/html' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = starterName(design);
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
 
   // --- keys ------------------------------------------------------------------

@@ -990,6 +990,27 @@ body::before {
   font-size: 18px;
 }
 
+.ws-starter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.ws-starter .ws-where__title {
+  grid-column: 1 / -1;
+}
+
+.ws-starter .ws-where__line {
+  margin: 0;
+  color: var(--bone-dim);
+  font-size: 18px;
+}
+
+.ws-btn--download {
+  white-space: nowrap;
+}
+
 /* --- the real phone's pairing ----------------------------------------------------- */
 
 .ws-real {
