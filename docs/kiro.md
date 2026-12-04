@@ -10,7 +10,7 @@ Planchette was built **spec-first by a team of Kiro CLI agents working in parall
 |---|---|---|
 | **Steering** | Seven always-on docs: product, tech (incl. the kit's public API as a contract), structure, sensor conventions, design and voice, collaboration rules | `.kiro/steering/` |
 | **Specs** | One spec per board issue — EARS requirements, design with numbered correctness properties, task list — written and committed before code | `.kiro/specs/*/` |
-| **Property-based testing** | Every correctness property in a spec became a fast-check test (200+ runs). 621 tests on `main` by 01:15 | `tests/property/` |
+| **Property-based testing** | Every correctness property in a spec became a fast-check test (200+ runs). 1,202 tests on `main` at 02:10 PT | `tests/property/` |
 | **Kiro CLI** | Each issue built by its own non-interactive Kiro CLI agent in its own git worktree, several running at once | — |
 | **Hooks** | Run related tests on save; contract guard on the kit API; new-gesture scaffold; secret scan that blocks a write containing a key (`preToolUse`) | `.kiro/hooks/`, `.kiro/agents/builder.json` |
 | **Custom agents** | `builder` (workspace file tools, may run typecheck/tests, protected paths always prompt) and `reviewer` (read-only, allow-listed git commands) | `.kiro/agents/` |
@@ -67,6 +67,44 @@ Planchette was built **spec-first by a team of Kiro CLI agents working in parall
 
 - Property `Ink stays in the unit square` shrank to `y = -0`: `clamp01(-0)` returned `-0` because `-0 < 0` is false. A unit test found `960 × (500/960)` = `500.00000000000006`, one float step wider than the box. Both fixed; the property now allows no tolerance.
 - Writing the spec found a build problem early: the sample deck's planned path was not served by Vite, so the agent added a requirement and an asset-import loader instead of changing shared config.
+
+### Kit: phone controller page (#5, PRs #34 and #37)
+
+- Spec first (`.kiro/specs/kit-pad/`: EARS requirements, 15 numbered correctness properties, 19 tasks). The spec commit comes before any code.
+- `structure.md`'s "pure logic stays apart from the DOM" gave the pad a reducer: every touch, message and timer is a pure step, and the properties run against the real `kit/src/gestures/zones.ts` from #3.
+- **`design.md` turned into a test.** `pad-css.test.ts` reads `kit/styles/pad.css` and fails on a hex colour, an unknown token, text under the size floor, a transition that is not a transform, or motion outside the reduced-motion block.
+
+### Kit: `connect()`, pairing overlay and virtual phone (#4, PRs #35 and #43)
+
+- Spec first (`.kiro/specs/kit-screen/`: 15 numbered correctness properties). The session is a pure reducer, and properties 1 to 15 run it against the real #3 recognisers and the real #2 loopback transport.
+- **Cross-team review set the design.** Reviews of #18 and #21 by the other side produced: a new transport object per attempt, re-hosting on close, retrying `unavailable-id`, resetting the last-seen `seq` on every `hello` (the reconnect hazard first written down in #1's spec), and calibrating on the first frame.
+- **The same `-0` again.** Property 4 ("frames are never replayed") failed once in CI with `ax: -0`: JSON has no `-0`, so the frame that arrives carries `0`. The code was right and the test compared the wrong form; #43 compares against the frame as it is after the wire. #1's spec had named this exact hazard.
+
+### Last Ride: kart race layer (#16, PR #30)
+
+- Spec first (`.kiro/specs/last-ride-race/`: 14 numbered correctness properties, 22 tasks, all ticked).
+- The #6 spec and the steering rule on pure logic kept the race a layer over the game: only `race/wrapped.ts` imports from `../logic`.
+- Seven deliberate breaks of `race.ts` were each caught by the matching property.
+
+### Clicker: presenter screen, laser, spotlight, ink, phone notes (#9, PRs #33 and #39)
+
+- Spec first (`.kiro/specs/clicker-view/`: 14 numbered correctness properties, 28 tasks). Ten pure modules under `view/` carry the properties; the DOM files stay thin.
+- The cross-team review of #19 fed straight in: pixel ratio capped at 2, thumbnails dropped over a size limit, `destroy()` on close, a "Forget my notes" control.
+- **Where property tests stopped.** The first browser pass found faults the properties could not see (the hint covering the slide centre, a fast "next" losing to a running fade, the ghost phone over the toolbar). The spec was updated with the fixes (requirements 6.12, 8.2, 10.6; tasks 25 and 26).
+
+### Landing page (#10, PR #36)
+
+- Spec first (`.kiro/specs/site/`: 8 numbered correctness properties, 17 tasks).
+- `design.md`'s "one moment of mischief per screen" set the amount of Halloween.
+- **Design rules as tests.** `site-style.test.ts` computes every `font-size` at 1280 px and fails under 18 px (it caught four labels). Property 8 checks that the drawn phone never covers a letter of the spirit board for any planchette position. The code sample on the page is type-checked against `kit/src/types.ts`, so the page cannot show a call the kit does not have.
+
+### Deploying (#12)
+
+- Vercel refuses deployments whose git commit author is not a member of the Vercel account, which blocked every deploy of a commit by the second builder. Production is deployed from `main` by the Vercel CLI from a copy without git metadata, and Vercel's own Git deployments are turned off (`vercel.json`, PR #40) after per-branch preview builds used up the free plan's daily deployment limit.
+
+## Tools used besides Kiro
+
+> **To be completed by each builder before submitting** (the Kiroween FAQ asks entries to disclose any other AI tools used). State plainly, per side, which Kiro surface built which issues and what else was used, then delete this note. `node scripts/check-kiroween.mjs --final` fails while this note is here.
 
 ## Pre-existing work
 
