@@ -53,15 +53,17 @@ export function reaperKart(): KartSpec {
   slab(body, grow(BOAT, 0.84, 0.9), 0.58, 0.04, TOKENS.ink, 0.01);
   for (const z of [0.5, -0.1, -0.6]) body.rbox(0.8, 0.05, 0.1, 0.02, plank, { p: [0, 0.6, z] });
 
-  // The prow and the stern curl up and over, each with a lantern on a hook.
-  const curl = (dir: 1 | -1, reach: number, top: number): void => {
+  // The prow and the stern curl up and over, each with a lantern on a hook. The stern curl
+  // bends to the left as well, so its lantern hangs clear of the post when seen from behind.
+  const curl = (dir: 1 | -1, reach: number, top: number, lean: number): void => {
+    const tip: V3 = [lean, top - 0.1, dir * (reach - 0.16)];
     body.tube(
       [
         [0, 0.46, dir * reach],
         [0, 0.8, dir * (reach + 0.2)],
-        [0, top - 0.12, dir * (reach + 0.16)],
-        [0, top, dir * (reach - 0.04)],
-        [0, top - 0.1, dir * (reach - 0.16)],
+        [lean * 0.22, top - 0.12, dir * (reach + 0.16)],
+        [lean * 0.72, top, dir * (reach - 0.04)],
+        tip,
       ],
       (t) => 0.1 * (1 - t) + 0.035,
       [tar, plank],
@@ -69,21 +71,11 @@ export function reaperKart(): KartSpec {
       7,
       12,
     );
-    body.tube(
-      [
-        [0, top - 0.1, dir * (reach - 0.16)],
-        [0, top - 0.26, dir * (reach - 0.17)],
-      ],
-      0.012,
-      TINTS.ironLight,
-      undefined,
-      4,
-      1,
-    );
-    lantern(body, glow, [0, top - 0.4, dir * (reach - 0.17)], 0.17);
+    body.tube([tip, [tip[0], tip[1] - 0.16, tip[2]]], 0.012, TINTS.ironLight, undefined, 4, 1);
+    lantern(body, glow, [tip[0], tip[1] - 0.3, tip[2]], 0.19);
   };
-  curl(1, 1.08, 1.26);
-  curl(-1, 1.02, 1.5);
+  curl(1, 1.08, 1.26, 0);
+  curl(-1, 1.02, 1.5, 0.4);
 
   // The scythe stands on the right side like a mast.
   body.tube(
@@ -115,7 +107,7 @@ export function reaperKart(): KartSpec {
   const rider = new Sculpt();
   const riderGlow = new Sculpt();
   const cz = -0.2;
-  const robe = [TOKENS.ink, mix(TINTS.robe, TOKENS.ink3, 0.6)] as const;
+  const robe = [TOKENS.ink2, mix(TOKENS.ink3, TOKENS.boneDim, 0.2)] as const;
   rider.lathe(
     [
       [0.36, 0.6],
