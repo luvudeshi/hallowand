@@ -478,10 +478,11 @@
   text-wrap: pretty;
 }
 
+/* The address never breaks inside a word: it moves to its own line as a whole. */
 .pl-pair__address {
   color: var(--bone);
   font-family: var(--font-mono);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .pl-pair__tabs {
@@ -681,12 +682,10 @@
   border-radius: 8px;
   background: var(--ink-2);
   color: var(--bone);
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-ui);
+  font-size: 16px;
   font-weight: 500;
-  letter-spacing: 0.04em;
   line-height: 1.2;
-  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -780,7 +779,7 @@
 .pl-ghost__bar {
   color: var(--bone-dim);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 16px;
   letter-spacing: 0.06em;
   line-height: 1.2;
   text-align: center;
@@ -790,6 +789,7 @@
   text-overflow: ellipsis;
 }
 
+.pl-ghost[data-pl-orientation='landscape'] .pl-ghost__bar,
 .pl-ghost__bar:empty,
 .pl-ghost__panel:empty,
 .pl-ghost__hints:empty,
@@ -804,7 +804,7 @@
   align-items: center;
   gap: 4px 10px;
   min-height: 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.25;
 }
 
@@ -820,8 +820,10 @@
 }
 
 .pl-ghost__read-value {
-  font-family: var(--font-mono);
+  min-width: 0;
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
+  text-wrap: pretty;
 }
 
 .pl-ghost__read[data-pl-read='notes'] {
@@ -850,7 +852,9 @@ img.pl-ghost__read-value {
 .pl-ghost__read[data-pl-read='meter'] .pl-ghost__read-value {
   position: relative;
   display: block;
-  width: 64px;
+  flex: 1 1 64px;
+  max-width: 64px;
+  min-width: 32px;
   height: 8px;
   overflow: hidden;
   border-radius: 4px;
@@ -888,11 +892,12 @@ img.pl-ghost__read-value {
 
 .pl-ghost__centre {
   display: flex;
-  flex: 1.6;
+  flex: 2;
   flex-direction: column;
   justify-content: center;
   gap: 6px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .pl-ghost__centre .pl-ghost__col--mid {
@@ -937,12 +942,12 @@ img.pl-ghost__read-value {
   background: color-mix(in srgb, var(--pl-accent) 30%, var(--ink));
 }
 
-/* Zone labels are never under 12 px. A label that is too long for its zone wraps at a
+/* Zone labels are never under 16 px. A label that is too long for its zone wraps at a
    space or a hyphen; --pl-chars is the length of its longest piece (see longestPiece). */
 .pl-ghost__label {
   max-width: 100%;
   font-family: var(--font-ui);
-  font-size: clamp(12px, calc(100cqi / (var(--pl-chars, 6) * 0.6)), 14px);
+  font-size: clamp(16px, calc(100cqi / (var(--pl-chars, 6) * 0.6)), 18px);
   font-weight: 500;
   line-height: 1.15;
   text-align: center;
@@ -975,13 +980,14 @@ img.pl-ghost__read-value {
   font-size: 13px;
 }
 
-/* The keys besides the zone numbers, on the phone's own screen. */
+/* The keys besides the zone numbers, on the phone's own screen. Not shown: the card next
+   to the phone says the same at 18 px, and two copies read as clutter (issue #70). */
 .pl-ghost__teach {
-  display: flex;
+  display: none;
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px 10px;
-  font-size: 13px;
+  font-size: 16px;
   line-height: 1.2;
 }
 

@@ -196,12 +196,39 @@ function drawPlace(c: Ctx, layout: HudLayout, snapshot: RideSnapshot, age: numbe
   c.restore();
 }
 
+/** How wide `value` is in the font set now. Falls back to the upper estimate when the canvas cannot say. */
+function measured(c: Ctx, value: string, px: number): number {
+  const width = finite(c.measureText?.(value)?.width ?? Number.NaN, Number.NaN);
+  return Number.isFinite(width) && width > 0 ? width : textWidth(value, px, false);
+}
+
+/** The words on the candles and the lantern plaques, in the size and font of "Lap" and "Time". */
+export const LIVES_LABEL = 'Lives';
+export const LANTERNS_LABEL = 'Lanterns';
+
+/** Draws a plaque's label at its top left, as on the place badge, and returns its right edge. */
+function cornerLabel(c: Ctx, layout: HudLayout, b: Box, label: string): number {
+  font(c, layout.labelPx, FONTS.ui, 400);
+  text(c, label, b.x + layout.pad, b.y + layout.pad * 0.7, TOKENS.bone, 'left', 'top');
+  return b.x + layout.pad + measured(c, label, layout.labelPx);
+}
+
+/** The candle slots: the space right of the label, split evenly, one slot per candle of the layout. */
+export function candleSlots(layout: HudLayout, labelRight: number): Box[] {
+  const b = layout.lives;
+  const from = finite(labelRight, b.x + layout.pad) + 8 * layout.scale;
+  const room = Math.max(0, b.x + b.w - layout.pad - from);
+  const count = Math.max(1, layout.candles.length);
+  return layout.candles.map((slot, i) => ({ x: from + (i * room) / count, y: slot.y, w: room / count, h: slot.h }));
+}
+
 function drawLives(c: Ctx, layout: HudLayout, snapshot: RideSnapshot, flicker: number): void {
   plaque(c, layout.lives, layout.radius);
-  layout.candles.forEach((slot, i) => {
+  const labelRight = cornerLabel(c, layout, layout.lives, LIVES_LABEL);
+  candleSlots(layout, labelRight).forEach((slot, i) => {
     const lit = i < snapshot.lives;
     const x = slot.x + slot.w / 2;
-    const wide = Math.min(slot.w * 0.3, slot.h * 0.24);
+    const wide = Math.min(slot.w * 0.42, slot.h * 0.24);
     const tall = slot.h * 0.46;
     const foot = slot.y + slot.h - slot.h * 0.06;
     c.fillStyle = lit ? TOKENS.bone : alpha(TOKENS.boneDim, 0.55);
@@ -228,19 +255,26 @@ function drawLives(c: Ctx, layout: HudLayout, snapshot: RideSnapshot, flicker: n
   });
 }
 
+/** The label on top; under it the lantern picture on the left and the count on the right. */
 function drawLanterns(c: Ctx, layout: HudLayout, snapshot: RideSnapshot): void {
   const b = layout.lanterns;
+  const s = layout.scale;
   plaque(c, b, layout.radius);
-  const size = b.h * 0.64;
+  cornerLabel(c, layout, b, LANTERNS_LABEL);
+  const top = b.y + layout.pad * 0.7 + layout.labelPx + 2 * s; // under the label
+  const low = b.y + b.h - layout.pad * 0.5;
+  const mid = (top + low) / 2;
+  const size = Math.max(1, low - top);
   c.save();
   c.beginPath();
   c.roundRect(b.x, b.y, b.w, b.h, Math.min(layout.radius, b.h / 2));
   c.clip();
-  lantern(c, b.x + layout.pad + size * 0.3, b.y + (b.h - size) / 2 - size * 0.04, size);
+  lantern(c, b.x + layout.pad + size * 0.3, top, size);
   c.restore();
   const value = formatCount(snapshot.lanterns);
-  font(c, fitPx(value, layout.valuePx, b.w - 2 * layout.pad - size * 0.7, true), FONTS.mono);
-  text(c, value, b.x + b.w - layout.pad, b.y + b.h / 2, TOKENS.bone, 'right');
+  const room = b.w - 2 * layout.pad - size * 0.7;
+  font(c, fitPx(value, Math.min(layout.valuePx, Math.round(size)), room, true), FONTS.mono);
+  text(c, value, b.x + b.w - layout.pad, mid, TOKENS.bone, 'right');
 }
 
 /** The word that names the boost state, so it never rests on colour alone. */
@@ -451,11 +485,12 @@ function hintGlyph(c: Ctx, kind: HintKind, x: number, y: number, r: number): voi
     case 'boost':
       break; // a flame, drawn below
     case 'brake':
-      // Two bars: hold.
-      c.moveTo(x - r * 0.22, y - r * 0.4);
-      c.lineTo(x - r * 0.22, y + r * 0.4);
-      c.moveTo(x + r * 0.22, y - r * 0.4);
-      c.lineTo(x + r * 0.22, y + r * 0.4);
+      // A down chevron over a bar: slow down to the line. Two upright bars would read as pause.
+      c.moveTo(x - r * 0.4, y - r * 0.38);
+      c.lineTo(x, y + r * 0.02);
+      c.lineTo(x + r * 0.4, y - r * 0.38);
+      c.moveTo(x - r * 0.46, y + r * 0.42);
+      c.lineTo(x + r * 0.46, y + r * 0.42);
       break;
     case 'pass':
       // An arrow up.

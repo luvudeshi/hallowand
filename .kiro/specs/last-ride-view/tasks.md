@@ -89,8 +89,8 @@
 ## Final look pass (issue #70)
 
 - [ ] 15. HUD labels and hints
-  - [ ] 15.1 `draw-hud.ts`: "Lives" and "Lanterns" labels inside their plaques, 18 px; candles and lantern count moved beside them. _Requirements: 21.1, 21.2_
-  - [ ] 15.2 `draw-hud.ts`: brake glyph as a down chevron over a bar. _Requirements: 21.3_
-  - [ ] 15.3 `hud-hints.ts`: no card while boosting; drift text "Hold a hard turn". _Requirements: 21.4, 21.5_
-  - [ ] 15.4 Tests: no card while boosting (fails without the change), the new drift copy, labels drawn at 18 px inside their plaques. _Requirements: 21.1, 21.2, 21.4, 21.5_
+  - [x] 15.1 `draw-hud.ts`: "Lives" and "Lanterns" labels inside their plaques, 18 px; candles and lantern count moved beside them. _Requirements: 21.1, 21.2_
+  - [x] 15.2 `draw-hud.ts`: brake glyph as a down chevron over a bar. _Requirements: 21.3_
+  - [x] 15.3 `hud-hints.ts`: no card while boosting; drift text "Hold a hard turn". _Requirements: 21.4, 21.5_
+  - [x] 15.4 Tests: no card while boosting (fails without the change), the new drift copy, labels drawn at 18 px inside their plaques. _Requirements: 21.1, 21.2, 21.4, 21.5_
   - [ ] 15.5 Pictures at 1280x720: a race frame with the labels and a frame with the brake hint. _Requirements: 21.1, 21.3_
