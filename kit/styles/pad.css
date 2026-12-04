@@ -245,6 +245,7 @@ body {
   background: var(--ember-deep);
   box-shadow: none;
   color: var(--bone);
+  transform: scale(0.97);
 }
 
 /* The first screen on iOS: the whole glass is one button. Centred, as the pairing moment is. */
@@ -606,6 +607,11 @@ body {
 
 .pad-hero__head {
   min-width: 0;
+  /* Clipped sideways only, with room for the glow, so a long value still ends in an ellipsis. */
+  margin: 0 -26px;
+  padding: 0 26px;
+  overflow-x: clip;
+  overflow-y: visible;
   font-family: var(--font-display);
   font-size: clamp(34px, min(calc(62cqi / (var(--hc, 3) * 0.55)), 22cqh), 76px);
   font-weight: 600;
@@ -1613,6 +1619,10 @@ body {
   .pad-card,
   .pad-start {
     animation: pad-settle 300ms var(--ease) backwards;
+  }
+
+  .pad-button {
+    transition: transform 80ms var(--ease);
   }
 
   .pad-ring {

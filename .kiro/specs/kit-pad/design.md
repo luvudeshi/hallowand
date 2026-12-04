@@ -458,3 +458,11 @@ Steer uses the kit's `tiltAngles` and `rightAxis`, shake uses `shakeStep`, all t
 - `pad.css`: the ring turns, the cards rise in, the plaque swells and leaves, the flame flickers. All inside the motion block.
 
 **Property 20: Wait step is total.** For any link state and any attempt count (any number), `waitStep` returns one of the three steps; `heard` only when the link is open; `again` only when the link is not open and attempts is 1 or more. *Validates: 17.2.*
+
+### As built (round 2)
+
+- `--fill` is now set on the glass (`.pad-meter`), not on `.pad-meter__fill`, so the fill and the flame on its surface read the same value. `.pad-meter__fill` still takes it through `var(--fill, 0)`.
+- Zones also get `--zh` (the inner height). Glyphs, seals and the charm are sized from the smaller of the width and the height, so a 146 x 138 zone keeps its glyph and its label apart. The label may use the full width of the zone.
+- The faint planchette behind the dashboard leans with `--feel-x` too (up to 16 degrees), so the whole dashboard answers a tilt, not only the small one on the horizon.
+- Sensors stay driven by the reducer: they switch on when the welcomed layout asks for a gesture, as before. "On by default" means no tap stands in the way of that on phones that need no permission.
+- In this desktop browser no motion arrives, so the pad shows the "keeps its secrets" line. That is the honest state. In `?demo=` only, the mouse leans the horizon so the page can be looked at.
