@@ -133,7 +133,7 @@ export interface FitResult {
 export function fitBox(pageWidth: number, pageHeight: number, boxWidth: number, boxHeight: number, pixelRatio?: number): FitResult;
 ```
 
-Non-positive or non-finite inputs fall back to 1 so the function always returns usable numbers. The scale is derived from `pixelWidth` so the page fills the canvas exactly.
+Non-positive or non-finite inputs fall back to 1, and every input is held to 0.001..1 000 000 so nothing can overflow or underflow. The function therefore always returns usable numbers. The scale is derived from `pixelWidth` so the page fills the canvas exactly.
 
 ### `pdf/thumbnail-ladder.ts`
 

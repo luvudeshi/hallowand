@@ -11,13 +11,19 @@ export interface FitResult {
   readonly scale: number;
 }
 
+const MIN_SIZE = 1e-3;
+const MAX_SIZE = 1e6;
+
+/** A usable size: not finite or not positive becomes 1, and extremes are held to a range that cannot overflow. */
 function positive(value: number): number {
-  return Number.isFinite(value) && value > 0 ? value : 1;
+  if (!Number.isFinite(value) || value <= 0) return 1;
+  return Math.min(Math.max(value, MIN_SIZE), MAX_SIZE);
 }
 
 /**
  * Fit a page inside a box, keeping its aspect ratio, and size the canvas for the screen's pixel ratio.
- * Sizes that are not positive finite numbers are treated as 1 so the result is always usable.
+ * Sizes that are not positive finite numbers are treated as 1, and all inputs are held to 0.001..1 000 000,
+ * so the result is always usable.
  */
 export function fitBox(
   pageWidth: number,
