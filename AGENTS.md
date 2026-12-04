@@ -107,7 +107,7 @@ Breaking any of these can disqualify the entry. Check them before you merge anyt
 | Working app URL for judges, free, no restrictions until judging ends (Jan 29, 2027) | Vercel deployment (issue "Deploy"); virtual phone so it works with no phone |
 | Must run consistently and work as shown in the video | Nothing in the video that is not merged and deployed |
 | Demo video under 3 minutes, public on YouTube, shows the project running, no unlicensed music or trademarks | Script in `docs/video.md`; synthesised sound only; no logos we do not own |
-| Third-party SDKs/APIs used within their terms | PeerJS (MIT) and its free public broker, pdf.js (Apache-2.0), qrcode (MIT), pdf-lib (MIT), Fontsource fonts (SIL OFL) |
+| Third-party SDKs/APIs used within their terms | PeerJS (MIT) and its free public broker, three.js (MIT), pdf.js (Apache-2.0), qrcode (MIT), pdf-lib (MIT), Fontsource fonts (SIL OFL) |
 | English | All UI and docs in English |
 | No secrets in the public repo | Secret-scan hook; `.env*` ignored; no keys needed at all |
 | Submission locks at 2:00 PM PT Dec 4 — do not change repo, video or linked material afterwards | Keep building in a fork after the deadline, never on `main` |
