@@ -1,0 +1,299 @@
+# Last Ride view: requirements
+
+## Introduction
+
+Last Ride is a Halloween kart race. The player drives a small coffin-shaped kart, with a friendly white
+ghost at the wheel, against seven rival racers over three laps of a haunted road, and steers by tilting a
+phone like a wheel. The driving rules live in `apps/last-ride/src/logic/` (issue #6, spec `last-ride-logic`).
+The race rules (rivals, place, laps, countdown, drift, soul boost, finish) live in `apps/last-ride/src/race/`
+(issue #16, spec `last-ride-race`). This spec covers everything the player sees, hears and touches: the
+canvas renderer, the HUD, the title, pause, finish and game over screens, keyboard and phone input,
+synthesised sound, and the frame loop.
+
+The look is fixed by `.kiro/steering/design.md`: a candle-lit seance table, not a plastic Halloween shop.
+It is Halloween everywhere, but handsome: rich, moody and cinematic, never clip-art. Aubergine night, a huge
+low harvest moon, ember lanterns and jack-o'-lanterns, spectral wisps, soft fog in layers, slow parallax.
+All art is drawn in code and every character is original. All colours come from `kit/styles/tokens.css`
+or from tints mixed from those tokens.
+
+Words used below:
+
+- **the view**: the code in `apps/last-ride/src/view/`, `apps/last-ride/src/audio/` and `apps/last-ride/src/main.ts`.
+- **the race**: `createRace(seed)` and `stepRace(state, input, dt)` from issue #16, which wrap `createGame`
+  and `step` from issue #6. `RaceState.game` is the untouched `GameState`.
+- **the snapshot**: the view's own read-only picture of one race state (`RideSnapshot`). Only the adapter
+  file knows how to make one from a `RaceState`.
+- **the pad**: the `Pad` object that `connect()` from `planchette` resolves with (a real phone or the virtual phone).
+- **reduced motion**: the browser reports `prefers-reduced-motion: reduce`.
+
+## Requirements
+
+### Requirement 1: The road and the night
+
+**User story:** As a player, I want to see a haunted road stretching to the horizon under a harvest moon,
+so that I can read the bends ahead and feel that I am racing through a Halloween night.
+
+#### Acceptance criteria
+
+1. WHILE a snapshot exists THE SYSTEM SHALL draw the road as a strip of segments projected from a chase
+   camera close behind the player's kart to at least 150 metres ahead, with three lanes, lane marks and
+   kerbs.
+2. WHEN two points on the road are projected THE SYSTEM SHALL place the further one no lower on the screen
+   and no wider than the nearer one.
+3. WHEN the kart moves sideways THE SYSTEM SHALL move the road the other way on screen, so that the camera
+   follows the kart.
+4. WHEN the road ahead bends THE SYSTEM SHALL bend the drawn road the same way, using the logic's own
+   curvature for each distance.
+5. WHILE the kart drives through a bend THE SYSTEM SHALL scroll the horizon layers slowly against the bend,
+   each layer at its own rate. The layers shall show hills, a haunted mansion with lit windows, a crooked
+   church on the ridge, a graveyard and dead trees.
+6. THE SYSTEM SHALL fade the road, the roadside and every object into fog with distance, and the fog shall
+   never get thinner as distance grows.
+7. THE SYSTEM SHALL draw a huge low harvest moon with a soft halo, faint stars, bats crossing the moon, a
+   witch crossing the sky now and then, ground fog drifting in layers, and a headlight cone ahead of the kart.
+8. THE SYSTEM SHALL split each lap into four sections of equal length, in this order: graveyard, pumpkin
+   field, dead forest, mansion gates. Each section shall have its own dense roadside scenery: leaning
+   headstones and iron fences; pumpkins and scarecrows; dead trees with hanging lanterns and
+   will-o'-the-wisps; gate pillars, hedges and candle posts.
+9. THE SYSTEM SHALL place roadside scenery by a fixed rule of the road position, never on the road itself,
+   so that the same stretch of road looks the same on every lap and every run.
+10. THE SYSTEM SHALL mark both kerbs with rows of glowing jack-o'-lanterns.
+11. WHEN a lap line is in view THE SYSTEM SHALL draw a finish arch made of bones over the road there, with
+    floating candles beside it.
+
+### Requirement 2: Karts, rivals, obstacles and lanterns
+
+**User story:** As a player, I want to tell at a glance which kart is mine, who each rival is, what is a
+hazard and what is a pickup, so that I can race, dodge and collect.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL draw the player's kart from behind: a small coffin-shaped kart driven by a friendly
+   little white ghost, at the lateral position the snapshot gives, leaning a little into the steering.
+2. WHEN the snapshot lists a rival ahead of the camera THE SYSTEM SHALL draw it at its road position as one
+   of seven characters, each in its own coffin kart with its own accent and its own outline: witch,
+   skeleton, pumpkin-head, vampire, mummy, scarecrow, reaper.
+3. WHEN the snapshot lists an obstacle ahead of the camera THE SYSTEM SHALL draw it at its road position:
+   a pumpkin, a fallen headstone, a drifting ghost or a lantern, each with its own shape.
+4. WHEN an object is further away THE SYSTEM SHALL draw it no larger than a nearer one of the same kind,
+   and THE SYSTEM SHALL draw objects from far to near so that nearer ones cover further ones.
+5. WHEN a hazard is marked `spent` THE SYSTEM SHALL draw it knocked over and dimmed.
+6. WHILE the kart is invulnerable THE SYSTEM SHALL show it by a steady change of the kart (a dimmed body
+   with a spectral outline), not by colour alone and not by fast flashing.
+7. WHILE the player drifts THE SYSTEM SHALL draw the kart angled into the drift with sparks at the rear
+   wheels, and the sparks shall be bone at boost tier 1, ember at tier 2 and spectral at tier 3.
+8. WHILE a boost burst is active THE SYSTEM SHALL draw a flame trail behind the kart and speed lines at the
+   edges of the screen.
+9. WHEN the brake is held THE SYSTEM SHALL brighten the tail lights.
+10. THE SYSTEM SHALL draw every shape in code. It shall load no image, sprite or audio file, and no
+    character shall copy another game's character, logo or mascot.
+
+### Requirement 3: The HUD
+
+**User story:** As a player, I want to read my place, lap, time, boost, speed, lives and lanterns without
+looking away from the road, so that I know how the race is going.
+
+#### Acceptance criteria
+
+1. WHILE a race is in progress THE SYSTEM SHALL show a large place badge with the ordinal ("3rd") and the
+   number of racers ("of 8").
+2. WHILE a race is in progress THE SYSTEM SHALL show the lap as "2 / 3" and the race time in the mono font
+   as minutes, seconds and hundredths.
+3. WHILE a race is in progress THE SYSTEM SHALL show a boost meter split into three tiers that fills with
+   the boost charge, with the tier also given as a number of lit marks.
+4. WHILE a race is in progress THE SYSTEM SHALL show the speed in kilometres per hour, the lives as three
+   candles (a lit candle for each life left, a snuffed candle with a wisp of smoke for each life lost), and
+   the number of lanterns collected.
+5. WHILE a race is in progress THE SYSTEM SHALL show a thin progress strip with one mark for each of the
+   eight racers at its place along the current lap, the player's mark larger than the rest.
+6. THE SYSTEM SHALL keep every HUD plaque fully inside the canvas, and no two plaques shall overlap, at any
+   canvas size of 480 by 270 CSS pixels or more.
+7. WHERE the canvas is 1280 by 720 CSS pixels or larger THE SYSTEM SHALL draw every HUD label and number at
+   18 pixels or more. At smaller sizes no HUD text shall be smaller than 12 pixels.
+8. THE SYSTEM SHALL draw HUD text on a solid dark plaque, numbers in the mono font, labels in the UI font,
+   and THE SYSTEM SHALL fit each text inside its plaque.
+9. IF a number from the snapshot is not finite THEN THE SYSTEM SHALL show 0 in its place.
+10. WHILE the countdown runs THE SYSTEM SHALL show it as large numerals in the middle of the screen, then
+    "Go" for a moment.
+11. THE SYSTEM SHALL draw a cobweb in each top corner of the HUD, behind the plaques.
+
+### Requirement 4: Title, pause, finish and game over
+
+**User story:** As a player, I want clear start, pause and end screens, so that I always know what to press
+next and how well I did.
+
+#### Acceptance criteria
+
+1. WHEN the page opens THE SYSTEM SHALL show a title screen over the live scene with the name of the game,
+   one line on how to drive with a phone, one line on the keyboard, and a start button.
+2. WHEN the player presses Enter, presses the start button, or presses the gas zone on the pad while the
+   title screen is shown THE SYSTEM SHALL start a new race.
+3. WHEN the player presses P or Escape during a race THE SYSTEM SHALL pause, and the same key or the
+   resume button shall carry on.
+4. WHEN the page loses focus or is hidden during a race THE SYSTEM SHALL pause.
+5. WHEN the race reports a finish THE SYSTEM SHALL show the place, the race time, the best time, whether
+   this is a new best, and a button to ride again.
+6. WHEN the logic reports game over THE SYSTEM SHALL show that the candles are out, the distance covered,
+   and a button to ride again.
+7. THE SYSTEM SHALL keep the best time and the best score in `localStorage` under one key. The stored best
+   time shall never go up and the stored best score shall never go down.
+8. IF `localStorage` cannot be read or written, or holds something unreadable, THEN THE SYSTEM SHALL carry
+   on with the records held in memory only.
+9. WHEN an end screen has been shown for less than 0.8 seconds THE SYSTEM SHALL ignore the gas zone and the
+   Enter key, so that a held input cannot skip the result.
+10. THE SYSTEM SHALL make every button reachable by keyboard, with a visible focus ring in `--spectral`.
+
+### Requirement 5: Keyboard
+
+**User story:** As a judge at a desk with no phone, I want to drive with the keyboard, so that I can try the
+game at once.
+
+#### Acceptance criteria
+
+1. WHILE Left or A is held THE SYSTEM SHALL steer left, and WHILE Right or D is held it SHALL steer right.
+2. WHILE Up or W is held THE SYSTEM SHALL apply the gas, and WHILE Down or S is held it SHALL brake.
+3. WHEN a steering key is pressed or released THE SYSTEM SHALL ease the steering towards its target instead
+   of jumping, and the eased value shall stay within -1..1.
+4. WHEN Shift is pressed THE SYSTEM SHALL ask the race to spend the soul boost. WHEN Space is pressed and no
+   pad is connected THE SYSTEM SHALL do the same. WHILE a pad is connected THE SYSTEM SHALL leave Space
+   alone, because the virtual phone uses it for a shake.
+5. WHEN the page loses focus THE SYSTEM SHALL treat every key as released.
+6. THE SYSTEM SHALL accept the keyboard at all times, whether or not a pad is connected.
+7. WHEN M is pressed THE SYSTEM SHALL switch the sound off or on.
+
+### Requirement 6: Phone
+
+**User story:** As a player, I want to hold my phone sideways like a steering wheel, so that tilting it
+steers the kart and a shake fires the boost.
+
+#### Acceptance criteria
+
+1. WHEN the page opens THE SYSTEM SHALL call `connect()` from `planchette` once, with app name "Last Ride"
+   and a landscape layout: gestures `['tilt', 'shake']`; zone `brake` (left, hold) and zone `gas` (right,
+   hold); displays `place` (text), `lap` (text), `speed` (number), `boost` (meter) and `status` (text).
+2. WHEN the pad sends a `tilt` event THE SYSTEM SHALL use its `steer` value as the steering input.
+3. WHILE the pad's `gas` zone is held THE SYSTEM SHALL apply the gas, and WHILE its `brake` zone is held it
+   SHALL brake.
+4. WHEN the pad sends a `shake` event THE SYSTEM SHALL ask the race to spend the soul boost.
+5. WHILE a pad is connected THE SYSTEM SHALL send `place`, `lap`, `speed`, `boost` and `status` to it with
+   `pad.display()`, no more than 10 times a second, and only the values that changed.
+6. WHEN the logic reports a `hit` event THE SYSTEM SHALL call `pad.vibrate(80)`. WHEN the race reports a
+   `boost` event THE SYSTEM SHALL call `pad.vibrate([40, 60, 40])`.
+7. WHEN the pad's status becomes `reconnecting` or `closed` THE SYSTEM SHALL release the pad's gas, brake
+   and steering, and pause a race in progress.
+8. IF `connect()` throws, rejects or never resolves THEN THE SYSTEM SHALL keep running with the keyboard,
+   and shall tell the player in one sentence that the keyboard drives.
+9. THE SYSTEM SHALL add the keyboard and pad steering together and clamp the sum to -1..1. Gas is on when
+   either source asks for it, and so are the brake and the boost.
+
+### Requirement 7: Sound
+
+**User story:** As a player, I want to hear the engine, the lanterns, the bumps and the boost, so that the
+race feels alive, but only after I have acted.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL make no sound and create no audio context before the first key press, pointer press or
+   pad zone press.
+2. WHILE a race is in progress and sound is on THE SYSTEM SHALL play an engine hum whose pitch rises with
+   speed and stays within a fixed range.
+3. WHEN the logic reports a `lantern` event THE SYSTEM SHALL play a soft chime.
+4. WHEN the logic reports a `hit` event THE SYSTEM SHALL play a low thud.
+5. WHEN the race reports a `countdown` event THE SYSTEM SHALL play a short low tick, and a higher one on `go`.
+6. WHEN the race reports a `boost` event THE SYSTEM SHALL play a rising whoosh, louder for a higher tier.
+7. WHEN the race reports `lap` THE SYSTEM SHALL play a two-note bell, WHEN it reports `finish` a short
+   rising phrase, and WHEN the logic reports `gameover` a slow low bell.
+8. WHILE the game is paused, on the title screen or ended THE SYSTEM SHALL fade the engine out.
+9. THE SYSTEM SHALL synthesise every sound with Web Audio.
+10. IF Web Audio is missing or the context cannot start THEN THE SYSTEM SHALL carry on silently.
+
+### Requirement 8: The frame loop
+
+**User story:** As a player, I want the game to run smoothly and at the same pace on any screen, so that it
+feels fair.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL draw with `requestAnimationFrame` and advance the race in fixed steps of 1/60 second.
+2. WHEN a frame takes long THE SYSTEM SHALL run at most 5 race steps for it and drop the rest of the time,
+   so that the game can never fall into a catch-up spiral.
+3. THE SYSTEM SHALL draw between two race states by blending the kart position and distance, so that
+   motion stays smooth on screens faster than 60 Hz.
+4. THE SYSTEM SHALL pass every event of every race step to sound, vibration and the screens exactly once.
+5. THE SYSTEM SHALL draw static art (sky, moon, horizon layers, roadside scenery, rival karts) once into
+   cached bitmaps and reuse them until the canvas size or pixel ratio changes.
+6. THE SYSTEM SHALL hold 60 frames per second on a mid-range laptop at 1280 by 720.
+
+### Requirement 9: Size and pixel ratio
+
+**User story:** As a player on any screen, I want the game to fill the window and stay sharp, so that it
+looks right on a laptop, a TV or a projector.
+
+#### Acceptance criteria
+
+1. WHEN the window size or the device pixel ratio changes THE SYSTEM SHALL resize the canvas backing store
+   to match and redraw.
+2. THE SYSTEM SHALL cap the pixel ratio at 2 and the backing store at a fixed pixel budget, and the backing
+   store shall always be at least 1 by 1 pixel.
+3. THE SYSTEM SHALL lay out the scene and the HUD from the CSS size of the canvas, so that nothing depends
+   on the pixel ratio.
+
+### Requirement 10: Reduced motion and access
+
+**User story:** As a player who is sensitive to motion, I want the game to stay calm, so that I can still
+play it.
+
+#### Acceptance criteria
+
+1. WHERE reduced motion is on THE SYSTEM SHALL not shake the screen, not scroll the horizon layers, not bob
+   the kart, not fly bats or the witch, and not animate overlay transitions.
+2. WHERE reduced motion is on THE SYSTEM SHALL show a boost as a steady glow that cross-fades in and out,
+   with no speed lines and no moving flame.
+3. WHERE reduced motion is off THE SYSTEM SHALL keep any screen shake under 10 CSS pixels and under half a
+   second.
+4. THE SYSTEM SHALL announce the start, a hit, a pause, a new lap and the end of a race in a polite live
+   region.
+5. THE SYSTEM SHALL not rely on colour alone for lives, boost tier, place, hazards, pickups or the
+   invulnerable state.
+
+### Requirement 11: Look and voice
+
+**User story:** As a judge, I want the game to look and read like the rest of Planchette, so that the entry
+feels like one thing.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL take every colour from the tokens in `kit/styles/tokens.css`, or from a mix of two
+   tokens. The canvas code shall mirror the tokens in one constants file that names `tokens.css`.
+2. THE SYSTEM SHALL use `--font-display` for the title, `--font-ui` for copy and `--font-mono` for numbers.
+3. THE SYSTEM SHALL draw all text a player must read at 18 pixels or more at 1280 by 720.
+4. THE SYSTEM SHALL write copy in sentence case, with no exclamation marks, no emoji, and never blaming
+   the player. Every message about a problem shall also say what to do.
+5. THE SYSTEM SHALL name no other game anywhere in its text, code or documents.
+
+### Requirement 12: Boundaries
+
+**User story:** As a teammate, I want the view to touch other people's code in one place, so that a rename
+costs one edit.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL import the game logic and the race layer in exactly one file,
+   `apps/last-ride/src/view/logic.ts`, which turns a race state into the view's own snapshot.
+2. THE SYSTEM SHALL import the kit only through `planchette`, and shall import nothing from `apps/clicker`.
+3. THE SYSTEM SHALL keep projection, roadside rules, HUD layout and formatting, input mapping, the loop
+   accumulator, the screen state machine, record keeping, effect maths and tone maths free of the DOM, so
+   that they run in Node.
+4. WHILE the logic of issue #6 or the race layer of issue #16 is not on `origin/main` THE SYSTEM SHALL run
+   on a stand-in with the same signatures, kept in clearly named files inside `view/`, and each stand-in
+   shall be deleted when the real code lands.
+
+### Requirement 13: The app explains itself
+
+**User story:** As a newcomer opening `apps/last-ride/`, I want a short README, so that I know what the app
+is and how to run it.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL ship `apps/last-ride/README.md` that says what the game is, how to run it, the
+   controls for phone and keyboard, and how it uses the kit.

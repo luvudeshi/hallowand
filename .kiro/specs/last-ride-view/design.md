@@ -1,0 +1,365 @@
+# Last Ride view: design
+
+Requirements: `requirements.md`. Code lives in `apps/last-ride/src/view/`, `apps/last-ride/src/audio/`,
+`apps/last-ride/src/main.ts` and `apps/last-ride/index.html`.
+
+## Overview
+
+The view is a thin shell around two pure layers it does not own: the driving logic (#6) and the race layer
+(#16). Each frame it asks the race to step, turns the new race state into its own **snapshot**, and draws
+that snapshot on one Canvas 2D. Everything that is maths (where a road segment lands on screen, where a HUD
+plaque sits, what the keys mean, how many steps a frame owes) is a pure function in its own file, tested in
+Node. Everything that touches the canvas, the DOM, Web Audio or `planchette` is a thin file beside it.
+
+Design read: a kart race HUD and scene for a first-time judge with three minutes, in a candle-lit, gothic
+storybook language. First reflex rejected: neon purple and green "spooky arcade". Second reflex rejected:
+flat orange and black clip-art. What is left: aubergine night lit by small warm flames, bone-coloured line
+work, one spectral accent for magic (wisps, tier 3 sparks, the player's marker). Dials: variance 6,
+motion 6, density 7 (a race HUD is dense by nature; the plaques keep it calm).
+
+## Architecture
+
+```
+apps/last-ride/
+├── index.html               canvas, overlay roots, live region
+├── README.md
+└── src/
+    ├── main.ts              boot: styles, fonts, startApp()
+    ├── audio/
+    │   ├── tones.ts         pure: engine pitch and gain, chime notes
+    │   └── synth.ts         Web Audio graph, created on first input
+    └── view/
+        ├── logic.ts         THE ADAPTER: only file that imports ../logic and ../race
+        ├── stand-in-race.ts stand-in for #16 until it is on origin/main
+        ├── ride.ts          pure: the view's own types (RideSnapshot, RideEvent, RideInput)
+        ├── palette.ts       pure: token mirror, mix(), alpha()
+        ├── rand.ts          pure: hash for scenery placement
+        ├── viewport.ts      pure: canvas backing size from CSS size and pixel ratio
+        ├── projection.ts    pure: camera, road strip, sprite boxes, fog
+        ├── roadside.ts      pure: lap sections and roadside scenery rule
+        ├── hud.ts           pure: HUD text formats and plaque layout
+        ├── input.ts         pure: key map, pad reducer, merging into a RideInput
+        ├── loop.ts          pure: fixed-step accumulator
+        ├── screens.ts       pure: title / countdown / racing / paused / finished / over
+        ├── records.ts       pure: best time and best score
+        ├── effects.ts       pure: shake, spark colours, boost glow, sky traffic timing
+        ├── art-scenery.ts   canvas: roadside pieces, obstacles, arch, candles
+        ├── art-racers.ts    canvas: coffin kart, ghost driver, seven rivals
+        ├── sprites.ts       canvas: bitmap cache for every piece of static art
+        ├── draw-sky.ts      canvas: sky, moon, bats, witch, horizon layers, fog bands
+        ├── draw-road.ts     canvas: road strip, kerbs, headlights, lap line
+        ├── draw-hud.ts      canvas: plaques, meters, countdown, cobwebs
+        ├── renderer.ts      canvas: one frame from a snapshot
+        ├── overlays.ts      DOM: title, pause, finish and game over screens
+        ├── phone.ts         planchette: connect(), layout, display, vibrate
+        ├── app.ts           runtime: state, loop, events, storage
+        └── last-ride.css    page and overlay styles (tokens only)
+```
+
+Imports point one way: pure files import only other pure files; canvas files import pure files; `app.ts`
+imports everything; nothing imports `app.ts` except `main.ts`.
+
+### One frame
+
+1. `requestAnimationFrame` gives a time. `advance()` (loop.ts) turns the frame's length into 0 to 5 fixed
+   steps and a blend factor.
+2. For each step: `mergeInput()` builds a `RideInput` from keys and pad, `stepRide()` (adapter) steps the
+   race and returns the new snapshot and its events, and `app.ts` hands each event to sound, vibration, the
+   live region and `reduceScreen()`.
+3. `renderer.ts` draws the blended snapshot: sky, horizon, road, roadside and racers far to near, kart,
+   effects, HUD.
+4. At most 10 times a second `phone.ts` sends the changed read-outs to the pad.
+
+### The adapter and the snapshot
+
+The race layer's exact field names were not public when this was written, so the view never reads a
+`RaceState` directly. `logic.ts` exports:
+
+```ts
+export interface Ride { readonly snapshot: RideSnapshot; readonly events: readonly RideEvent[]; readonly raw: unknown }
+export function newRide(seed: number): Ride;
+export function stepRide(ride: Ride, input: RideInput, dt: number): Ride;
+export function roadCurvature(seed: number, distance: number): number;   // logic's curvatureAt
+export const ROAD: { halfWidth: number; laneWidth: number; lanes: number; topSpeed: number; lives: number };
+```
+
+When #16 lands, only the body of `logic.ts` changes: it imports `createRace` and `stepRace` from `../race`
+and maps the real `RaceState` to `RideSnapshot`. `stand-in-race.ts` is then deleted.
+
+## Components and interfaces
+
+### ride.ts (pure types)
+
+```ts
+export type RacerCharacter = 'ghost' | 'witch' | 'skeleton' | 'pumpkin-head' | 'vampire' | 'mummy' | 'scarecrow' | 'reaper';
+export type ObstacleKind = 'pumpkin' | 'headstone' | 'ghost' | 'lantern';
+export interface RideObstacle { id: number; kind: ObstacleKind; z: number; x: number; spent: boolean }
+export interface RideRival { id: number; character: RacerCharacter; z: number; x: number }
+export interface RideSnapshot {
+  seed: number;
+  time: number;            // race clock, seconds
+  distance: number;        // metres driven
+  x: number;               // metres from the road centre
+  speed: number; maxSpeed: number;
+  steer: number;           // -1..1, last input, for the lean
+  lives: number; lanterns: number; score: number;
+  invulnerable: number; offroad: boolean; gameOver: boolean;
+  obstacles: readonly RideObstacle[];
+  rivals: readonly RideRival[];
+  position: number; racers: number;
+  lap: number; laps: number; lapLength: number;
+  countdown: number;       // seconds until go, 0 once racing
+  drifting: boolean; driftDir: -1 | 0 | 1;
+  boostCharge: number;     // 0..1
+  boostTier: 0 | 1 | 2 | 3;
+  boosting: boolean;       // a burst is active
+  finished: boolean; finishTime: number; finishPlace: number;
+}
+export type RideEvent =
+  | { type: 'hit' } | { type: 'lantern'; lanterns: number } | { type: 'offroad' } | { type: 'gameover' }
+  | { type: 'countdown'; count: number } | { type: 'go' }
+  | { type: 'overtake' } | { type: 'overtaken' } | { type: 'drift-start' }
+  | { type: 'boost'; tier: number } | { type: 'lap'; lap: number }
+  | { type: 'finish'; place: number; time: number };
+export interface RideInput { steer: number; gas: boolean; brake: boolean; boost: boolean }
+```
+
+### projection.ts (pure)
+
+World units are the logic's: metres along the road (`z`), metres from the road centre (`x`). The camera
+sits `KART_DEPTH` metres behind the kart at height `CAMERA_HEIGHT`, and follows `CAMERA_FOLLOW` of the
+kart's sideways position.
+
+```ts
+export interface Viewport { width: number; height: number }          // CSS pixels
+export interface Camera { x: number; z: number; height: number; focal: number; horizonY: number; centreX: number }
+export function makeCamera(view: Viewport, kartX: number, distance: number): Camera;
+export function scaleAt(camera: Camera, depth: number): number;         // px per metre at `depth` metres ahead
+export function screenY(camera: Camera, depth: number, height?: number): number;
+export function fogAt(depth: number): number;                           // 0 clear .. 1 gone
+export interface RoadSlice { index: number; z: number; depth: number; x: number; y: number; halfWidth: number; scale: number; fog: number }
+export function projectRoad(camera: Camera, curvature: (z: number) => number, roadHalfWidth: number): RoadSlice[]; // near to far
+export function centreAt(slices: readonly RoadSlice[], depth: number): number;   // road centre x on screen at a depth
+export interface SpriteBox { x: number; y: number; width: number; height: number; scale: number; fog: number }
+export function spriteBox(camera: Camera, slices: readonly RoadSlice[], z: number, x: number, widthM: number, heightM: number, liftM?: number): SpriteBox | null;
+```
+
+`projectRoad` walks world-fixed slice lines every `SEGMENT_LENGTH` metres from `NEAR` to `DRAW_DISTANCE`,
+integrating the bend twice: `slope += curvature(z) * CURVE_VISUAL * ds; offset += slope * ds`. Screen
+values: `y = horizonY + height * focal / depth`, `halfWidth = roadHalfWidth * focal / depth`,
+`x = centreX + (offset - camera.x) * focal / depth`.
+
+### roadside.ts (pure)
+
+```ts
+export type Section = 'graveyard' | 'pumpkin-field' | 'dead-forest' | 'mansion-gates';
+export type SceneryKind = 'headstone' | 'cross' | 'fence' | 'crypt' | 'pumpkin-pile' | 'scarecrow' | 'corn'
+  | 'tree' | 'lantern-tree' | 'wisp' | 'gate-pillar' | 'hedge' | 'candle-post' | 'kerb-pumpkin';
+export interface SceneryItem { kind: SceneryKind; x: number; size: number; flip: boolean; variant: number }
+export function sectionAt(z: number, lapLength: number): Section;
+export function sceneryAt(sliceIndex: number, lapLength: number, roadHalfWidth: number): SceneryItem[];
+export function lapLineAhead(cameraZ: number, lapLength: number, drawDistance: number): number | null;
+```
+
+### hud.ts (pure)
+
+```ts
+export function ordinal(n: number): string;                 // 1 → "1st"
+export function formatTime(seconds: number): string;        // "1:07.42"
+export function formatSpeed(metresPerSecond: number): string;
+export function formatLap(lap: number, laps: number): string;
+export function formatCount(n: number): string;
+export interface Box { x: number; y: number; w: number; h: number }
+export interface HudLayout {
+  scale: number; labelPx: number; valuePx: number; bigPx: number; pad: number;
+  place: Box; lap: Box; timer: Box; lives: Box; lanterns: Box; speed: Box; boost: Box; progress: Box;
+  candles: Box[]; boostTiers: Box[];
+}
+export function layoutHud(view: Viewport, lives?: number): HudLayout;
+export function plaques(layout: HudLayout): Box[];
+export function textWidth(text: string, px: number, mono: boolean): number;   // upper estimate
+export function fitPx(text: string, px: number, maxWidth: number, mono: boolean, minPx: number): number;
+export function progressMarks(snapshot: RideSnapshot, strip: Box): { x: number; player: boolean }[];
+```
+
+### input.ts (pure)
+
+```ts
+export interface Keys { left: boolean; right: boolean; gas: boolean; brake: boolean }
+export type KeyCommand = keyof Keys | 'boost' | 'boost-space' | 'pause' | 'start' | 'mute';
+export function commandFor(code: string): KeyCommand | null;
+export function applyKey(keys: Keys, code: string, down: boolean): Keys;
+export function easeSteer(current: number, keys: Keys, dt: number): number;
+export interface PadInput { steer: number; gas: boolean; brake: boolean }
+export type PadSignal = { type: 'tilt'; steer: number } | { type: 'zone'; id: string; phase: 'down' | 'up' | 'tap' } | { type: 'status'; status: string };
+export function reducePad(pad: PadInput, signal: PadSignal): PadInput;
+export function mergeInput(keySteer: number, keys: Keys, pad: PadInput | null, boost: boolean): RideInput;
+```
+
+### loop.ts, screens.ts, records.ts, effects.ts, viewport.ts, palette.ts (pure)
+
+```ts
+export const STEP = 1 / 60; export const MAX_STEPS = 5;
+export function advance(carry: number, frameSeconds: number): { steps: number; carry: number; blend: number };
+
+export type Screen = 'title' | 'racing' | 'paused' | 'finished' | 'over';
+export type ScreenAction = 'start' | 'pause' | 'resume' | 'toggle-pause' | 'blur' | 'finish' | 'gameover';
+export function reduceScreen(screen: Screen, action: ScreenAction, sinceShown?: number): Screen;
+
+export interface Records { bestTime: number | null; bestScore: number }
+export function parseRecords(raw: string | null): Records;
+export function withFinish(records: Records, time: number): Records;
+export function withScore(records: Records, score: number): Records;
+
+export function shakeOffset(time: number, strength: number, reduced: boolean): { x: number; y: number };
+export function sparkTint(tier: number): 'bone' | 'ember' | 'spectral';
+export function ease(current: number, target: number, rate: number, dt: number): number;
+export function skyTraffic(time: number, reduced: boolean): { bats: { u: number; v: number; flap: number }[]; witch: { u: number; v: number } | null };
+export function parallax(scroll: number, rate: number, tile: number, reduced: boolean): number;
+
+export function canvasSize(cssWidth: number, cssHeight: number, pixelRatio: number): { width: number; height: number; ratio: number };
+
+export function mix(a: string, b: string, t: number): string;      // '#rrggbb'
+export function alpha(hex: string, a: number): string;             // 'rgba(r, g, b, a)'
+```
+
+### audio/tones.ts (pure) and audio/synth.ts
+
+```ts
+export function engineHz(speed: number, topSpeed: number): number;      // ENGINE_MIN_HZ..ENGINE_MAX_HZ
+export function engineLevel(speed: number, topSpeed: number, gas: boolean): number;  // 0..1
+export function chimeHz(lanterns: number): number;
+
+export interface Synth { wake(): void; setMuted(muted: boolean): void; isMuted(): boolean;
+  engine(speed: number, topSpeed: number, gas: boolean, on: boolean): void; play(event: RideEvent): void }
+export function createSynth(): Synth;
+```
+
+`wake()` is called from the first key, pointer or pad zone press. Until then no `AudioContext` exists.
+
+### phone.ts
+
+```ts
+export const RIDE_LAYOUT: PadLayout;
+export interface Phone { pad(): PadInput | null; connected(): boolean; show(patch: DisplayPatch): void; vibrate(pattern: number | number[]): void }
+export function summonPhone(mount: HTMLElement, on: { zone(id: string, phase: string): void; shake(): void; status(status: string): void; failed(): void }): Phone;
+```
+
+## Data models
+
+- `RideSnapshot`, `RideEvent`, `RideInput`: above.
+- Stored records: `localStorage['planchette.last-ride.records']` holds `{"bestTime": number | null, "bestScore": number}`.
+- Stored sound choice: `localStorage['planchette.last-ride.muted']` holds `"1"` or `"0"`.
+- View constants (`projection.ts`): `SEGMENT_LENGTH 2 m`, `DRAW_DISTANCE 170 m`, `NEAR 2.5 m`,
+  `KART_DEPTH 5.2 m`, `CAMERA_HEIGHT 1.9 m`, `CAMERA_FOLLOW 0.8`, `CURVE_VISUAL 0.012`, `FOG_START 40 m`,
+  `FOG_FULL 165 m`, horizon at 42 percent of the height.
+- Palette (`palette.ts`): mirrors `--ink`, `--ink-2`, `--ink-3`, `--bone`, `--bone-dim`, `--ember`,
+  `--ember-deep`, `--spectral`, `--blood` from `kit/styles/tokens.css`. Every other colour in the view is
+  `mix(tokenA, tokenB, t)` or `alpha(token, a)`.
+
+### Text sizes and contrast
+
+HUD scale `s = min(width / 1280, height / 720)` clamped to 0.5..2. Label `max(12, round(18 s))` px, value
+`max(12, round(30 s))` px, place badge `round(64 s)` px. Plaques are `--ink` at 0.82 opacity with a 1 px
+`--ink-3` border. Text pairs: `--bone` on `--ink` 15.85:1, `--bone-dim` on `--ink` 7.52:1, `--ember` on
+`--ink` 7.53:1, `--spectral` on `--ink` 15.91:1 (computed from the tokens). `--blood` on `--ink` is 3.96:1, so
+blood is never used for text.
+
+## Correctness properties
+
+Each is a fast-check test with `numRuns: 200` or more, in `tests/property/last-ride-view*.property.test.ts`.
+
+- **Property 1: Depth order.** For any viewport, any kart position and any two depths `NEAR ≤ d1 ≤ d2`,
+  `screenY(d2) ≤ screenY(d1)` and `scaleAt(d2) ≤ scaleAt(d1)`, and both are finite and positive below the
+  horizon. *Validates 1.2.*
+- **Property 2: Road strip shape.** For any viewport, any camera and any curvature function bounded by the
+  logic's `CURVE_MAX`, `projectRoad` returns slices from near to far whose `y` never increases, whose
+  `halfWidth` never increases, whose `depth` strictly increases, and whose every number is finite.
+  *Validates 1.1, 1.2, 1.4.*
+- **Property 3: The camera follows.** For any straight road, every slice centre is
+  `centreX - camera.x * scale`, and moving the kart to the right never moves a slice centre to the right.
+  *Validates 1.3.*
+- **Property 4: Fog only thickens.** For any depths `d1 ≤ d2`, `0 ≤ fogAt(d1) ≤ fogAt(d2) ≤ 1`.
+  *Validates 1.6.*
+- **Property 5: Sprite boxes.** For any object ahead of the camera, `spriteBox` returns a box with positive
+  size whose bottom edge is on the road line of its depth (minus its lift), and of two objects of the same
+  size the further one is never larger. Objects behind `NEAR` or beyond the draw distance return `null`.
+  *Validates 2.2, 2.3, 2.4.*
+- **Property 6: Scenery rule.** For any slice index and lap length, `sceneryAt` returns the same items
+  every time, at most 6 of them, none on the road (`|x| > roadHalfWidth`), and the kinds belong to the
+  section that `sectionAt` gives. `sectionAt` depends only on `z mod lapLength`. *Validates 1.8, 1.9.*
+- **Property 7: HUD stays on the canvas.** For any viewport of 480 by 270 or more, every plaque from
+  `layoutHud` lies inside the canvas, no two plaques overlap, and every candle and boost tier box lies
+  inside its plaque. *Validates 3.6.*
+- **Property 8: HUD text size.** For any viewport of 1280 by 720 or more, `labelPx ≥ 18` and
+  `valuePx ≥ 18`. For any viewport, both are at least 12. *Validates 3.7, 11.3.*
+- **Property 9: HUD text fits.** For any numbers, hostile ones included, the formatted strings are never
+  empty and never hold `NaN` or `Infinity`, and `fitPx` returns a size at which `textWidth` is within the
+  plaque (or the 12 px floor is reached). *Validates 3.8, 3.9.*
+- **Property 10: Progress marks.** For any snapshot, `progressMarks` returns one mark per racer, exactly
+  one of them the player's, and every mark lies within the strip. *Validates 3.5.*
+- **Property 11: Input range.** For any keys, any pad input (hostile numbers included) and any eased steer,
+  `mergeInput` returns a finite `steer` in -1..1 and real booleans. With no keys held and no pad, the
+  result is neutral. *Validates 5.3, 6.9.*
+- **Property 12: Key bookkeeping.** For any sequence of key events, a drive key is held exactly when its
+  last event was a press, and codes that are not drive keys change nothing. *Validates 5.1, 5.2.*
+- **Property 13: A dropped pad lets go.** For any sequence of pad signals that ends with status
+  `reconnecting` or `closed`, the pad input is neutral. *Validates 6.7.*
+- **Property 14: Fixed step.** For any sequence of frame lengths (hostile ones included), each `advance`
+  returns 0 to `MAX_STEPS` steps, a carry in `0 ≤ carry < STEP`, a blend in 0..1, and never more simulated
+  time than frame time plus the carry it was given. *Validates 8.1, 8.2.*
+- **Property 15: Canvas size.** For any CSS size and pixel ratio (hostile ones included), `canvasSize`
+  returns whole numbers of 1 or more, a ratio in 1..2 or lower when the pixel budget bites, and never more
+  pixels than the budget. *Validates 9.2.*
+- **Property 16: Records.** `parseRecords` never throws for any string. `withFinish` never raises the best
+  time and `withScore` never lowers the best score, for any sequence of results. *Validates 4.7, 4.8.*
+- **Property 17: Screens.** For any sequence of actions, the screen is always one of the five; `racing` is
+  entered only by `start` or `resume`; `finished` and `over` are entered only from `racing` or `paused`;
+  and `start` on an end screen shown for less than 0.8 s changes nothing. *Validates 4.2, 4.3, 4.9.*
+- **Property 18: Calm effects.** With reduced motion, `shakeOffset` is exactly zero, `parallax` is exactly
+  zero and `skyTraffic` has no moving parts, for any time. Without it, the shake stays within 10 px, the
+  parallax offset lies in `0 ≤ offset < tile`, and every bat lies within the unit square. *Validates 1.5, 10.1, 10.3.*
+- **Property 19: Engine tone.** For any speed (hostile ones included), `engineHz` lies in its fixed range
+  and never falls as speed rises, and `engineLevel` lies in 0..1. *Validates 7.2.*
+- **Property 20: Colour maths.** For any two token colours and any `t`, `mix` returns a valid `#rrggbb`,
+  with `mix(a, b, 0) = a` and `mix(a, b, 1) = b`; `alpha` always returns an opacity in 0..1. *Validates 11.1.*
+- **Property 21: Pad read-outs.** For any two sets of read-outs, the patch holds exactly the ids whose
+  values differ, and is `null` when nothing differs. *Validates 6.5.*
+
+Example tests (`tests/unit/last-ride-view*.test.ts`) cover the formats with concrete numbers, the layout at
+1280 by 720, the key map, the phone layout object, and the adapter (a new ride has 8 racers, a countdown,
+and steps without throwing).
+
+## Assumptions about code that has not landed
+
+- **Race layer (#16).** Only the issue text was available. The stand-in follows it: `createRace(seed)`,
+  `stepRace(state, input, dt)`, a `game` field holding the #6 `GameState`, seven rivals with `z` and `x`,
+  `position` 1..8, `lap`, `laps`, `lapLength`, a countdown, a boost charge in 0..1 with three tiers, a
+  `finished` flag with place and time, and the listed events. Its numbers (lap length, rival pace) are
+  placeholders. The view depends on none of them: it reads the snapshot.
+- **How the boost is asked for.** The issue says a shake spends the boost. The view passes `boost: true`
+  in its `RideInput` for one step; the adapter maps that to whatever the race input calls it.
+- **`connect()` (#4).** Called once at start with `mount` set to the title screen's pairing panel. The view
+  assumes the overlay is drawn inside `mount`. It works either way, because the keyboard never depends on it.
+- **`boost` meter read-out (#5).** Sent as a number in 0..1.
+- **Virtual phone keys (#4).** It uses the arrow keys and Space. The view also listens to the arrow keys;
+  both sources are added and clamped, so pressing Left steers left either way. Space is left to the pad
+  while one is connected.
+
+## Error handling
+
+- `connect()` is wrapped in `try` and `.catch`. Failure sets a flag, writes one `[planchette]` warning, and
+  shows "No phone at the table yet. Arrow keys or WASD will drive." on the title screen.
+- Pad methods (`display`, `vibrate`) are called inside `try`, so a closed pad cannot stop the loop.
+- `localStorage` reads and writes are wrapped; `parseRecords` accepts any string.
+- Web Audio: if `AudioContext` is missing or `resume()` fails, the synth becomes a no-op.
+- Non-finite numbers in a snapshot are treated as 0 by the formatters and the projection.
+- A long frame (tab in the background) is clamped by `advance`, and losing focus pauses the race.
+
+## Testing strategy
+
+- Pure files are covered by the properties above and by example tests. No test touches the DOM, the
+  network or real timers.
+- Canvas, DOM, audio and `planchette` files are thin and are checked by hand in the browser at 1280 by 720,
+  1440 by 810 and 1920 by 1080, with reduced motion on and off, with the keyboard and with the virtual phone.
+- `npx tsc --noEmit` covers every file, tests included.

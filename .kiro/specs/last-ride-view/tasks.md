@@ -1,0 +1,60 @@
+# Last Ride view: tasks
+
+- [ ] 1. Foundations
+  - [ ] 1.1 `ride.ts`: the view's own types (`RideSnapshot`, `RideEvent`, `RideInput`). _Requirements: 12.1, 12.3_
+  - [ ] 1.2 `palette.ts`: token mirror, `mix`, `alpha`. _Requirements: 11.1_
+  - [ ] 1.3 Property test for Property 20 (colour maths). _Requirements: 11.1_
+  - [ ] 1.4 `viewport.ts`: `canvasSize`. Property test for Property 15 (canvas size). _Requirements: 9.1, 9.2, 9.3_
+  - [ ] 1.5 `loop.ts`: `advance`. Property test for Property 14 (fixed step). _Requirements: 8.1, 8.2_
+
+- [ ] 2. The adapter and the race stand-in
+  - [ ] 2.1 `stand-in-race.ts`: a small race layer with the signatures of issue #16, clearly marked as a stand-in. _Requirements: 12.4_
+  - [ ] 2.2 `logic.ts`: `newRide`, `stepRide`, `roadCurvature`, `ROAD`; the only file that imports `../logic` (and later `../race`). _Requirements: 12.1, 12.4, 8.4_
+  - [ ] 2.3 Example tests for the adapter: eight racers, a countdown, steps do not throw, events are passed on. _Requirements: 12.1, 8.4_
+
+- [ ] 3. Projection
+  - [ ] 3.1 `projection.ts`: `makeCamera`, `scaleAt`, `screenY`, `fogAt`, `projectRoad`, `centreAt`, `spriteBox`. _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.4_
+  - [ ] 3.2 Property tests for Properties 1 to 5 (depth order, road strip shape, the camera follows, fog only thickens, sprite boxes). _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 2.2, 2.3, 2.4_
+
+- [ ] 4. Roadside rule
+  - [ ] 4.1 `rand.ts` and `roadside.ts`: `sectionAt`, `sceneryAt`, `lapLineAhead`. _Requirements: 1.8, 1.9, 1.10, 1.11_
+  - [ ] 4.2 Property test for Property 6 (scenery rule). _Requirements: 1.8, 1.9_
+
+- [ ] 5. HUD maths
+  - [ ] 5.1 `hud.ts`: `ordinal`, `formatTime`, `formatSpeed`, `formatLap`, `formatCount`, `layoutHud`, `plaques`, `textWidth`, `fitPx`, `progressMarks`. _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.8, 3.9_
+  - [ ] 5.2 Property tests for Properties 7 to 10 (HUD stays on the canvas, HUD text size, HUD text fits, progress marks). _Requirements: 3.5, 3.6, 3.7, 3.8, 3.9, 11.3_
+  - [ ] 5.3 Example tests for the formats and the 1280 by 720 layout. _Requirements: 3.1, 3.2, 3.4_
+
+- [ ] 6. Input, screens, records and effects
+  - [ ] 6.1 `input.ts`: `commandFor`, `applyKey`, `easeSteer`, `reducePad`, `mergeInput`. _Requirements: 5.1, 5.2, 5.3, 5.4, 6.2, 6.3, 6.7, 6.9_
+  - [ ] 6.2 Property tests for Properties 11 to 13 (input range, key bookkeeping, a dropped pad lets go). _Requirements: 5.1, 5.2, 5.3, 6.7, 6.9_
+  - [ ] 6.3 `screens.ts`: `reduceScreen`. Property test for Property 17 (screens). _Requirements: 4.2, 4.3, 4.4, 4.9_
+  - [ ] 6.4 `records.ts`: `parseRecords`, `withFinish`, `withScore`. Property test for Property 16 (records). _Requirements: 4.7, 4.8_
+  - [ ] 6.5 `effects.ts`: `shakeOffset`, `sparkTint`, `ease`, `skyTraffic`, `parallax`. Property test for Property 18 (calm effects). _Requirements: 1.5, 2.7, 10.1, 10.2, 10.3_
+
+- [ ] 7. Sound
+  - [ ] 7.1 `audio/tones.ts`: `engineHz`, `engineLevel`, `chimeHz`. Property test for Property 19 (engine tone). _Requirements: 7.2_
+  - [ ] 7.2 `audio/synth.ts`: engine, chime, thud, ticks, whoosh, bells; nothing before the first input; silent if Web Audio is missing. _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8, 7.9, 7.10_
+
+- [ ] 8. Art, drawn in code
+  - [ ] 8.1 `art-racers.ts`: the coffin kart, the ghost driver and the seven rivals. _Requirements: 2.1, 2.2, 2.10_
+  - [ ] 8.2 `art-scenery.ts`: obstacles, lanterns, roadside pieces for the four sections, kerb jack-o'-lanterns, the bone arch and the floating candles. _Requirements: 1.8, 1.10, 1.11, 2.3, 2.5, 2.10_
+  - [ ] 8.3 `sprites.ts`: bitmap cache keyed by piece and pixel ratio. _Requirements: 8.5_
+
+- [ ] 9. The renderer
+  - [ ] 9.1 `draw-sky.ts`: sky, harvest moon, stars, bats, witch, three horizon layers with the mansion and the church, fog bands. _Requirements: 1.5, 1.7, 8.5, 10.1_
+  - [ ] 9.2 `draw-road.ts`: road strip, lanes, kerbs, headlight cone, lap line. _Requirements: 1.1, 1.4, 1.6, 1.7_
+  - [ ] 9.3 `draw-hud.ts`: plaques, place badge, lap, timer, boost meter, speed, candles, lanterns, progress strip, countdown, cobwebs. _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.8, 3.10, 3.11_
+  - [ ] 9.4 `renderer.ts`: one frame, far to near, with drift sparks, boost flame, speed lines, hit vignette and shake. _Requirements: 2.4, 2.6, 2.7, 2.8, 2.9, 8.3, 10.1, 10.2_
+
+- [ ] 10. The page
+  - [ ] 10.1 `index.html` and `last-ride.css`: canvas, overlay roots, live region, focus ring; tokens only. _Requirements: 4.10, 10.4, 11.1, 11.2, 11.4_
+  - [ ] 10.2 `overlays.ts`: title, pause, finish and game over screens with their copy. _Requirements: 4.1, 4.5, 4.6, 4.10, 11.4_
+  - [ ] 10.3 `phone.ts`: `RIDE_LAYOUT`, `summonPhone`, read-out patches. Property test for Property 21 (pad read-outs) and an example test of the layout. _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.8_
+  - [ ] 10.4 `app.ts` and `main.ts`: the loop, input, events to sound, vibration and live region, pause on blur, resize and pixel ratio, records in storage. _Requirements: 4.2, 4.3, 4.4, 4.7, 4.8, 5.4, 5.5, 5.6, 5.7, 6.6, 6.7, 7.1, 8.1, 8.3, 8.4, 9.1_
+
+- [ ] 11. Wrap up
+  - [ ] 11.1 `apps/last-ride/README.md`: what it is, how to run it, controls, how it uses the kit. _Requirements: 13.1_
+  - [ ] 11.2 `npx tsc --noEmit` and the view's test files pass. _Requirements: 12.3_
+  - [ ] 11.3 Replace `stand-in-race.ts` with the real race layer once issue #16 is on `origin/main`. _Requirements: 12.4_
+  - [ ] 11.4 Check by hand in the browser: three sizes, reduced motion, keyboard, virtual phone, frame rate. _Requirements: 8.6, 9.1, 10.1_
