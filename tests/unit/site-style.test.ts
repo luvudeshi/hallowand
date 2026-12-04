@@ -298,8 +298,8 @@ describe('site: the page itself', () => {
     // Each app three times: the hero, the first-minute steps and its card.
     expect(hrefs.filter((h) => h === '/apps/last-ride/')).toHaveLength(3);
     expect(hrefs.filter((h) => h === '/apps/clicker/')).toHaveLength(3);
-    expect(hrefs).toContain('https://github.com/luvudeshi/planchette');
-    expect(hrefs).toContain('https://github.com/luvudeshi/planchette/blob/main/LICENSE');
+    expect(hrefs).toContain('https://github.com/luvudeshi/hallowand');
+    expect(hrefs).toContain('https://github.com/luvudeshi/hallowand/blob/main/LICENSE');
     expect(hrefs).toContain('/kit/pad/');
     expect(visible).toMatch(/MIT licence/);
   });
