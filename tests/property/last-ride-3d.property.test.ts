@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as fc from 'fast-check';
 import { curvatureAt, ROAD_HALF_WIDTH } from '../../apps/last-ride/src/logic';
-import { BASE_FOV, CHASE_BACK, cameraPose } from '../../apps/last-ride/src/view3d/camera';
+import { BASE_FOV, CHASE_BACK, CLOSE_BACK, cameraPose } from '../../apps/last-ride/src/view3d/camera';
 import type { CameraInput } from '../../apps/last-ride/src/view3d/camera';
 import { AHEAD, BEHIND, CHUNK_LENGTH, POOL, slotOf, visibleChunks } from '../../apps/last-ride/src/view3d/chunks';
 import { CLEAR, placeChunk } from '../../apps/last-ride/src/view3d/placement';
@@ -139,6 +139,7 @@ const inputArb: fc.Arbitrary<CameraInput> = fc.record({
   boost: fc.double({ min: 0, max: 1, noNaN: true }),
   hit: fc.double({ min: 0, max: 1, noNaN: true }),
   countdown: fc.double({ min: 0, max: 3, noNaN: true }),
+  close: fc.boolean(),
   reduced: fc.boolean(),
 });
 
@@ -190,6 +191,7 @@ describe('last-ride-3d camera', () => {
           boost: b,
           hit: c,
           countdown: d,
+          close: orbit !== reduced,
           reduced,
         });
         for (const n of [pose.position, pose.target, pose.up].flatMap((v) => [v.x, v.y, v.z]).concat(pose.fov)) {
@@ -210,7 +212,7 @@ describe('last-ride-3d camera', () => {
         const kart = t.frameAt(input.distance);
         const spot = t.toWorld(input.distance, input.lateral);
         const behind = (pose.position.x - spot.x) * kart.forward.x + (pose.position.y - spot.y) * kart.forward.y + (pose.position.z - spot.z) * kart.forward.z;
-        expect(behind).toBeLessThan(-CHASE_BACK * 0.8);
+        expect(behind).toBeLessThan(-(input.close ? CLOSE_BACK : CHASE_BACK) * 0.8);
         const ahead = (pose.target.x - spot.x) * kart.forward.x + (pose.target.y - spot.y) * kart.forward.y + (pose.target.z - spot.z) * kart.forward.z;
         expect(ahead).toBeGreaterThan(0);
         expect(pose.position.y).toBeGreaterThan(spot.y - 4);
@@ -248,7 +250,7 @@ describe('last-ride-3d camera', () => {
 
   it('shakes and rolls only without reduced motion', () => {
     const t = track(7);
-    const base: CameraInput = { mode: 'chase', distance: 300, lateral: 0, time: 12.3, lean: 0, slide: 0, boost: 0, hit: 0, countdown: 0, reduced: false };
+    const base: CameraInput = { mode: 'chase', distance: 300, lateral: 0, time: 12.3, lean: 0, slide: 0, boost: 0, hit: 0, countdown: 0, close: false, reduced: false };
     const calm = cameraPose(t, base);
     const hit = cameraPose(t, { ...base, hit: 1 });
     expect(Math.hypot(hit.position.x - calm.position.x, hit.position.y - calm.position.y, hit.position.z - calm.position.z)).toBeGreaterThan(0.01);

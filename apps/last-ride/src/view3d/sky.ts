@@ -53,6 +53,8 @@ export interface Sky {
   readonly group: Group;
   /** Keep the far things centred on the camera, and let the clouds drift. */
   update(cameraX: number, cameraY: number, cameraZ: number, time: number, reduced: boolean): void;
+  /** Grade the sky: `sky` multiplies the dome, `moon` multiplies the moon and tints its halo. */
+  tint(sky: number, moon: number): void;
   /** Stand the mansion where this lap passes it. */
   placeMansion(track: Track, distance: number, lapLength: number): void;
 }
@@ -226,6 +228,11 @@ export function makeSky(textures: SkyTextures, mansion: Object3D): Sky {
         const r = Math.sqrt(1 - up * up) * 1100;
         cloud.position.set(Math.sin(a) * r, up * 1100, Math.cos(a) * r);
       }
+    },
+    tint(skyTint: number, moonTint: number): void {
+      (dome.material as MeshBasicMaterial).color.set(skyTint);
+      moon.material.color.set(moonTint).multiplyScalar(1.5);
+      halo.material.color.set(TINTS3.moon).multiply(c.set(moonTint));
     },
     placeMansion(track: Track, distance: number, lapLength: number): void {
       const lap = lapLength > 0 ? lapLength : 1;

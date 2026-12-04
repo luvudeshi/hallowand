@@ -29,3 +29,9 @@
 - [ ] 5. Seen in the browser
   - [ ] 5.1 Title, countdown, a bend, a hill, a boost, a hit, rivals, the lap line at 1280x720. _Requirements: 5.7, 5.8, 1.1, 1.2, 7.2, 7.4, 4.1, 2.5_
   - [ ] 5.2 Frame rate with the WebGL renderer name; build size of the Last Ride chunk. _Requirements: 6.4_
+
+- [x] 6. Views and looks
+  - [x] 6.1 `camera.ts`: the close chase view; Property 7 covers both views. _Requirements: 11.1_
+  - [x] 6.2 `palette3d.ts`: `LOOKS3` and `nextLook`; `sky.ts`: `tint`. _Requirements: 11.2_
+  - [x] 6.3 `renderer3d.ts`: the C and V keys. _Requirements: 11.1, 11.2, 11.3_
+  - [ ] 6.4 Seen in the browser: both views and all three looks. _Requirements: 11.1, 11.2_

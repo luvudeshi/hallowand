@@ -58,6 +58,7 @@ export interface CameraInput {
   distance: number; lateral: number; // the player's kart
   time: number; lean: number; slide: number; boost: number; hit: number;
   countdown: number; // seconds left, 0 once racing
+  close: boolean; // the close chase view
   reduced: boolean;
 }
 export interface CameraPose { position: Vec3; target: Vec3; up: Vec3; fov: number }
@@ -107,6 +108,7 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
   kart sits in the right half of the picture, clear of the title text, with the moon above it. The camera never
   goes ahead of the kart, where the rivals stand on the grid. With reduced motion the angle is fixed.
 - Countdown: the chase camera starts further back and higher and eases in as the count runs out.
+- Close view (`close: true`, the C key): the chase camera 5 m behind and 2.1 m up, looking 12 m ahead.
 
 ### Road chunks
 
@@ -121,6 +123,9 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
 - Bloom: `EffectComposer` with `RenderPass`, `UnrealBloomPass` and `OutputPass`. Glowing parts have emissive
   strength of 2 or more, so a bloom threshold near 1 picks them up and leaves lit surfaces alone.
 - Quality steps: 0 full, 1 no bloom, 2 shadow map 1024, 3 pixel ratio 1.
+- Looks (the V key): `LOOKS3` in `palette3d.ts` holds three gradings, each a fog colour, a moon light tint,
+  two sky light tints, a tint for the sky dome and the moon, and an exposure. The first is the default.
+  A look changes at once on the key press; nothing fades or cycles by itself.
 
 ## Data models
 
@@ -148,8 +153,8 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
    number of the frame is finite. _Validates: 1.7_
 6. **The camera is above the ground and finite.** For any camera input, every number of the pose is finite
    and the camera is at least 1 m above the track surface below it. _Validates: 5.2_
-7. **The chase camera is behind the kart.** For any chase input, the camera lies behind the plane through
-   the kart at right angles to the road. _Validates: 5.1_
+7. **The chase camera is behind the kart.** For any chase input, in the chase view or the close view, the
+   camera lies behind the plane through the kart at right angles to the road. _Validates: 5.1, 11.1_
 8. **Reduced motion is calm.** For any input with `reduced`, the pose's up is exactly (0, 1, 0), the field
    of view is the base one, and the pose does not depend on `hit`, `lean`, `slide` or `boost`. In orbit
    mode it does not depend on `time` either. _Validates: 5.6, 5.7_

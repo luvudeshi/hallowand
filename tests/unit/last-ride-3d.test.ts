@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { curvatureAt } from '../../apps/last-ride/src/logic';
 import { BASE_FOV, cameraPose } from '../../apps/last-ride/src/view3d/camera';
 import { AHEAD, BEHIND, CHUNK_LENGTH, POOL, visibleChunks } from '../../apps/last-ride/src/view3d/chunks';
-import { TOKENS3, css3, mix3 } from '../../apps/last-ride/src/view3d/palette3d';
+import { LOOKS3, TINTS3, TOKENS3, css3, mix3, nextLook } from '../../apps/last-ride/src/view3d/palette3d';
 import { wantsFlat } from '../../apps/last-ride/src/view3d/pick';
 import { placeChunk } from '../../apps/last-ride/src/view3d/placement';
 import { MAX_PIXEL_RATIO, settingsOf, startQuality, stepQuality } from '../../apps/last-ride/src/view3d/quality';
@@ -115,7 +115,7 @@ describe('last-ride-3d: the track', () => {
 
 describe('last-ride-3d: the camera', () => {
   const track = makeTrack(5, curvatureAt);
-  const base = { distance: 0, lateral: 0, time: 0, lean: 0, slide: 0, boost: 0, hit: 0, countdown: 0, reduced: false };
+  const base = { distance: 0, lateral: 0, time: 0, lean: 0, slide: 0, boost: 0, hit: 0, countdown: 0, close: false, reduced: false };
 
   it('sits behind and above the kart on the grid', () => {
     const pose = cameraPose(track, { ...base, mode: 'chase' });
@@ -131,6 +131,16 @@ describe('last-ride-3d: the camera', () => {
     const racing = cameraPose(track, { ...base, mode: 'chase', countdown: 0 });
     expect(waiting.position.z).toBeLessThan(racing.position.z - 2);
     expect(waiting.position.y).toBeGreaterThan(racing.position.y);
+  });
+
+  // Requirement 11.1
+  it('rides lower and nearer in the close view', () => {
+    const far = cameraPose(track, { ...base, mode: 'chase' });
+    const near = cameraPose(track, { ...base, mode: 'chase', close: true });
+    expect(near.position.z).toBeGreaterThan(far.position.z + 1);
+    expect(near.position.z).toBeLessThan(-3);
+    expect(near.position.y).toBeLessThan(far.position.y);
+    expect(near.position.y).toBeGreaterThan(1.5);
   });
 
   // Requirement 5.7
@@ -207,6 +217,20 @@ describe('last-ride-3d: chunks, quality, placement, palette', () => {
     // One lap passes every kind the models make.
     for (const kind of ['tombstone', 'cross', 'dead-tree', 'pumpkin', 'lamp-post', 'fence', 'scarecrow', 'candles']) {
       expect(kinds.has(kind)).toBe(true);
+    }
+  });
+
+  // Requirement 11.2: three looks, the first is the night the race starts in, and V goes round them.
+  it('steps round three looks and starts on the harvest moon', () => {
+    expect(LOOKS3.map((look) => look.name)).toEqual(['harvest moon', 'witch light', 'blood moon']);
+    expect(LOOKS3[0]?.fog).toBe(TINTS3.fog);
+    expect(LOOKS3[0]?.moonLight).toBe(TINTS3.moonLight);
+    expect([0, 1, 2].map(nextLook)).toEqual([1, 2, 0]);
+    expect(nextLook(Number.NaN)).toBe(1);
+    expect(nextLook(-7)).toBeGreaterThanOrEqual(0);
+    for (const look of LOOKS3) {
+      expect(look.exposure).toBeGreaterThan(1);
+      expect(look.exposure).toBeLessThan(1.5);
     }
   });
 

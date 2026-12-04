@@ -15,6 +15,7 @@ export interface CameraInput {
   boost: number; // 0..1
   hit: number; // 1 just after a hit, falling to 0
   countdown: number; // seconds until go, 0 once racing
+  close: boolean; // the close chase view: lower and nearer the kart
   reduced: boolean;
 }
 
@@ -31,6 +32,9 @@ export const CHASE_BACK = 7.5;
 export const CHASE_HEIGHT = 3;
 export const CHASE_FOLLOW = 0.75; // share of the kart's side offset the camera takes
 export const LOOK_AHEAD = 16;
+export const CLOSE_BACK = 5;
+export const CLOSE_HEIGHT = 2.1;
+export const CLOSE_LOOK_AHEAD = 12;
 export const ORBIT_RADIUS = 8.5;
 export const ORBIT_HEIGHT = 2.6;
 export const ORBIT_START = -0.45; // radians round from straight behind; below zero is the kart's left
@@ -92,14 +96,15 @@ export function cameraPose(track: Track, input: CameraInput, out: CameraPose = m
   // Chase. During the countdown the camera starts further back and higher and eases in.
   const wait = still ? 0 : clamp(finite(input.countdown) / 3, 0, 1);
   const ease = wait * wait * (3 - 2 * wait);
-  const behind = distance - CHASE_BACK - 4.5 * ease;
+  const close = input.close === true;
+  const behind = distance - (close ? CLOSE_BACK : CHASE_BACK) - 4.5 * ease;
   track.frameAt(behind, frame);
   const side = lateral * CHASE_FOLLOW;
   out.position.x = frame.position.x + frame.right.x * side;
-  out.position.y = frame.position.y + frame.right.y * side + CHASE_HEIGHT + 1.6 * ease;
+  out.position.y = frame.position.y + frame.right.y * side + (close ? CLOSE_HEIGHT : CHASE_HEIGHT) + 1.6 * ease;
   out.position.z = frame.position.z + frame.right.z * side;
 
-  track.toWorld(distance + LOOK_AHEAD, lateral * 0.5, out.target);
+  track.toWorld(distance + (close ? CLOSE_LOOK_AHEAD : LOOK_AHEAD), lateral * 0.5, out.target);
   out.target.y += 1.1;
 
   if (!still) {

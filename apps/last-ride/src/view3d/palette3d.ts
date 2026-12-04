@@ -70,3 +70,57 @@ export const TINTS3 = {
   dust: mix3(T.boneDim, T.emberDeep, 0.3),
   flame: mix3(T.ember, T.bone, 0.45),
 } as const;
+
+/** One colour grading of the night: fog, light tints and tone only. The models and the road keep their colours. */
+export interface Look3 {
+  readonly name: string;
+  readonly fog: number;
+  readonly moonLight: number;
+  readonly skyLight: number;
+  readonly groundLight: number;
+  readonly sky: number; // multiplies the sky dome
+  readonly moon: number; // multiplies the moon and tints its halo
+  readonly exposure: number;
+}
+
+const WHITE = 0xffffff;
+
+/** The looks the V key steps through. The first is the one the race starts in. */
+export const LOOKS3: readonly Look3[] = [
+  {
+    name: 'harvest moon',
+    fog: TINTS3.fog,
+    moonLight: TINTS3.moonLight,
+    skyLight: TINTS3.skyLight,
+    groundLight: TINTS3.groundLight,
+    sky: WHITE,
+    moon: WHITE,
+    exposure: 1.25,
+  },
+  {
+    name: 'witch light',
+    fog: mix3(mix3(T.ink3, T.spectral, 0.16), T.boneDim, 0.1),
+    moonLight: mix3(T.bone, T.spectral, 0.5),
+    skyLight: mix3(T.ink3, T.spectral, 0.42),
+    groundLight: mix3(T.ink3, T.spectral, 0.14),
+    sky: mix3(T.bone, T.spectral, 0.7),
+    moon: mix3(T.bone, T.spectral, 0.6),
+    exposure: 1.2,
+  },
+  {
+    name: 'blood moon',
+    fog: mix3(mix3(T.ink3, T.blood, 0.24), T.boneDim, 0.08),
+    moonLight: mix3(T.bone, T.blood, 0.5),
+    skyLight: mix3(T.ink3, T.blood, 0.22),
+    groundLight: mix3(T.ink3, T.blood, 0.4),
+    sky: mix3(T.bone, T.blood, 0.6),
+    moon: mix3(T.bone, T.blood, 0.62),
+    exposure: 1.32,
+  },
+];
+
+/** The look after `index`, going round. Safe for any number. */
+export function nextLook(index: number): number {
+  const i = Number.isFinite(index) ? Math.trunc(index) : 0;
+  return (((i + 1) % LOOKS3.length) + LOOKS3.length) % LOOKS3.length;
+}

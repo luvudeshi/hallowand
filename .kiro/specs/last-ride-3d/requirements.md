@@ -170,3 +170,16 @@ left with a blank page.
 
 1. THE SYSTEM SHALL take every colour of the world from one file that mirrors `kit/styles/tokens.css`, or
    mix it from those colours.
+
+### Requirement 11: Views and looks on a key
+
+**User story:** As a player, I want to pick how close I ride and what colour the night is, so that the race
+looks the way I like it.
+
+#### Acceptance criteria
+
+1. WHEN the player presses C THE SYSTEM SHALL switch between the chase view and a close view that rides
+   lower and nearer the kart, and still behind it.
+2. WHEN the player presses V THE SYSTEM SHALL step to the next of three looks (harvest moon, witch light,
+   blood moon), made with fog colour, light tints and tone only.
+3. THE SYSTEM SHALL change the view or the look only on a key press, never by itself.

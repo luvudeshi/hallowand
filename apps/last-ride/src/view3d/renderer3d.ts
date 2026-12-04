@@ -41,7 +41,7 @@ import { cameraPose, makePose } from './camera';
 import type { CameraInput } from './camera';
 import { visibleChunks } from './chunks';
 import { buildMansion } from './models';
-import { TINTS3 } from './palette3d';
+import { LOOKS3, TINTS3, nextLook } from './palette3d';
 import { Burst, FX, makeAmbient } from './particles';
 import { settingsOf, startQuality, stepQuality } from './quality';
 import type { Quality } from './quality';
@@ -100,7 +100,8 @@ export function makeRenderer3d(world: HTMLCanvasElement, hud: HTMLCanvasElement,
   const scene = new Scene();
   const fogColour = new Color(TINTS3.fog);
   scene.background = fogColour;
-  scene.fog = new FogExp2(fogColour, FOG_DENSITY);
+  const fog = new FogExp2(fogColour, FOG_DENSITY);
+  scene.fog = fog;
   const camera = new PerspectiveCamera(58, 16 / 9, 0.3, 4000);
   scene.add(camera);
 
@@ -133,7 +134,8 @@ export function makeRenderer3d(world: HTMLCanvasElement, hud: HTMLCanvasElement,
   moonLight.shadow.normalBias = 0.06;
   moonLight.shadow.radius = 3;
   scene.add(moonLight, moonLight.target);
-  scene.add(new HemisphereLight(TINTS3.skyLight, TINTS3.groundLight, 1.5));
+  const skyLight = new HemisphereLight(TINTS3.skyLight, TINTS3.groundLight, 1.5);
+  scene.add(skyLight);
   const headlight = new SpotLight(TINTS3.lantern, 900, 70, 0.52, 0.7, 1.7);
   const headTarget = new Object3D();
   headlight.target = headTarget;
@@ -163,7 +165,33 @@ export function makeRenderer3d(world: HTMLCanvasElement, hud: HTMLCanvasElement,
   let fov = 58;
   const range = { first: 0, count: 0 };
   const pose = makePose();
-  const input: CameraInput = { mode: 'orbit', distance: 0, lateral: 0, time: 0, lean: 0, slide: 0, boost: 0, hit: 0, countdown: 0, reduced: false };
+  const input: CameraInput = { mode: 'orbit', distance: 0, lateral: 0, time: 0, lean: 0, slide: 0, boost: 0, hit: 0, countdown: 0, close: false, reduced: false };
+
+  // --- keys of the world's own: C changes the chase view, V steps through the looks.
+  // Both act only when pressed, so nothing changes by itself.
+  let close = false;
+  let look = 0;
+  function applyLook(): void {
+    const l = LOOKS3[look] ?? LOOKS3[0];
+    if (!l) return;
+    fogColour.set(l.fog); // the far edge of the picture
+    fog.color.set(l.fog);
+    moonLight.color.set(l.moonLight);
+    skyLight.color.set(l.skyLight);
+    skyLight.groundColor.set(l.groundLight);
+    gl.toneMappingExposure = l.exposure;
+    sky.tint(l.sky, l.moon);
+  }
+  window.addEventListener('keydown', (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    const from = event.target;
+    if (from instanceof HTMLInputElement || from instanceof HTMLTextAreaElement || from instanceof HTMLSelectElement) return;
+    if (event.code === 'KeyC') close = !close;
+    else if (event.code === 'KeyV') {
+      look = nextLook(look);
+      applyLook();
+    }
+  });
 
   // --- HUD canvas
   let view: Viewport = { width: 1280, height: 720 };
@@ -389,6 +417,7 @@ export function makeRenderer3d(world: HTMLCanvasElement, hud: HTMLCanvasElement,
     input.boost = f.boost;
     input.hit = f.hit;
     input.countdown = f.screen === 'racing' ? s.countdown : 0;
+    input.close = close;
     input.reduced = f.reduced;
     cameraPose(track, input, pose);
     camera.position.set(pose.position.x, pose.position.y, pose.position.z);
