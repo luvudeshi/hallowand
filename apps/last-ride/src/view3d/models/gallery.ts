@@ -44,6 +44,8 @@ import { TOKENS, mix } from './palette';
 
 interface Entry {
   name: string;
+  /** A short label for crowded views. */
+  short: string;
   row: number;
   object: Group;
   radius: number;
@@ -72,13 +74,13 @@ function entries(): Entry[] {
     const name = `kart-${id}`;
     if (!wanted(name)) continue;
     const kart = buildKart(id);
-    out.push({ name, row: 0, object: kart.root, radius: 1.5, kart, light: null, triangles: triangles(kart.root) });
+    out.push({ name, short: id, row: 0, object: kart.root, radius: 1.5, kart, light: null, triangles: triangles(kart.root) });
   }
   for (const kind of ['pumpkin', 'headstone', 'ghost', 'lantern']) {
     const name = `obstacle-${kind}`;
     if (!wanted(name)) continue;
     const object = buildObstacle(kind);
-    out.push({ name, row: 1, object, radius: 1.4, kart: null, light: null, triangles: triangles(object) });
+    out.push({ name, short: kind, row: 1, object, radius: 1.4, kart: null, light: null, triangles: triangles(object) });
   }
   SCENERY_KINDS.forEach((kind, k) => {
     for (let variant = 0; variant < SCENERY_VARIANTS; variant += 1) {
@@ -96,6 +98,7 @@ function entries(): Entry[] {
       }
       out.push({
         name,
+        short: variant === 0 ? `${kind} 0` : String(variant),
         row: 2 + Math.floor(k / 2),
         object,
         radius: Math.max(model.radius, 0.8),
@@ -107,11 +110,11 @@ function entries(): Entry[] {
   });
   if (wanted('arch')) {
     const object = buildArch(12);
-    out.push({ name: 'arch', row: 7, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
+    out.push({ name: 'arch', short: 'arch', row: 7, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
   }
   if (wanted('mansion')) {
     const object = buildMansion();
-    out.push({ name: 'mansion', row: 8, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
+    out.push({ name: 'mansion', short: 'mansion', row: 8, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
   }
   return out;
 }
@@ -256,7 +259,8 @@ function start(): void {
 
   const tags = list.map((entry) => {
     const tag = document.createElement('span');
-    tag.textContent = `${entry.name} · ${entry.triangles}`;
+    // In a crowded view the full names would pile up, so each kind is named once and its variants are numbered.
+    tag.textContent = list.length > 12 ? entry.short : `${entry.name} · ${entry.triangles}`;
     labels.append(tag);
     return tag;
   });
