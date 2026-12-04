@@ -164,3 +164,21 @@ The owner asked for a much stronger look on every screen. The tone in `design.md
 12.8 EVERY link and button SHALL answer a press (scale 0.97 in 80 ms where motion is allowed), and SHALL have a hover state and the 3 px focus ring of 8.2.
 12.9 WHEN the page is 375 px or 320 px wide, IT SHALL NOT scroll sideways and every link or button SHALL be at least 44 px tall.
 12.10 THE ids, classes, labels and links that the round 1 tests use SHALL stay. Any that change SHALL be listed in the pull request.
+
+## First minute (issue #57)
+
+A judge has a few minutes and nobody to ask. The page must say what to do, in order, on the first screen or right under it.
+
+### Requirement 13: Try it in one minute
+
+**User story:** As a judge who has never seen the project, I want the page to tell me what to do, in order, so that I am racing within a minute without asking anyone.
+
+13.1 DIRECTLY after the hero, THE page SHALL have a section "Try it in one minute." with three numbered steps, in this order: open Last Ride on a laptop; scan the code with the phone camera; tilt the phone to steer.
+13.2 THE section SHALL offer the two ways in again, with the same words as the hero: "Play Last Ride" and "Present with Clicker". Ember SHALL still be spent on one button (12.1), so these two are outlined.
+13.3 UNDER each of the two, ONE line SHALL say what to expect: a three-lap kart race in 3D; a slide remote with a laser pointer and a sample deck.
+13.4 ONE line SHALL tell people with no phone that each app lends a ghost phone and also runs from the keyboard.
+13.5 THE section SHALL NOT push the live board out of the first screen at 1280 x 720 (1.6). THE hero SHALL have a small link "How to try it" that jumps to the section.
+13.6 EVERY word in the section SHALL be 18 px or more at 1280 x 720, and each step number 56 px or more.
+13.7 THE Last Ride card SHALL show a real picture of the 3D race, kept at `site/shots/last-ride.png` (1280 x 720) and shot from the deployed page. IF no good picture can be taken, THEN the slot SHALL keep the drawing (12.3). A black or wrong-looking picture SHALL NOT be committed.
+13.8 THE page's words SHALL match what the apps do now: Last Ride is a 3D kart race; the phone on loan is called the ghost phone; the phone step comes first in both apps.
+13.9 12.7 to 12.9 SHALL hold for the new section: it reveals once, every link answers a press and shows the focus ring, nothing scrolls sideways at 375 px or 320 px, and every link is at least 44 px tall.
