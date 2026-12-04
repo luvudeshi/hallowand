@@ -30,6 +30,13 @@ export const COPY = {
     { name: 'Tilt', does: 'the phone in your hand.' },
     { name: 'Done.', does: 'Nothing to install.' },
   ],
+  // Step 2 names the motion the layout uses (requirement 13.1). The first one it has wins.
+  motionSteps: [
+    { motion: 'tilt', name: 'Tilt', does: 'the phone in your hand.' },
+    { motion: 'point', name: 'Point', does: 'the phone at the screen.' },
+    { motion: 'shake', name: 'Shake', does: 'the phone in your hand.' },
+    { motion: 'none', name: 'Move', does: 'the phone.' },
+  ],
   stepsLabel: 'Three steps',
   loading: 'Setting the table.',
   qrFailed: ['No code to scan.', 'Type the room code.'],

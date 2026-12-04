@@ -63,6 +63,8 @@ describe('connect(): pairing', () => {
     expect(view?.url).toBe(`https://planchette.test/kit/pad/?r=${view?.room}`);
     expect(view?.tabsUrl).toBeNull();
     expect(view?.virtual).toBe(true);
+    // Step 2 on the card names the motion this layout uses (13.1).
+    expect(view?.motions).toEqual(RIDE_LAYOUT.gestures);
     expect(t.hosts.calls.map((call) => call.room)).toEqual([view?.room]);
     expect(resolved).toBe(false);
 
