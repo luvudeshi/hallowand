@@ -61,5 +61,5 @@ Ghost phone link (issue #95):
 
 First-look spacing (issue #100):
 
-- [ ] 41. More space above `.try-apps` in `site/site.css`, and the test in `tests/unit/site-style.test.ts`. _Requirements: 16.1, 16.2_
-- [ ] 42. Pictures before and after of `section#try` at 1280 x 720 and 390 x 844. _Requirements: 16.1, 16.2_
+- [x] 41. More space above `.try-apps` in `site/site.css`, and the test in `tests/unit/site-style.test.ts`. _Requirements: 16.1, 16.2_
+- [x] 42. Pictures before and after of `section#try` at 1280 x 720 and 390 x 844. _Requirements: 16.1, 16.2_
