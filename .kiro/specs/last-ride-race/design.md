@@ -19,11 +19,12 @@ apps/last-ride/src/race/
 ├── rivals.ts      rival speed, rubber band, lane choice, lateral movement
 ├── standings.ts   who is ahead, places, position
 ├── race.ts        createRace, stepRace
+├── autopilot.ts   a scripted driver, for the tests and for a demo lap
 ├── index.ts       public API for the view
 └── README.md
 ```
 
-Dependencies point one way: `constants`, `types` ← `wrapped`, `rng` ← `roster`, `boost`, `rivals`, `standings` ← `race` ← `index`. Only `wrapped.ts` imports from `../logic`, and only from its `index.ts` (Req 3.6, 14.2).
+Dependencies point one way: `wrapped` ← `constants`, `types` ← `rng` ← `roster`, `boost`, `rivals`, `standings` ← `race`, `autopilot` ← `index`. Only `wrapped.ts` imports from `../logic`, and only from its `index.ts` (Req 3.6, 14.2).
 
 ### Data flow of one `stepRace(state, input, dt)`
 
@@ -37,19 +38,20 @@ Dependencies point one way: `constants`, `types` ← `wrapped`, `rng` ← `roste
 8. **Bumps.** For each rival overlapping the player: nudge it, start its slow timer, start the player's push and slow timers (Req 12).
 9. **Standings.** Finish or dnf for the player; places and position; `overtake` / `overtaken` by comparing who was ahead before and after; `lap` (Req 7, 8, 9).
 
-Event order in one step: `countdown` / `go`; `drift-end`, `boost`, `drift-start`; the game's events; `charge`; `boost-end`; `bump`; `overtake` / `overtaken`; `lap`; `finish` or `dnf`.
+Event order in one step: `countdown` / `go`; `drift-end`, `boost`, `drift-start`, `charge` (from drift time); the game's events, each `lantern` followed by any `charge` it caused and each `hit` by the `drift-end` and `boost-end` it caused; `boost-end` (time ran out); `bump`; `overtake` / `overtaken`; `lap`; `finish` or `dnf`.
 
 ### Why these choices
 
-- **Boost by scaled `dt`.** `GameInput` has no boost field and issue #16 may not edit the game. Stepping the game with `dt × 1.2` moves the kart 20 percent further in the same real time, which is what a boost should look like. The trade-off: everything inside the game runs faster for the length of the boost, not only the kart. Steering is 20 to 45 percent quicker, acceleration is quicker, ghosts drift faster, the invulnerability timer runs down faster, and `game.time` runs ahead of the race clock (use `RaceState.time` for the HUD). The kart's `game.speed` does not show the boost either, so the state exposes `displaySpeed = game.speed × pace`. For bursts of 0.8 to 2 seconds this reads as "everything rushes past", which suits a boost. The same trick, with a factor below 1, gives the moment of lost pace after a bump.
-- **Sub-steps.** The game clamps `dt` to `MAX_DT = 0.1`. A boosted `dt` can reach 0.145, so it is split in two. `game.events` then holds only the last sub-step's events; the view must read `RaceState.events`, which has them all.
+- **Boost by scaled `dt`.** `GameInput` has no boost field and issue #16 may not edit the game. Stepping the game with `dt × 1.15` moves the kart 15 percent further in the same real time, which is what a boost should look like. The trade-off: everything inside the game runs faster for the length of the boost, not only the kart. Steering is 15 to 38 percent quicker, acceleration is quicker, ghosts drift faster, the invulnerability timer runs down faster, and `game.time` runs ahead of the race clock (use `RaceState.time` for the HUD). The kart's `game.speed` does not show the boost either, so the state exposes `displaySpeed = game.speed × pace`. For bursts of 0.8 to 1.8 seconds this reads as "everything rushes past", which suits a boost. The same trick, with a factor below 1, gives the moment of lost pace after a bump.
+- **Sub-steps.** The game clamps `dt` to `MAX_DT = 0.1`. A boosted `dt` can reach 0.138, so it is split in two. `game.events` then holds only the last sub-step's events; the view must read `RaceState.events`, which has them all.
 - **The player's bump is a steering bias**, not a write to `game.x`, so `game` stays a pure product of `step` (Req 3.1) and every property of the wrapped game still holds for it.
-- **Drift is plain hard steering**, not a mode that changes how the kart handles. The wrapped game gets the true steer, so dodging is never made worse by an accidental drift. Because steering at the threshold moves the kart 2.5 m/s sideways, a long drift only fits where the road's bend pushes back, which is where a drift belongs. On a straight, a lane change gives a short drift and a little charge.
+- **Drift is plain hard steering**, not a mode that changes how the kart handles. The wrapped game gets the true steer, so dodging is never made worse by an accidental drift. Because steering at the threshold moves the kart 4.2 m/s sideways, a long drift only fits where the road's bend pushes back, which is where a drift belongs. On a straight, one lane change at the threshold gives 0.7 s of drift, a little under tier 1, and a sweep across the whole road reaches tier 2.
 - **Charge is kept below tier 1.** A drift that ends early keeps its charge, so two lane changes or a lantern can finish the job. Only a hit loses charge.
+- **No drift charge during a burst.** While a boost is running, drifting adds nothing (lanterns still do). Without this rule, weaving non-stop would chain bursts with no gap. With it, the best a non-stop weaver can average is about 8 percent at tier 1 and 16 percent at tier 3.
 - **Laps are stretches of the endless road.** The road does not loop; a lap is `lapLength` metres of it. The view may draw a gate at each multiple of `lapLength`.
 - **Rivals pass through obstacles.** They steer round hazards for looks (Req 6.2) but nothing happens if one is touched. The pumpkins are on their side.
 - **Rubber band with a dead zone.** Within 20 m of the player the rivals drive their own pace, so a pass is earned. Far ahead they ease off, far behind they push, so the pack stays in view.
-- **Rival pace against the player.** The player's top speed is the game's `maxSpeed` (pace 1.0). Rival base paces run from 0.955 to 1.025. So a driver who only holds the gas ends up mid-pack, about 45 m behind the quickest rival once the rubber band balances, and a driver who drifts and boosts can lead. A hit, or a trip onto the shoulder, costs places.
+- **Rival pace against the player.** The player's top speed is the game's `maxSpeed` (pace 1.0). Rival base paces run from 0.93 to 1.0, with a wave of 2 percent on top. Measured with the scripted driver over seeds 1 to 20 at 60 steps a second: the `steady` driver (dodges, does not drift on purpose) finished second or third in 19 races and won one, about 30 m behind the winner; the `bold` driver (drifts through lane changes, takes lanterns, shakes at tier 1) won all 20, by 12 to 38 m. So boosting decides the win, and a hit or a trip onto the shoulder costs places. `config.rivalPace` moves the whole field if the owner wants it harder or easier.
 - **The race freezes when it ends.** Like the wrapped game after game over, an ended race returns itself. The place and time cannot change, and the property is easy to state.
 - **No stored generator.** The grid and pace profiles are drawn once in `createRace`. Lane wishes come from a stateless hash of `(seed, rival id, road segment)`. So the state needs no rng field of its own.
 
@@ -61,13 +63,13 @@ Event order in one step: `countdown` / `go`; `drift-end`, `boost`, `drift-start`
 | `DEFAULT_LAPS` | 3 | allowed 1..9 |
 | `DEFAULT_LAP_LENGTH` | 800 m | allowed 50..20000 |
 | `DEFAULT_COUNTDOWN` | 3 s | allowed 0..10 |
-| `DRIFT_STEER` | 0.35 | steer that counts as a drift |
-| `DRIFT_STEER_BUTTON` | 0.15 | the same while the `drift` flag is set |
+| `DRIFT_STEER` | 0.6 | steer that counts as a drift |
+| `DRIFT_STEER_BUTTON` | 0.45 | the same while the `drift` flag is set |
 | `DRIFT_MIN_SPEED` | 12 m/s | |
-| `CHARGE_SECONDS` | 1.8 s | drift time for a full charge: tiers at 0.6, 1.2 and 1.8 s |
+| `CHARGE_SECONDS` | 2.4 s | drift time for a full charge: tiers at 0.8, 1.6 and 2.4 s |
 | `LANTERN_CHARGE` | 0.15 | |
-| `BOOST_FACTOR` | 1, 1.2, 1.32, 1.45 | pace by tier 0..3 |
-| `BOOST_SECONDS` | 0, 0.8, 1.3, 2 s | length by tier 0..3 |
+| `BOOST_FACTOR` | 1, 1.15, 1.25, 1.38 | pace by tier 0..3 |
+| `BOOST_SECONDS` | 0, 0.8, 1.2, 1.8 s | length by tier 0..3 |
 | `RIVAL_HALF_WIDTH` | 0.7 m | |
 | `RIVAL_HALF_LENGTH` | 1.2 m | |
 | `RIVAL_X_LIMIT` | 3.8 m | `ROAD_HALF_WIDTH − RIVAL_HALF_WIDTH` |
@@ -75,7 +77,7 @@ Event order in one step: `countdown` / `go`; `drift-end`, `boost`, `drift-start`
 | `RIVAL_DECEL` | 8 m/s² | |
 | `RIVAL_LATERAL` | 4 m/s | |
 | `RIVAL_STEER_GAIN` | 3 /s | lateral speed per metre off the line |
-| `PACE_MIN`, `PACE_MAX` | 0.955, 1.025 | share of the game's top speed |
+| `PACE_MIN`, `PACE_MAX` | 0.93, 1 | share of the game's top speed |
 | `PACE_WAVE` | 0.02 | |
 | `PACE_WAVE_MIN`, `PACE_WAVE_MAX` | 160, 320 m | wavelength |
 | `BAND_NEAR`, `BAND_FAR` | 20, 160 m | |
@@ -90,10 +92,10 @@ Event order in one step: `countdown` / `go`; `drift-end`, `boost`, `drift-start`
 | `BUMP_NUDGE` | 0.9 m | |
 | `BUMP_STEER` | 0.6 | |
 | `BUMP_PUSH_SECONDS` | 0.25 s | |
-| `BUMP_PACE` | 0.85 | |
-| `BUMP_SECONDS` | 0.6 s | |
+| `BUMP_PACE` | 0.9 | |
+| `BUMP_SECONDS` | 0.5 s | |
 
-From the wrapped game, read through `wrapped.ts`: `MAX_DT`, `LANE_WIDTH`, `ROAD_HALF_WIDTH`, `HEARSE_HALF_WIDTH`, `HEARSE_HALF_LENGTH`, `maxSpeedAt`, `curvatureAt`.
+From the wrapped game, read through `wrapped.ts`: `MAX_DT`, `LANE_WIDTH`, `ROAD_HALF_WIDTH`, `HEARSE_HALF_WIDTH`, `HEARSE_HALF_LENGTH`, `maxSpeedAt`, `curvatureAt`, and for the scripted driver `LATERAL_SPEED`, `CURVE_PUSH`, `GHOST_LIMIT`.
 
 The roster (all names invented for this game):
 
@@ -112,7 +114,7 @@ The roster (all names invented for this game):
 ### Public types (`types.ts`)
 
 ```ts
-import type { GameEvent, GameInput, GameState } from '../logic';
+import type { GameEvent, GameInput, GameState } from './wrapped';
 
 export type RivalKind = 'witch' | 'skeleton' | 'pumpkin' | 'vampire' | 'mummy' | 'scarecrow' | 'reaper';
 export type RacePhase = 'countdown' | 'racing' | 'finished' | 'dnf';
@@ -226,6 +228,7 @@ export function createRace(seed: number, config?: Partial<RaceConfig>): RaceStat
 export function stepRace(state: RaceState, input: RaceInput, dt: number): RaceState;
 export function tierOf(charge: number): Tier;                       // boost.ts
 export function standings(state: RaceState): readonly Standing[];   // standings.ts, for the results screen
+export function autopilot(state: RaceState, style?: 'steady' | 'bold'): RaceInput; // autopilot.ts
 
 export interface Standing {
   readonly place: number;            // 1..racers
@@ -243,12 +246,16 @@ export function createRivals(seed: number, count: number): Rival[];
 
 // boost.ts
 export function wantsDrift(game: GameState, input: CleanInput, autoDrift: boolean): -1 | 0 | 1;
+export function updateDrift(drift: DriftState, boost: BoostState, want: -1 | 0 | 1, shake: boolean, dt: number,
+  events: RaceEvent[]): { drift: DriftState; boost: BoostState };
+export function addCharge(boost: BoostState, amount: number, events: RaceEvent[]): BoostState;
 export function spend(boost: BoostState): BoostState;
+export function tickBoost(boost: BoostState, dt: number, events: RaceEvent[]): BoostState;
 
 // rivals.ts
 export function rubberBand(gap: number): number;                    // gap = rival z − player distance
 export function targetSpeed(rival: Rival, playerDistance: number, rivalPace: number): number;
-export function chooseLane(rival: Rival, all: readonly Rival[], game: GameState, playerSpeed: number): 0 | 1 | 2;
+export function chooseLane(rival: Rival, all: readonly Rival[], game: GameState, playerSpeed: number, seed: number): 0 | 1 | 2;
 export function stepRival(rival: Rival, all: readonly Rival[], ctx: RivalContext, dt: number): Rival;
 
 // standings.ts
@@ -302,7 +309,7 @@ Each property is a fast-check test with `numRuns: 200` or more, in `tests/proper
 - **Property 13: Places.** For any reachable state, the rivals' `place` values together with `position` are the numbers 1..`racers`, each once, and `standings(state)` lists the same order. *Validates 7.3.*
 - **Property 14: Rubber band.** For any gap, `rubberBand(gap)` is within `1 − BAND_SLOW`..`1 + BAND_FAST`, is exactly 1 within `BAND_NEAR`, never rises as the gap grows, and `targetSpeed` is never negative. *Validates 5.2, 5.3.*
 
-Example tests (`tests/unit/last-ride-race*.test.ts`) cover: the created state and the grid (1.1, 4.2); config clamping (1.2); the countdown events one by one (2.3 to 2.5); a drift that charges through the three tiers and boosts on release (10, 11.1); a shake (11.2); a lantern's charge (10.4); a hit losing the charge (10.7); the sub-stepped boost (3.2); a bump (12); laps and the finish with a short race (8); a dnf (9.1); a rival finishing (5.4); a rival avoiding the player and a hazard (6.2, 6.3); and whole races driven by a scripted driver, to check that a clean drive with boosts can win and that standing still comes last (5, user story).
+Example tests (`tests/unit/last-ride-race*.test.ts`) cover: the created state and the grid (1.1, 4.2); config clamping (1.2); the countdown events one by one (2.3 to 2.5); a drift that charges through the three tiers and boosts on release (10, 11.1); a shake (11.2); a lantern's charge (10.4); a hit losing the charge (10.7); the sub-stepped boost (3.2); a bump (12); laps and the finish with a short race (8); a dnf (9.1); a rival finishing (5.4); a rival avoiding the player and a hazard (6.2, 6.3); and whole races driven by a scripted driver, to check that a drive with boosts can win, that a drive without them still finishes near the front, and that standing still comes last (5, user story).
 
 ## Error handling
 

@@ -5,6 +5,9 @@
 //
 // Read `state.events` for sounds and haptics (it also carries the wrapped game's events).
 export { createRace, stepRace } from './race';
+export { autopilot } from './autopilot';
+export type { DriverStyle } from './autopilot';
+export { tierOf } from './boost';
 export { standings } from './standings';
 export { ROSTER } from './roster';
 export * from './constants';

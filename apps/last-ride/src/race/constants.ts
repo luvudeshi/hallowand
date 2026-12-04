@@ -10,15 +10,15 @@ export const DEFAULT_LAP_LENGTH = 800;
 export const DEFAULT_COUNTDOWN = 3;
 
 // Drift and charge
-export const DRIFT_STEER = 0.35;
-export const DRIFT_STEER_BUTTON = 0.15;
+export const DRIFT_STEER = 0.6;
+export const DRIFT_STEER_BUTTON = 0.45;
 export const DRIFT_MIN_SPEED = 12;
-export const CHARGE_SECONDS = 1.8;
+export const CHARGE_SECONDS = 2.4;
 export const LANTERN_CHARGE = 0.15;
 
 // Soul boost, by tier 0..3
-export const BOOST_FACTOR: readonly [number, number, number, number] = [1, 1.2, 1.32, 1.45];
-export const BOOST_SECONDS: readonly [number, number, number, number] = [0, 0.8, 1.3, 2];
+export const BOOST_FACTOR: readonly [number, number, number, number] = [1, 1.15, 1.25, 1.38];
+export const BOOST_SECONDS: readonly [number, number, number, number] = [0, 0.8, 1.2, 1.8];
 
 // Rival karts
 export const RIVAL_HALF_WIDTH = 0.7;
@@ -30,8 +30,8 @@ export const RIVAL_LATERAL = 4;
 export const RIVAL_STEER_GAIN = 3;
 
 // Rival pace, as a share of the game's top speed
-export const PACE_MIN = 0.955;
-export const PACE_MAX = 1.025;
+export const PACE_MIN = 0.93;
+export const PACE_MAX = 1;
 export const PACE_WAVE = 0.02;
 export const PACE_WAVE_MIN = 160;
 export const PACE_WAVE_MAX = 320;
@@ -58,5 +58,5 @@ export const CURVE_LEAN = 1;
 export const BUMP_NUDGE = 0.9;
 export const BUMP_STEER = 0.6;
 export const BUMP_PUSH_SECONDS = 0.25;
-export const BUMP_PACE = 0.85;
-export const BUMP_SECONDS = 0.6;
+export const BUMP_PACE = 0.9;
+export const BUMP_SECONDS = 0.5;

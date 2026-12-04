@@ -19,6 +19,8 @@ Work in order. Tick a task when its code and tests are in and `npx tsc --noEmit`
 - [ ] 5. The racing step
   - `wrapped.ts`: `stepGame` with sub-steps. `race.ts`: the data flow of `design.md` (pace, wrapped step, lantern charge, hit, rivals, bumps, places, overtakes, laps, finish, dnf, frozen end).
   - _Requirements: 1.3, 1.4, 3.1, 3.2, 3.3, 3.4, 3.5, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5, 9.1, 9.2, 10.4, 10.7, 11.5, 12.1, 12.2, 12.3, 13.1, 13.2, 13.3_
+  - [ ] 5.1 `autopilot.ts`: the scripted driver, `steady` and `bold`.
+    - _Requirements: 14.5_
 - [ ] 6. Example tests
   - [ ] 6.1 `tests/unit/last-ride-race.test.ts`: created state and grid, config clamping, countdown events, laps and finish on a short race, dnf, frozen end, a bump, a rival finishing.
     - _Requirements: 1.1, 1.2, 2.3, 2.4, 2.5, 5.4, 8.3, 8.4, 8.5, 9.1, 12.1, 12.2_

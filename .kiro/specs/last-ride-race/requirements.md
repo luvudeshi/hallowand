@@ -141,7 +141,7 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 
 10.2 WHEN a drift starts THE Race SHALL emit a `drift-start` event with its direction. A drift SHALL end when a condition of 10.1 stops holding or the steering changes side, and THE Race SHALL then emit a `drift-end` event.
 
-10.3 WHILE drifting THE charge SHALL rise by `dt / CHARGE_SECONDS`, up to 1.
+10.3 WHILE drifting and no boost is running THE charge SHALL rise by `dt / CHARGE_SECONDS`, up to 1. WHILE a boost is running THE drift SHALL add no charge.
 
 10.4 WHEN the Game emits a `lantern` event THE charge SHALL rise by `LANTERN_CHARGE`, up to 1.
 
@@ -194,3 +194,5 @@ All numeric constants named below (for example `CHARGE_SECONDS`) are defined in 
 14.3 THE Race SHALL export its public API from `apps/last-ride/src/race/index.ts`.
 
 14.4 THE Race is an original game. Rival names, kinds and rules SHALL NOT copy the names, characters or tracks of any existing game.
+
+14.5 THE Race SHALL offer a scripted driver, `autopilot(state, style)`, that returns an input from a state alone, so that tests can drive whole races and the view can show a demo lap.

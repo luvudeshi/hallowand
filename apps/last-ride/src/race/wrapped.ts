@@ -5,9 +5,12 @@ import { MAX_DT, step } from '../logic';
 import type { GameEvent, GameInput, GameState } from '../logic';
 
 export {
+  CURVE_PUSH,
+  GHOST_LIMIT,
   HEARSE_HALF_LENGTH,
   HEARSE_HALF_WIDTH,
   LANE_WIDTH,
+  LATERAL_SPEED,
   MAX_DT,
   ROAD_HALF_WIDTH,
   createGame,
