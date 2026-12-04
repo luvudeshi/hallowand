@@ -1,12 +1,42 @@
 import { describe, it } from 'vitest';
 import * as fc from 'fast-check';
 import { CURVE_MAX, CURVE_MAX_SLOPE } from '../../apps/last-ride/src/logic/constants';
-import { MIN_SPACING, SPACING_JITTER } from '../../apps/last-ride/src/logic/constants';
+import {
+  CULL_BEHIND,
+  GHOST_LIMIT,
+  MAX_DT,
+  MIN_SPACING,
+  SPACING_JITTER,
+  SPAWN_AHEAD,
+} from '../../apps/last-ride/src/logic/constants';
+import { createGame, step } from '../../apps/last-ride/src/logic/game';
+import type { GameInput, GameState } from '../../apps/last-ride/src/logic/types';
 import { curvatureAt } from '../../apps/last-ride/src/logic/road';
 import { emptyWorld, extendWorld, spacingAt } from '../../apps/last-ride/src/logic/spawn';
 import { hash01, nextRandom, normaliseSeed } from '../../apps/last-ride/src/logic/rng';
 
 const RUNS = { numRuns: 200 };
+
+const inputArb: fc.Arbitrary<GameInput> = fc.record({
+  steer: fc.double({ min: -1, max: 1, noNaN: true }),
+  gas: fc.integer({ min: 0, max: 9 }).map((n) => n > 0),
+  brake: fc.integer({ min: 0, max: 11 }).map((n) => n === 0),
+});
+const stepsArb = fc.array(fc.tuple(inputArb, fc.double({ min: 0.03, max: MAX_DT, noNaN: true })), {
+  minLength: 300,
+  maxLength: 800,
+  size: 'max',
+});
+
+function states(seed: number, steps: ReadonlyArray<readonly [GameInput, number]>): GameState[] {
+  let s = createGame(seed);
+  const all = [s];
+  for (const [input, dt] of steps) {
+    s = step(s, input, dt);
+    all.push(s);
+  }
+  return all;
+}
 
 describe('last-ride world properties', () => {
   // Property 20 (last-ride-logic 1.2): seeds are total and random values stay in [0, 1)
@@ -64,6 +94,46 @@ describe('last-ride world properties', () => {
           return true;
         },
       ),
+      RUNS,
+    );
+  });
+
+  // Property 17 (last-ride-logic 6.3): what the road holds depends on the seed alone,
+  // never on how the player drove
+  it('places obstacles from the seed only', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), stepsArb, (seed, steps) => {
+        const reference = new Map(
+          extendWorld(emptyWorld(seed), 20000).obstacles.map((o) => [o.id, o] as const),
+        );
+        return states(seed, steps).every((s) =>
+          s.obstacles.every((o) => {
+            const ref = reference.get(o.id);
+            return ref !== undefined && ref.kind === o.kind && ref.z === o.z && (o.kind === 'ghost' || ref.x === o.x);
+          }),
+        );
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 19 (last-ride-logic 6.1, 6.5, 6.6): the obstacle list is ordered, unique, culled
+  // behind, filled ahead, and ghosts stay on the road
+  it('keeps the obstacle list ordered, unique, trimmed behind, filled ahead, with ghosts on the road', () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 0, max: 2 ** 32 - 1 }), stepsArb, (seed, steps) => {
+        return states(seed, steps).every(
+          (s) =>
+            s.nextSpawnZ > s.distance + SPAWN_AHEAD &&
+            s.obstacles.every(
+              (o, i) =>
+                (i === 0 || o.z > s.obstacles[i - 1]!.z) &&
+                (i === 0 || o.id > s.obstacles[i - 1]!.id) &&
+                o.z >= s.distance - CULL_BEHIND &&
+                (o.kind !== 'ghost' || Math.abs(o.x) <= GHOST_LIMIT),
+            ),
+        );
+      }),
       RUNS,
     );
   });
