@@ -162,3 +162,14 @@ The owner asked on 4 December for a much stronger look on every screen. The tone
 11.14 Every button SHALL have a hover state, a pressed state (scale 0.97 in 80 ms where motion is allowed) and the 3 px focus ring.
 11.15 Every class name, every `data-pl-*` attribute and the `--pl-ghost-*` custom properties of round 1 SHALL stay as they are. A test SHALL check this from the source files.
 11.16 `kit.css` SHALL hold no colour of its own, SHALL animate only transform and opacity, and SHALL put every animation and transition inside `@media (prefers-reduced-motion: no-preference)`. A test SHALL check this from the file.
+
+## Requirement 12: Ghost phone final look (issue #70)
+
+**User story:** As a player with no phone, I want the ghost phone's words to be big enough to read and never drawn on top of each other, so that I can follow it at a glance during a race.
+
+12.1 THE ghost phone SHALL never draw one line of its screen over another. IF a read-out wraps THEN the rows under it SHALL move down, not overlap.
+12.2 THE ghost phone SHALL show its keys once: in the card next to the phone. The key strip on the phone's own screen SHALL not show. (This replaces the on-screen strip of 11.11.)
+12.3 THE hide button, the read-outs and the zone labels SHALL be 16 px or more. The hide button SHALL be in sentence case, as its copy is written.
+12.4 IF the words no longer fit the screen THEN THE ghost phone SHALL drop a row (the app name in landscape) rather than shrink the text.
+12.5 THE ghost phone SHALL keep its size of 208 by 368 px (368 by 208 px in landscape), so Clicker's layout around it does not move.
+12.6 THE pairing address SHALL stay on one line and never break inside a word.

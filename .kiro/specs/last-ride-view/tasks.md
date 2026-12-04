@@ -106,3 +106,12 @@
 - [x] 17. First minute checks
   - [x] 17.1 `npx tsc --noEmit` and the Last Ride view tests pass.
   - [x] 17.2 Walked by eye at 1280 by 720: a phone tab, the ghost phone, the keyboard. Presses from the title to the countdown: keyboard 2 (Enter twice), ghost phone 2, phone tab 1 on the game plus opening the phone page and one tap on it. The title was up 0.8 to 2.5 s after page load; "Go" came 3.0 s after the keyboard was chosen, and 4.3 to 4.4 s after the ghost phone was borrowed or the phone was tapped. _Requirements: 25.1_
+
+## Final look pass (issue #70)
+
+- [x] 18. HUD labels and hints
+  - [x] 18.1 `draw-hud.ts`: "Lives" and "Lanterns" labels inside their plaques, 18 px; candles and lantern count moved beside them. _Requirements: 29.1, 29.2_
+  - [x] 18.2 `draw-hud.ts`: brake glyph as a down chevron over a bar. _Requirements: 29.3_
+  - [x] 18.3 `hud-hints.ts`: no card while boosting; drift text "Hold a hard turn". _Requirements: 29.4, 29.5_
+  - [x] 18.4 Tests: no card while boosting (fails without the change), the new drift copy, labels drawn at 18 px inside their plaques. _Requirements: 29.1, 29.2, 29.4, 29.5_
+  - [x] 18.5 Pictures at 1280x720: a race frame with the labels and a frame with the brake hint. _Requirements: 29.1, 29.3_

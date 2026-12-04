@@ -65,3 +65,10 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 - [x] 23. Reconnecting notice as a solid plaque with the mark and the next step. _Requirements: 11.8_
 - [x] 24. Ghost phone: bezel, speaker slit, screen glow, keys taught on the screen, pressed state, teach card that drops used hints. _Requirements: 11.10 to 11.13_
 - [x] 25. Look at every state at 1280x720 in both apps, fix what is weak, save pictures. _Requirements: 3.6, 11.1 to 11.14_
+
+## Final look pass (issue #70)
+
+- [x] 26. `kit.css`: hide the on-screen key strip, raise the hide button, read-outs and zone labels to 16 px or more, drop uppercase on the hide button, drop the app name row in landscape, let a long status line wrap without overlap. _Requirements: 12.1 to 12.5_
+- [x] 27. `kit.css`: keep the pairing address on one line. _Requirements: 12.6_
+- [x] 28. Update `tests/unit/screen-css.test.ts` to pin the new floors, the hidden strip and the one-line address. _Requirements: 12.2, 12.3, 12.5, 12.6_
+- [x] 29. Pictures at 1280x720: Last Ride title and race with the ghost phone, the pairing address, Clicker with the ghost phone. _Requirements: 12.1, 12.5_
