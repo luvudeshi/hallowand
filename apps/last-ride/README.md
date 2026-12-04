@@ -2,6 +2,10 @@
 
 A Halloween kart race. You drive Kiro, a friendly white ghost in a small coffin kart, against seven rivals over three laps of a haunted road. Your phone is the steering wheel: hold it sideways and tilt. No phone to hand? The keyboard drives the whole game.
 
+**Play it now:** https://hallowand.vercel.app/apps/last-ride/ (no phone needed: the keyboard drives the whole game)
+
+**Its phone controller, in the Workshop:** https://hallowand.vercel.app/kit/workshop/?start=wheel (change it, try it, copy the code)
+
 Last Ride is one of the two Hallowand apps. It shares the kit (`kit/`) with the other app and imports nothing from it.
 
 ## Run it

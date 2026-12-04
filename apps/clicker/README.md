@@ -2,6 +2,10 @@
 
 A presentation remote. Drop a PDF on the page and your phone becomes the laser pointer, the slide clicker and the speaker notes. No app to install, no account, and the file never leaves the computer.
 
+**Try it now:** https://hallowand.vercel.app/apps/clicker/ (press "Try the sample deck"; no phone needed, the keyboard and mouse do everything)
+
+**Its phone controller, in the Workshop:** https://hallowand.vercel.app/kit/workshop/?start=remote (change it, try it, copy the code)
+
 Clicker is one of the two apps built on the Hallowand kit (the other is Last Ride). The two apps share only the kit. They never import each other.
 
 ## Run it
