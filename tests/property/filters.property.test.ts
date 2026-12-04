@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { clamp } from '../../kit/src/filters/clamp';
 import { wrap180 } from '../../kit/src/filters/angle';
 import { shape } from '../../kit/src/filters/shape';
+import { oneEuroStep, smoothingToParams, type OneEuroState } from '../../kit/src/filters/one-euro';
 
 const RUNS = { numRuns: 200 };
 const num = (min: number, max: number) => fc.double({ min, max, noNaN: true, noDefaultInfinity: true });
@@ -78,6 +79,50 @@ describe('filters properties', () => {
         const inside = shape(sign * dead * f, dead, max);
         const beyond = shape(sign * (max + extra), dead, max);
         return inside === 0 && beyond === sign;
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 7 (kit-gestures 1.11, 1.13): one-euro output stays within min/max of the inputs seen,
+  // for any smoothing and any timestamps, including repeated and backwards ones
+  it('one-euro output stays within the range of its inputs', () => {
+    const sample = fc.record({ x: num(-1e3, 1e3), t: num(-1e5, 1e5) });
+    fc.assert(
+      fc.property(fc.array(sample, { minLength: 1, maxLength: 60 }), num(0, 1), (samples, smoothing) => {
+        const params = smoothingToParams(smoothing);
+        let state: OneEuroState | null = null;
+        let lo = Infinity;
+        let hi = -Infinity;
+        for (const { x, t } of samples) {
+          lo = Math.min(lo, x);
+          hi = Math.max(hi, x);
+          let y: number;
+          [state, y] = oneEuroStep(state, x, t, params);
+          if (!(y >= lo && y <= hi)) return false;
+        }
+        return true;
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 8 (kit-gestures 1.10, 1.12): first sample unchanged; smoothing 0 is a pass-through
+  it('one-euro returns the first sample unchanged and passes through at smoothing 0', () => {
+    const sample = fc.record({ x: num(-1e3, 1e3), t: num(0, 1e5) });
+    fc.assert(
+      fc.property(fc.array(sample, { minLength: 1, maxLength: 30 }), num(0, 1), (samples, smoothing) => {
+        const [first] = samples;
+        if (first === undefined) return true;
+        const [, y0] = oneEuroStep(null, first.x, first.t, smoothingToParams(smoothing));
+        if (y0 !== first.x) return false;
+        let state: OneEuroState | null = null;
+        for (const { x, t } of samples) {
+          let y: number;
+          [state, y] = oneEuroStep(state, x, t, smoothingToParams(0));
+          if (y !== x) return false;
+        }
+        return true;
       }),
       RUNS,
     );

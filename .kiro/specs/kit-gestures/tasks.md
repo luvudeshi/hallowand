@@ -7,7 +7,7 @@ Work in order. After each task: tick it, run `npm run typecheck` and `npm test`,
 - [x] 1. Add `clamp`, `wrap180`, `toRadians`, `toDegrees` and `shape` in `kit/src/filters/` with example tests in `tests/unit/filters.test.ts`. _Requirements: 1.1, 1.2, 1.3, 1.7, 1.8_
 - [x] 2. Property tests for `clamp`, `wrap180` and `shape` in `tests/property/filters.property.test.ts`. _Properties 1–6; requirements 1.1–1.8_
 - [x] 3. Add the one-euro filter (`oneEuroStep`, `smoothingToParams`) with example tests (first sample, pass-through at smoothing 0, repeated timestamp, cutoff monotonic in smoothing). _Requirements: 1.9, 1.10, 1.12, 1.13, 1.14_
-- [ ] 4. Property tests for the one-euro filter in `tests/property/filters.property.test.ts`. _Properties 7–8; requirements 1.10–1.13_
+- [x] 4. Property tests for the one-euro filter in `tests/property/filters.property.test.ts`. _Properties 7–8; requirements 1.10–1.13_
 
 ## Sensors (pure)
 
