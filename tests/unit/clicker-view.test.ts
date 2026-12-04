@@ -1,0 +1,417 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_ASPECT,
+  clamp01,
+  fitRect,
+  slideUnitToStage,
+  stageUnitToSlideUnit,
+  unitToStage,
+} from '../../apps/clicker/src/view/geometry';
+import {
+  LASER_FADE_MS,
+  LASER_IDLE_MS,
+  TRAIL_MAX_POINTS,
+  TRAIL_MS,
+  laserOpacity,
+  laserRadius,
+  pruneTrail,
+  pushTrail,
+  trailAlpha,
+  trailSegments,
+  type Trail,
+} from '../../apps/clicker/src/view/trail';
+import { SPOTLIGHT_MIN_PX, spotlightRadius, stepSpotlightScale } from '../../apps/clicker/src/view/spotlight';
+import { keyAction, zoneAction } from '../../apps/clicker/src/view/actions';
+import { NO_HOLDS, applyHold, isInking, isSpotlight } from '../../apps/clicker/src/view/holds';
+import { CLICKER_APP_NAME, CLICKER_LAYOUT, slideLabel, slidePatch } from '../../apps/clicker/src/view/pad-layout';
+import { CHROME_AWAKE_MS, chromeVisible } from '../../apps/clicker/src/view/presence';
+import { HINT_KEY, markHintDone, shouldShowHint } from '../../apps/clicker/src/view/hint';
+import { parseHex, rgba } from '../../apps/clicker/src/view/color';
+
+describe('geometry', () => {
+  it('clamps to 0..1 and treats NaN as 0', () => {
+    expect(clamp01(-2)).toBe(0);
+    expect(clamp01(0.25)).toBe(0.25);
+    expect(clamp01(7)).toBe(1);
+    expect(clamp01(NaN)).toBe(0);
+    expect(clamp01(Infinity)).toBe(1);
+  });
+
+  it('fills a 16:9 stage with a 16:9 slide', () => {
+    expect(fitRect({ width: 1280, height: 720 }, 16 / 9)).toEqual({ x: 0, y: 0, width: 1280, height: 720 });
+  });
+
+  it('pillarboxes a 4:3 slide on a 16:9 stage', () => {
+    const r = fitRect({ width: 1280, height: 720 }, 4 / 3);
+    expect(r.height).toBe(720);
+    expect(r.width).toBeCloseTo(960, 9);
+    expect(r.x).toBeCloseTo(160, 9);
+    expect(r.y).toBe(0);
+  });
+
+  it('letterboxes a 16:9 slide on a 4:3 stage', () => {
+    const r = fitRect({ width: 1024, height: 768 }, 16 / 9);
+    expect(r.width).toBe(1024);
+    expect(r.height).toBeCloseTo(576, 9);
+    expect(r.x).toBe(0);
+    expect(r.y).toBeCloseTo(96, 9);
+  });
+
+  it('falls back to 16:9 and a 1 px stage for bad input', () => {
+    expect(fitRect({ width: 1600, height: 900 }, NaN)).toEqual(fitRect({ width: 1600, height: 900 }, DEFAULT_ASPECT));
+    const tiny = fitRect({ width: 0, height: -5 }, 1);
+    expect(tiny).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+
+  it('maps a stage point to pixels across the whole stage, bars included', () => {
+    expect(unitToStage({ x: 0.5, y: 0.5 }, { width: 1280, height: 720 })).toEqual({ x: 640, y: 360 });
+    expect(unitToStage({ x: 2, y: -1 }, { width: 1280, height: 720 })).toEqual({ x: 1280, y: 0 });
+  });
+
+  it('keeps ink on the slide when the laser is over a letterbox bar', () => {
+    const stage = { width: 1280, height: 720 };
+    const slide = fitRect(stage, 4 / 3); // x from 160 to 1120
+    expect(stageUnitToSlideUnit({ x: 0, y: 0.5 }, stage, slide)).toEqual({ x: 0, y: 0.5 });
+    expect(stageUnitToSlideUnit({ x: 1, y: 0.5 }, stage, slide)).toEqual({ x: 1, y: 0.5 });
+    const middle = stageUnitToSlideUnit({ x: 0.5, y: 0.25 }, stage, slide);
+    expect(middle.x).toBeCloseTo(0.5, 9);
+    expect(middle.y).toBeCloseTo(0.25, 9);
+    expect(slideUnitToStage({ x: 0, y: 1 }, slide)).toEqual({ x: slide.x, y: 720 });
+  });
+
+  it('maps everything to the corner of a slide with no area', () => {
+    const empty = { x: 10, y: 20, width: 0, height: 0 };
+    expect(stageUnitToSlideUnit({ x: 0.7, y: 0.7 }, { width: 100, height: 100 }, empty)).toEqual({ x: 0, y: 0 });
+  });
+});
+
+describe('laser trail', () => {
+  it('adds points, clamps them and keeps the newest last', () => {
+    let trail: Trail = [];
+    trail = pushTrail(trail, { x: 0.1, y: 0.2 }, 100);
+    trail = pushTrail(trail, { x: 1.5, y: -3 }, 116);
+    expect(trail).toEqual([
+      { x: 0.1, y: 0.2, t: 100 },
+      { x: 1, y: 0, t: 116 },
+    ]);
+  });
+
+  it('drops points older than the lifetime', () => {
+    let trail: Trail = [];
+    trail = pushTrail(trail, { x: 0, y: 0 }, 0);
+    trail = pushTrail(trail, { x: 0.5, y: 0.5 }, 200);
+    trail = pushTrail(trail, { x: 1, y: 1 }, TRAIL_MS + 1);
+    expect(trail.map((p) => p.t)).toEqual([200, TRAIL_MS + 1]);
+    expect(pruneTrail(trail, 10_000)).toEqual([]);
+    expect(pruneTrail(trail, TRAIL_MS + 1)).toBe(trail);
+  });
+
+  it('never holds more than the maximum number of points', () => {
+    let trail: Trail = [];
+    for (let i = 0; i < 200; i++) trail = pushTrail(trail, { x: 0.5, y: 0.5 }, i);
+    expect(trail.length).toBe(TRAIL_MAX_POINTS);
+    expect(trail[trail.length - 1]?.t).toBe(199);
+  });
+
+  it('ignores bad points and starts again when time runs backwards', () => {
+    const trail = pushTrail([], { x: 0.5, y: 0.5 }, 500);
+    expect(pushTrail(trail, { x: NaN, y: 0.5 }, 510)).toBe(trail);
+    expect(pushTrail(trail, { x: 0.5, y: 0.5 }, NaN)).toBe(trail);
+    expect(pushTrail(trail, { x: 0.2, y: 0.2 }, 100)).toEqual([{ x: 0.2, y: 0.2, t: 100 }]);
+  });
+
+  it('fades from 1 to 0 over the lifetime', () => {
+    expect(trailAlpha(0)).toBe(1);
+    expect(trailAlpha(TRAIL_MS / 2)).toBeCloseTo(0.25, 9);
+    expect(trailAlpha(TRAIL_MS)).toBe(0);
+    expect(trailAlpha(TRAIL_MS * 4)).toBe(0);
+    expect(trailAlpha(-50)).toBe(1);
+  });
+
+  it('makes one segment per pair of points, strongest at the head', () => {
+    let trail: Trail = [];
+    trail = pushTrail(trail, { x: 0, y: 0 }, 0);
+    trail = pushTrail(trail, { x: 0.5, y: 0 }, 100);
+    trail = pushTrail(trail, { x: 1, y: 0 }, 200);
+    const segments = trailSegments(trail, 200);
+    expect(segments).toHaveLength(2);
+    expect(segments[1]?.alpha).toBe(1);
+    expect(segments[0]?.alpha).toBeLessThan(1);
+    expect(trailSegments([], 0)).toEqual([]);
+  });
+
+  it('keeps the dot solid, then fades it when it has not moved', () => {
+    expect(laserOpacity(0)).toBe(1);
+    expect(laserOpacity(LASER_IDLE_MS)).toBe(1);
+    expect(laserOpacity(LASER_IDLE_MS + LASER_FADE_MS / 2)).toBeCloseTo(0.5, 9);
+    expect(laserOpacity(LASER_IDLE_MS + LASER_FADE_MS)).toBe(0);
+  });
+
+  it('sizes the dot for a laptop and for a projector', () => {
+    expect(laserRadius({ width: 1280, height: 720 })).toBeCloseTo(7.92, 9);
+    expect(laserRadius({ width: 320, height: 200 })).toBe(6);
+    expect(laserRadius({ width: 3840, height: 2160 })).toBe(16);
+  });
+});
+
+describe('spotlight', () => {
+  it('is a fifth of the shorter side at scale 1', () => {
+    expect(spotlightRadius({ width: 1280, height: 720 }, 1)).toBeCloseTo(144, 9);
+    expect(spotlightRadius({ width: 720, height: 1280 }, 1)).toBeCloseTo(144, 9);
+  });
+
+  it('stops at half the shorter side and at 48 px', () => {
+    expect(spotlightRadius({ width: 1280, height: 720 }, 99)).toBe(360);
+    expect(spotlightRadius({ width: 300, height: 200 }, 0.5)).toBe(SPOTLIGHT_MIN_PX);
+    expect(spotlightRadius({ width: 60, height: 60 }, 1)).toBe(SPOTLIGHT_MIN_PX);
+  });
+
+  it('steps the scale by a quarter and stays in range', () => {
+    expect(stepSpotlightScale(1, 1)).toBe(1.25);
+    expect(stepSpotlightScale(1, -1)).toBe(0.75);
+    expect(stepSpotlightScale(2.5, 1)).toBe(2.5);
+    expect(stepSpotlightScale(0.5, -1)).toBe(0.5);
+    expect(stepSpotlightScale(NaN, 1)).toBe(1.25);
+  });
+});
+
+describe('keys', () => {
+  it('maps every key of requirement 8.1', () => {
+    for (const key of ['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter']) expect(keyAction({ key })).toEqual({ type: 'next' });
+    for (const key of ['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace']) expect(keyAction({ key })).toEqual({ type: 'prev' });
+    expect(keyAction({ key: 'Home' })).toEqual({ type: 'first' });
+    expect(keyAction({ key: 'End' })).toEqual({ type: 'last' });
+    expect(keyAction({ key: 'f' })).toEqual({ type: 'fullscreen' });
+    expect(keyAction({ key: 'F' })).toEqual({ type: 'fullscreen' });
+    expect(keyAction({ key: 'r' })).toEqual({ type: 'recenter' });
+    expect(keyAction({ key: 's' })).toEqual({ type: 'spotlight-toggle' });
+    expect(keyAction({ key: 'c' })).toEqual({ type: 'clear-ink' });
+    expect(keyAction({ key: 'n' })).toEqual({ type: 'notes' });
+    expect(keyAction({ key: 't' })).toEqual({ type: 'timer' });
+    expect(keyAction({ key: '[' })).toEqual({ type: 'spotlight-size', direction: -1 });
+    expect(keyAction({ key: ']' })).toEqual({ type: 'spotlight-size', direction: 1 });
+    expect(keyAction({ key: 'Escape' })).toEqual({ type: 'escape' });
+  });
+
+  it('leaves browser shortcuts and typing alone', () => {
+    expect(keyAction({ key: 'r', ctrlKey: true })).toBeNull();
+    expect(keyAction({ key: 'f', metaKey: true })).toBeNull();
+    expect(keyAction({ key: 'ArrowLeft', altKey: true })).toBeNull();
+    expect(keyAction({ key: 's', inTextField: true })).toBeNull();
+    expect(keyAction({ key: ' ', inTextField: true })).toBeNull();
+    expect(keyAction({ key: 'Escape', inTextField: true })).toEqual({ type: 'escape' });
+    expect(keyAction({ key: 'q' })).toBeNull();
+    expect(keyAction({ key: '1' })).toBeNull();
+  });
+
+  it('repeats slide keys but not toggles', () => {
+    expect(keyAction({ key: 'ArrowRight', repeat: true })).toEqual({ type: 'next' });
+    expect(keyAction({ key: 's', repeat: true })).toBeNull();
+    expect(keyAction({ key: 'f', repeat: true })).toBeNull();
+  });
+});
+
+describe('zones', () => {
+  it('maps taps and holds from the phone', () => {
+    expect(zoneAction('prev', 'tap')).toEqual({ type: 'prev' });
+    expect(zoneAction('next', 'tap')).toEqual({ type: 'next' });
+    expect(zoneAction('recenter', 'tap')).toEqual({ type: 'recenter' });
+    expect(zoneAction('spotlight', 'down')).toEqual({ type: 'hold', hold: 'spotlight', down: true });
+    expect(zoneAction('spotlight', 'up')).toEqual({ type: 'hold', hold: 'spotlight', down: false });
+    expect(zoneAction('ink', 'down')).toEqual({ type: 'hold', hold: 'ink', down: true });
+    expect(zoneAction('ink', 'up')).toEqual({ type: 'hold', hold: 'ink', down: false });
+  });
+
+  it('ignores what it does not know', () => {
+    expect(zoneAction('next', 'down')).toBeNull();
+    expect(zoneAction('next', 'up')).toBeNull();
+    expect(zoneAction('ink', 'tap')).toBeNull();
+    expect(zoneAction('gas', 'down')).toBeNull();
+    expect(zoneAction('', '')).toBeNull();
+  });
+});
+
+describe('holds', () => {
+  it('inks while either source is down', () => {
+    let holds = applyHold(NO_HOLDS, { kind: 'zone', hold: 'ink', down: true });
+    holds = applyHold(holds, { kind: 'mouse', down: true });
+    holds = applyHold(holds, { kind: 'zone', hold: 'ink', down: false });
+    expect(isInking(holds)).toBe(true);
+    holds = applyHold(holds, { kind: 'mouse', down: false });
+    expect(isInking(holds)).toBe(false);
+  });
+
+  it('latches the spotlight with a toggle and holds it with the zone', () => {
+    let holds = applyHold(NO_HOLDS, { kind: 'spotlight-toggle' });
+    expect(isSpotlight(holds)).toBe(true);
+    holds = applyHold(holds, { kind: 'spotlight-toggle' });
+    expect(isSpotlight(holds)).toBe(false);
+    holds = applyHold(holds, { kind: 'zone', hold: 'spotlight', down: true });
+    expect(isSpotlight(holds)).toBe(true);
+  });
+
+  it('releases what the phone held when the phone is lost, and nothing else', () => {
+    let holds = applyHold(NO_HOLDS, { kind: 'spotlight-toggle' });
+    holds = applyHold(holds, { kind: 'zone', hold: 'ink', down: true });
+    holds = applyHold(holds, { kind: 'zone', hold: 'spotlight', down: true });
+    holds = applyHold(holds, { kind: 'pad-lost' });
+    expect(holds).toEqual({ spotlightLatched: true, spotlightZone: false, inkZone: false, inkMouse: false });
+  });
+
+  it('returns the same object when nothing changed', () => {
+    expect(applyHold(NO_HOLDS, { kind: 'mouse', down: false })).toBe(NO_HOLDS);
+    expect(applyHold(NO_HOLDS, { kind: 'pad-lost' })).toBe(NO_HOLDS);
+    expect(applyHold(NO_HOLDS, { kind: 'zone', hold: 'ink', down: false })).toBe(NO_HOLDS);
+  });
+});
+
+describe('pad layout', () => {
+  it('is exactly the layout of issue #9', () => {
+    expect(CLICKER_APP_NAME).toBe('Clicker');
+    expect(CLICKER_LAYOUT.orientation).toBe('portrait');
+    expect(CLICKER_LAYOUT.gestures).toEqual(['point']);
+    expect(CLICKER_LAYOUT.theme).toBe('spectral');
+    expect(CLICKER_LAYOUT.zones.map((z) => [z.id, z.area, z.mode])).toEqual([
+      ['prev', 'left', 'tap'],
+      ['next', 'right', 'tap'],
+      ['spotlight', 'bottom', 'hold'],
+      ['ink', 'top', 'hold'],
+      ['recenter', 'center', 'tap'],
+    ]);
+    expect(CLICKER_LAYOUT.display?.map((d) => [d.id, d.kind])).toEqual([
+      ['slide', 'text'],
+      ['timer', 'text'],
+      ['next', 'image'],
+      ['notes', 'notes'],
+    ]);
+  });
+
+  it('gives every zone a label and an action', () => {
+    for (const zone of CLICKER_LAYOUT.zones) {
+      expect(zone.label.length).toBeGreaterThan(0);
+      const phase = zone.mode === 'tap' ? 'tap' : 'down';
+      expect(zoneAction(zone.id, phase)).not.toBeNull();
+    }
+  });
+
+  it('writes the slide number the way a person counts', () => {
+    expect(slideLabel(2, 12)).toBe('3 / 12');
+    expect(slideLabel(0, 1)).toBe('1 / 1');
+    expect(slideLabel(99, 6)).toBe('6 / 6');
+    expect(slideLabel(-4, 6)).toBe('1 / 6');
+    expect(slideLabel(NaN, NaN)).toBe('1 / 1');
+  });
+
+  it('builds the patch for the phone with the ids of the layout', () => {
+    const patch = slidePatch({ index: 2, pageCount: 12, note: 'Pause here', nextThumbnail: 'data:image/jpeg;base64,AAAA' });
+    expect(patch).toEqual({ slide: '3 / 12', notes: 'Pause here', next: 'data:image/jpeg;base64,AAAA' });
+    const displayIds = new Set(CLICKER_LAYOUT.display?.map((d) => d.id));
+    for (const id of Object.keys(patch)) expect(displayIds.has(id)).toBe(true);
+  });
+});
+
+describe('chrome visibility', () => {
+  const quiet = { now: 100_000, lastWakeAt: 0, pointerY: null, focusInside: false, panelOpen: false };
+
+  it('hides when nothing is happening', () => {
+    expect(chromeVisible(quiet)).toBe(false);
+    expect(chromeVisible({ ...quiet, pointerY: 0.5 })).toBe(false);
+  });
+
+  it('shows after a wake, at the bottom edge, with focus inside, or with a panel open', () => {
+    expect(chromeVisible({ ...quiet, lastWakeAt: quiet.now - 10 })).toBe(true);
+    expect(chromeVisible({ ...quiet, lastWakeAt: quiet.now - CHROME_AWAKE_MS })).toBe(false);
+    expect(chromeVisible({ ...quiet, pointerY: 0.95 })).toBe(true);
+    expect(chromeVisible({ ...quiet, focusInside: true })).toBe(true);
+    expect(chromeVisible({ ...quiet, panelOpen: true })).toBe(true);
+  });
+});
+
+describe('hint', () => {
+  it('shows until the first re-centre is recorded', () => {
+    const items = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+    };
+    expect(shouldShowHint(storage)).toBe(true);
+    expect(markHintDone(storage)).toBe(true);
+    expect(items.has(HINT_KEY)).toBe(true);
+    expect(shouldShowHint(storage)).toBe(false);
+  });
+
+  it('works with no storage at all', () => {
+    expect(shouldShowHint(null)).toBe(true);
+    expect(markHintDone(null)).toBe(false);
+  });
+});
+
+describe('colour', () => {
+  it('parses the hex forms tokens.css uses', () => {
+    expect(parseHex('#7dffc8')).toEqual({ r: 125, g: 255, b: 200 });
+    expect(parseHex('  #0D0A12 ')).toEqual({ r: 13, g: 10, b: 18 });
+    expect(parseHex('#fff')).toEqual({ r: 255, g: 255, b: 255 });
+    expect(parseHex('spectral')).toBeNull();
+    expect(parseHex('')).toBeNull();
+  });
+
+  it('writes rgba strings with a clamped alpha', () => {
+    expect(rgba({ r: 125, g: 255, b: 200 }, 0.5)).toBe('rgba(125, 255, 200, 0.5)');
+    expect(rgba({ r: 13, g: 10, b: 18 }, 4)).toBe('rgba(13, 10, 18, 1)');
+    expect(rgba({ r: 13, g: 10, b: 18 }, -1)).toBe('rgba(13, 10, 18, 0)');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Source rules (clicker-view 11.1, 12.2, 12.4): read the view's files as text.
+// ---------------------------------------------------------------------------
+
+const VIEW_DIR = resolve(import.meta.dirname, '../../apps/clicker/src/view');
+const APP_FILES = [resolve(import.meta.dirname, '../../apps/clicker/src/main.ts')];
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name).replaceAll('\\', '/');
+    if (entry.isDirectory()) return sourceFiles(path);
+    return /\.(ts|css)$/.test(entry.name) ? [path] : [];
+  });
+}
+
+function offendingLines(files: readonly string[], pattern: RegExp): string[] {
+  return files.flatMap((file) =>
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .flatMap((line, i) => (pattern.test(line) ? [`${file}:${i + 1}: ${line.trim()}`] : [])),
+  );
+}
+
+describe('view source rules', () => {
+  const files = [...sourceFiles(VIEW_DIR), ...APP_FILES.map((f) => f.replaceAll('\\', '/'))];
+
+  it('finds the view files', () => {
+    expect(files.some((f) => f.endsWith('/geometry.ts'))).toBe(true);
+  });
+
+  it('writes no colour outside tokens.ts (color.ts only builds strings from tokens)', () => {
+    const colour = /#[0-9a-f]{3,8}\b|\b(?:rgba?|hsla?|oklch|oklab)\(/i;
+    const checked = files.filter((f) => !f.endsWith('/tokens.ts') && !f.endsWith('/color.ts'));
+    expect(offendingLines(checked, colour)).toEqual([]);
+  });
+
+  it('imports the deck logic and the PDF code only in adapter.ts', () => {
+    const touch = /['"]\.\.\/(?:\.\.\/)?(?:logic|pdf)(?:\/|['"])/;
+    const checked = files.filter((f) => !f.endsWith('/view/adapter.ts'));
+    expect(offendingLines(checked, touch)).toEqual([]);
+  });
+
+  it('reaches the kit only through planchette and its token sheet, and never the other app', () => {
+    expect(offendingLines(files, /kit\/src|last-ride/)).toEqual([]);
+  });
+
+  it('has no console.log, no ts-ignore and no explicit any', () => {
+    const ts = files.filter((f) => f.endsWith('.ts'));
+    expect(offendingLines(ts, /console\.log|@ts-ignore|@ts-nocheck|:\s*any\b|<any>|\bas any\b/)).toEqual([]);
+  });
+});
