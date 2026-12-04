@@ -1,0 +1,188 @@
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { decode } from '../../kit/src/protocol';
+import { readLayoutLiteral, writeCode } from '../../kit/src/workshop/codegen';
+import { EMPTY_LOG, LOG_SIZE, logEvent, type LoggedEvent } from '../../kit/src/workshop/log';
+import {
+  AREAS,
+  KINDS,
+  MAX_LABEL,
+  MAX_READOUTS,
+  MAX_ZONES,
+  MODES,
+  MOTIONS,
+  presetDesign,
+  reduceDesign,
+  toLayout,
+  type Design,
+  type DesignAction,
+  type PresetId,
+} from '../../kit/src/workshop/model';
+
+// Property tests for the Workshop's pure pieces. Spec: .kiro/specs/kit-workshop/design.md.
+
+const RUNS = { numRuns: 300 };
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+const preset = fc.constantFrom<PresetId>('wheel', 'remote', 'blank');
+const index = fc.oneof(fc.integer({ min: -2, max: 8 }), fc.constant(1.5), fc.constant(Number.NaN));
+const label = fc.oneof(
+  fc.string({ maxLength: 30 }),
+  fc.constantFrom('', '   ', 'Gas', 'gas', 'GAS!', 'Re-centre', "it's", '☕☕', ' x\n\ty', 'a'.repeat(40), 'Soul boost'),
+);
+
+const action: fc.Arbitrary<DesignAction> = fc.oneof(
+  preset.map((p) => ({ type: 'preset', preset: p }) as const),
+  label.map((name) => ({ type: 'app', name }) as const),
+  fc.constantFrom('portrait', 'landscape').map((value) => ({ type: 'orientation', value }) as const),
+  fc.constantFrom('ember', 'spectral').map((value) => ({ type: 'theme', value }) as const),
+  fc.record({ motion: fc.constantFrom(...MOTIONS), on: fc.boolean() }).map((r) => ({ type: 'motion', ...r }) as const),
+  fc.constant({ type: 'add-zone' } as const),
+  fc.constant({ type: 'add-zone' } as const),
+  index.map((i) => ({ type: 'remove-zone', index: i }) as const),
+  fc.record({ index, label }).map((r) => ({ type: 'zone-label', ...r }) as const),
+  fc.record({ index, area: fc.constantFrom(...AREAS) }).map((r) => ({ type: 'zone-area', ...r }) as const),
+  fc.record({ index, mode: fc.constantFrom(...MODES) }).map((r) => ({ type: 'zone-mode', ...r }) as const),
+  fc.constant({ type: 'add-readout' } as const),
+  index.map((i) => ({ type: 'remove-readout', index: i }) as const),
+  fc.record({ index, label }).map((r) => ({ type: 'readout-label', ...r }) as const),
+  fc.record({ index, kind: fc.constantFrom(...KINDS) }).map((r) => ({ type: 'readout-kind', ...r }) as const),
+);
+
+const design: fc.Arbitrary<Design> = fc
+  .tuple(preset, fc.array(action, { maxLength: 40 }))
+  .map(([start, actions]) => actions.reduce(reduceDesign, presetDesign(start)));
+
+const isSubsequence = (list: readonly string[], of: readonly string[]): boolean => {
+  let at = 0;
+  for (const item of list) {
+    at = of.indexOf(item, at);
+    if (at === -1) return false;
+    at++;
+  }
+  return true;
+};
+
+describe('kit-workshop properties', () => {
+  // Property 1 (kit-workshop 2.4, 2.5, 2.6, 2.7): any sequence of edits gives a valid layout.
+  it('Property 1: always a valid layout', () => {
+    fc.assert(
+      fc.property(design, (d) => {
+        const layout = toLayout(d);
+        const result = decode(JSON.stringify({ k: 'layout', layout }));
+        expect(result.ok && result.msg.k === 'layout' ? result.msg.layout : null).toEqual(layout);
+        const zoneIds = layout.zones.map((z) => z.id);
+        const readIds = (layout.display ?? []).map((s) => s.id);
+        expect(new Set(zoneIds).size).toBe(zoneIds.length);
+        expect(new Set(readIds).size).toBe(readIds.length);
+        for (const id of [...zoneIds, ...readIds]) expect(id).toMatch(ID);
+        for (const text of [...layout.zones.map((z) => z.label), ...(layout.display ?? []).map((s) => s.label ?? 'x')]) {
+          expect([...text].length).toBeGreaterThan(0);
+          expect([...text].length).toBeLessThanOrEqual(MAX_LABEL);
+          expect(text).toBe(text.trim());
+        }
+        expect(layout.zones.length).toBeLessThanOrEqual(MAX_ZONES);
+        expect((layout.display ?? []).length).toBeLessThanOrEqual(MAX_READOUTS);
+        expect(isSubsequence(layout.gestures, MOTIONS)).toBe(true);
+        expect(layout.title).toBe(d.app);
+        expect(d.app.length).toBeGreaterThan(0);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 2 (kit-workshop 6.1, 6.2): the layout literal in the code reads back to exactly the layout.
+  it('Property 2: the code holds the layout', () => {
+    fc.assert(
+      fc.property(design, (d) => {
+        const code = writeCode(d);
+        const literal = readLayoutLiteral(code);
+        expect(literal).not.toBeNull();
+        expect(new Function(`return (${literal ?? ''});`)()).toEqual(toLayout(d));
+        expect(code).toContain('const pad = await connect({');
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 3 (kit-workshop 6.3): a handler for every chosen motion and button, and none for the rest.
+  it('Property 3: handlers match the design', () => {
+    fc.assert(
+      fc.property(design, (d) => {
+        const code = writeCode(d);
+        for (const motion of MOTIONS) {
+          expect(code.includes(`pad.on('${motion}'`)).toBe(d.gestures.includes(motion));
+        }
+        expect(code.includes("pad.on('zone'")).toBe(d.zones.length > 0);
+        const named = new Set([...code.matchAll(/if \(id === '((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]));
+        expect(named).toEqual(new Set(d.zones.map((z) => z.id)));
+        for (const zone of d.zones) {
+          const phases = [...code.matchAll(new RegExp(`id === '${zone.id}' && phase === '(\\w+)'`, 'g'))].map((m) => m[1]);
+          expect(phases).toEqual(zone.mode === 'hold' ? ['down', 'up'] : ['tap']);
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 4 (kit-workshop 2.2, 2.3): an edit to one button or read-out leaves the others alone.
+  it('Property 4: edits stay local', () => {
+    const edit = fc.oneof(
+      fc.record({ index: fc.nat(7), label }).map((r) => ({ type: 'zone-label', ...r }) as const),
+      fc.record({ index: fc.nat(7), area: fc.constantFrom(...AREAS) }).map((r) => ({ type: 'zone-area', ...r }) as const),
+      fc.record({ index: fc.nat(7), mode: fc.constantFrom(...MODES) }).map((r) => ({ type: 'zone-mode', ...r }) as const),
+      fc.record({ index: fc.nat(7), label }).map((r) => ({ type: 'readout-label', ...r }) as const),
+      fc.record({ index: fc.nat(7), kind: fc.constantFrom(...KINDS) }).map((r) => ({ type: 'readout-kind', ...r }) as const),
+    );
+    fc.assert(
+      fc.property(design, edit, (d, e) => {
+        const after = reduceDesign(d, e);
+        const zoneEdit = e.type.startsWith('zone-');
+        after.zones.forEach((z, i) => {
+          if (!(zoneEdit && i === e.index)) expect(z).toEqual(d.zones[i]);
+        });
+        after.display.forEach((s, i) => {
+          if (!(!zoneEdit && i === e.index)) expect(s).toEqual(d.display[i]);
+        });
+        expect(after.zones.length).toBe(d.zones.length);
+        expect(after.display.length).toBe(d.display.length);
+        expect(after.gestures).toEqual(d.gestures);
+        expect(after.app).toBe(d.app);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 5 (kit-workshop 5.3): the event list holds at most five lines, newest first.
+  it('Property 5: the event list stays short and in order', () => {
+    const event: fc.Arbitrary<LoggedEvent> = fc.oneof(
+      fc.record({ steer: fc.double({ min: -1, max: 1, noNaN: true }), pitch: fc.double({ min: -1, max: 1, noNaN: true }) }).map(
+        (p) => ({ event: 'tilt', payload: { ...p, t: 0 } }) as const,
+      ),
+      fc.record({ x: fc.double({ min: 0, max: 1, noNaN: true }), y: fc.double({ min: 0, max: 1, noNaN: true }), onScreen: fc.boolean() }).map(
+        (p) => ({ event: 'point', payload: { ...p, t: 0 } }) as const,
+      ),
+      fc.double({ min: 0, max: 1, noNaN: true }).map((strength) => ({ event: 'shake', payload: { strength, t: 0 } }) as const),
+      fc.record({ id: fc.string({ maxLength: 8 }), phase: fc.constantFrom('down', 'up', 'tap') as fc.Arbitrary<'down' | 'up' | 'tap'> }).map(
+        (p) => ({ event: 'zone', payload: { ...p, t: 0 } }) as const,
+      ),
+      fc.constantFrom('connected', 'reconnecting', 'closed').map((s) => ({ event: 'status', payload: s }) as const),
+    );
+    fc.assert(
+      fc.property(fc.array(fc.tuple(event, fc.double({ min: 0, max: 1e6, noNaN: true })), { maxLength: 60 }), (steps) => {
+        let log = EMPTY_LOG;
+        let added = 0;
+        for (const [e, now] of steps) {
+          const before = log;
+          log = logEvent(log, e, now);
+          if (log !== before) added++;
+          if (e.event !== 'tilt' && e.event !== 'point') expect(log).not.toBe(before);
+        }
+        expect(log.lines.length).toBe(Math.min(LOG_SIZE, added));
+        const ids = log.lines.map((l) => l.id);
+        expect([...ids].sort((a, b) => b - a)).toEqual(ids);
+      }),
+      RUNS,
+    );
+  });
+});
