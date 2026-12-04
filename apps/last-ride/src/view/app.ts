@@ -12,6 +12,7 @@ import type { Keys } from './input';
 import { ROAD, newRide, roadCurvature, standingsOf, stepRide } from './logic';
 import type { Ride } from './logic';
 import { STEP, advance } from './loop';
+import { wantsTwoPlayers } from './duel/mode';
 import { makeOverlays } from './overlays';
 import { makePhone } from './phone';
 import type { PhoneEvent } from './phone';
@@ -53,6 +54,11 @@ function onControl(target: EventTarget | null): boolean {
 
 /** Start Last Ride inside `root` (the <main> of index.html). */
 export function startApp(root: HTMLElement): void {
+  if (wantsTwoPlayers(window.location.search)) {
+    // Two players on one screen (#53): its own module, loaded only when asked for.
+    import('./duel/start').then((m) => m.startDuel(root)).catch(() => console.warn('[planchette] Last Ride: the two-player view did not load.'));
+    return;
+  }
   let screen: Screen = 'title';
   let shownAt = performance.now();
   let ride: Ride = newRide(freshSeed());

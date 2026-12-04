@@ -90,14 +90,14 @@
 
 Numbered from 30 so they do not collide with other rounds of this spec.
 
-- [ ] 30. Pure logic for two players, in `apps/last-ride/src/view/duel/`
-  - [ ] 30.1 `adapter.ts`: `snapshotOfRace`, `eventsOfRace`, `seatSnapshot`, `seatEvents`, `duelTable`, `leaderLine`. Property T1 (the copy matches `view/logic.ts`) and Property T7 (one table of 8, each seat once). _Requirements: 23.2, 24.1, 24.2, 26.2_
-  - [ ] 30.2 `keys.ts`: `seatKeyFor`, `applySeatKey`. Property T2 (keys never mix). _Requirements: 22.3_
-  - [ ] 30.3 `layout.ts`: `splitHalves`. Property T3 (the halves fill the width). _Requirements: 23.1_
-  - [ ] 30.4 `hud.ts`: `layoutDuelHud`, `waitLines`. Property T4 (the compact HUD fits at 18 px or more). _Requirements: 23.3, 23.6_
-  - [ ] 30.5 `flow.ts`: `reduceFlow`, `canStart`. Property T5 (ready and start). _Requirements: 22.4, 22.5, 24.3, 24.4, 25.3_
-  - [ ] 30.6 `sounds.ts`: `duelSounds`. Property T6 (sounds once). _Requirements: 25.1_
-  - [ ] 30.7 `mode.ts`: `wantsTwoPlayers`, `onePlayerHref`. Example tests. _Requirements: 21.2, 21.3_
+- [x] 30. Pure logic for two players, in `apps/last-ride/src/view/duel/`
+  - [x] 30.1 `adapter.ts`: `snapshotOfRace`, `eventsOfRace`, `seatSnapshot`, `seatEvents`, `duelTable`, `leaderLine`. Property T1 (the copy matches `view/logic.ts`) and Property T7 (one table of 8, each seat once). _Requirements: 23.2, 24.1, 24.2, 26.2_
+  - [x] 30.2 `keys.ts`: `seatKeyFor`, `applySeatKey`. Property T2 (keys never mix). _Requirements: 22.3_
+  - [x] 30.3 `layout.ts`: `splitHalves`. Property T3 (the halves fill the width). _Requirements: 23.1_
+  - [x] 30.4 `hud.ts`: `layoutDuelHud`, `waitLines`. Property T4 (the compact HUD fits at 18 px or more). _Requirements: 23.3, 23.6_
+  - [x] 30.5 `flow.ts`: `reduceFlow`, `canStart`. Property T5 (ready and start). _Requirements: 22.4, 22.5, 24.3, 24.4, 25.3_
+  - [x] 30.6 `sounds.ts`: `duelSounds`. Property T6 (sounds once). _Requirements: 25.1_
+  - [x] 30.7 `mode.ts`: `wantsTwoPlayers`, `onePlayerHref`. Example tests. _Requirements: 21.2, 21.3_
 
 - [ ] 31. Screens for two
   - [ ] 31.1 `draw.ts` and `half.ts`: one half, a 3D world and a compact HUD, flash and shake on its own seat's hits, the wait plaque. _Requirements: 23.2, 23.3, 23.4, 23.6_

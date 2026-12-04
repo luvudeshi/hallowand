@@ -508,7 +508,7 @@ wheel before the race starts.
    word, not colour alone.
 5. WHILE either seat is not ready THE "Start the race" button SHALL be disabled and the screen SHALL say
    who is missing. WHEN both seats are ready THE button, or Enter, SHALL start the race.
-6. IF `connect()` fails for a seat THEN THAT column SHALL say "No phone at the table yet. Use the keys." and
+6. IF `connect()` fails for a seat THEN THAT column SHALL say "No phone yet. Use the keys." and
    keep its keys button.
 7. THE pairing screen SHALL NOT offer the ghost phone, because the ghost phone takes the arrow keys and
    A and D for itself.

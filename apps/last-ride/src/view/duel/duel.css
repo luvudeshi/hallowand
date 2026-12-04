@@ -1,0 +1,203 @@
+/* Last Ride for two: the split stage, the pairing screen and the panels over both halves.
+   Colours and type come only from kit/styles/tokens.css (loaded by last-ride.css).
+   Motion: only opacity and transform, only inside prefers-reduced-motion: no-preference. */
+
+.duel__stage {
+  position: absolute;
+  inset: 0;
+}
+
+.duel__half {
+  position: absolute;
+  overflow: hidden;
+}
+
+.duel__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.duel__divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  background: var(--ink-3);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 80%, transparent);
+}
+
+.duel__count {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* --- pairing for two ------------------------------------------------------------- */
+
+.duel__pairing {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: clamp(0.75rem, 2vh, 1.25rem);
+  padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3vw, 2.5rem);
+  overflow-y: auto;
+  background: color-mix(in srgb, var(--ink) 72%, transparent);
+}
+
+.duel__top {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.duel__title {
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+}
+
+.duel__lead {
+  max-width: none;
+}
+
+.duel__seats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: clamp(0.75rem, 2vw, 1.5rem);
+  min-height: 0;
+}
+
+.duel__seat {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  min-height: 0;
+  padding: clamp(0.9rem, 2vw, 1.4rem);
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
+}
+
+/* Ready: an outline and the word, never colour alone. */
+.duel__seat[data-state='keys'],
+.duel__seat[data-state='phone'] {
+  border-color: var(--spectral);
+  box-shadow: inset 0 0 0 1px var(--spectral);
+}
+
+.duel__seat-name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.duel__status {
+  margin: 0;
+  font-size: 1.1rem;
+  color: var(--bone);
+}
+
+.duel__seat[data-state='keys'] .duel__status::before,
+.duel__seat[data-state='phone'] .duel__status::before {
+  content: '';
+  display: inline-block;
+  width: 0.7em;
+  height: 0.7em;
+  margin-right: 0.5em;
+  border-radius: 50%;
+  background: var(--spectral);
+  vertical-align: 0.02em;
+}
+
+.duel__keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+  margin: 0;
+}
+
+.duel__key-group kbd + kbd {
+  margin-left: 0.2em;
+}
+
+/* The kit draws its pairing overlay in here and covers the column with it. */
+.duel__mount {
+  min-height: 0;
+}
+
+.duel__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.duel__wait {
+  margin: 0;
+  color: var(--bone);
+}
+
+.duel__back {
+  margin-left: auto;
+  text-decoration: underline;
+}
+
+.ride__btn--main:disabled {
+  border-color: color-mix(in srgb, var(--bone-dim) 55%, transparent);
+  background: var(--ink-2);
+  color: var(--bone);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+a.ride__btn {
+  display: inline-flex;
+  align-items: center;
+  color: var(--bone);
+}
+
+/* --- pause and results over both halves ------------------------------------------- */
+
+.duel__panel {
+  justify-items: center;
+}
+
+.duel__panel--hold {
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+.duel__panel--end {
+  background: color-mix(in srgb, var(--ink) 55%, transparent);
+}
+
+.duel__results {
+  width: min(32rem, 100%);
+}
+
+@media (max-width: 760px) {
+  .duel__seats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .duel__pairing,
+  .duel__panel > * {
+    animation: duel-in 280ms var(--ease) both;
+  }
+
+  @keyframes duel-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
