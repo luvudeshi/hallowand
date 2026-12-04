@@ -76,6 +76,13 @@ export const COPY = {
     'Paste this into its main.ts.',
     'Run npm run dev and open the page.',
   ],
+  codeFormName: 'Code for',
+  codeForms: { any: 'Any page', repo: 'This repo' },
+  whereAny: [
+    'Paste it inside <script type="module"> on any HTML page.',
+    'Open the page in Chrome.',
+    'Scan the code with your phone.',
+  ],
   starterTitle: 'Or start from one file',
   starter: 'One HTML file with this design and a scene. Open it, scan.',
   download: 'Download starter page',
