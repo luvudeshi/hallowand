@@ -81,7 +81,7 @@ export interface CodeOptions { kitImport?: string }  // default KIT_IMPORT
 export const KIT_IMPORT = 'planchette';
 export function writeCode(design: Design, options?: CodeOptions): string;
 export function layoutLiteral(layout: PadLayout, indent?: string): string;     // a TS object literal
-export function readLayoutLiteral(code: string): unknown;                     // for tests: the literal back as data
+export function readLayoutLiteral(code: string): string | null;               // for tests: the literal's text
 
 // log.ts
 export type LoggedEvent =
@@ -113,7 +113,7 @@ Ids: a new button is "Button" / `button`, then `button-2` and so on. A label edi
 4. **Edits stay local.** For any design and any edit to one button or read-out, every other button and read-out is unchanged. _Validates 2.2, 2.3._
 5. **The event list stays short and in order.** For any sequence of events and times, the log holds at most 5 lines, newest first, and ids rise. _Validates 5.3._
 
-Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank preset; limits; `eventLine` for each event; the code for each preset type-checks with the TypeScript compiler against `kit/src/index.ts`; `workshop.css` uses tokens only and animates only transform and opacity.
+Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank preset; limits; `eventLine` for each event; the code for each preset and an edited design type-checks with the repo's `tsc` against `kit/src/index.ts`; `workshop.css` uses tokens only and animates only transform and opacity.
 
 ## Error handling
 

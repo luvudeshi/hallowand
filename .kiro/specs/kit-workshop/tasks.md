@@ -4,15 +4,15 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## Pure pieces
 
-- [ ] 1. Add `model.ts`: `Design`, actions, `presetDesign`, `reduceDesign`, `toLayout`, `slugFor`, with example tests (presets equal the sample layouts, blank, limits, ids follow labels). _Requirements: 1.2 to 1.5, 2.1 to 2.7_
-  - [ ] 1.1 Property 1: always a valid layout. _Requirements: 2.4, 2.5, 2.6, 2.7_
-  - [ ] 1.2 Property 4: edits stay local. _Requirements: 2.2, 2.3_
-- [ ] 2. Add `codegen.ts`: `writeCode`, `layoutLiteral`, `readLayoutLiteral`, with an example test per preset and a test that the code type-checks against the kit. _Requirements: 6.1 to 6.4_
-  - [ ] 2.1 Property 2: the code holds the layout. _Requirements: 6.1, 6.2_
-  - [ ] 2.2 Property 3: handlers match the design. _Requirements: 6.3_
-- [ ] 3. Add `log.ts`: `eventLine`, `logEvent`, with example tests. _Requirements: 5.3_
-  - [ ] 3.1 Property 5: the event list stays short and in order. _Requirements: 5.3_
-- [ ] 4. Add `copy.ts` with every visible word, and a test for the voice rules. _Requirements: 7.6_
+- [x] 1. Add `model.ts`: `Design`, actions, `presetDesign`, `reduceDesign`, `toLayout`, `slugFor`, with example tests (presets equal the sample layouts, blank, limits, ids follow labels). _Requirements: 1.2 to 1.5, 2.1 to 2.7_
+  - [x] 1.1 Property 1: always a valid layout. _Requirements: 2.4, 2.5, 2.6, 2.7_
+  - [x] 1.2 Property 4: edits stay local. _Requirements: 2.2, 2.3_
+- [x] 2. Add `codegen.ts`: `writeCode`, `layoutLiteral`, `readLayoutLiteral`, with an example test per preset and a test that the code type-checks against the kit. _Requirements: 6.1 to 6.4_
+  - [x] 2.1 Property 2: the code holds the layout. _Requirements: 6.1, 6.2_
+  - [x] 2.2 Property 3: handlers match the design. _Requirements: 6.3_
+- [x] 3. Add `log.ts`: `eventLine`, `logEvent`, with example tests. _Requirements: 5.3_
+  - [x] 3.1 Property 5: the event list stays short and in order. _Requirements: 5.3_
+- [x] 4. Add `copy.ts` with every visible word, and a test for the voice rules. _Requirements: 7.6_
 
 ## The page
 
