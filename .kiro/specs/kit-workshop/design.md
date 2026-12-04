@@ -132,6 +132,14 @@ Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank 
 - The choice is a `ws-seg` segmented control in the code bar, next to the file label. No new colours.
 - Property 7. **Both forms carry the same design.** For any reachable design, the "Any page" code parses as a module body, imports from the given address, and its layout reads back to exactly `toLayout(design)`; it differs from the "This repo" code only in the import line. _Validates 11.2, 11.4._
 
+## Controls row and pasted code (issue #102)
+
+- `hand.ts` already writes the number of shown motions on the row as `data-parts`. The fix is in `workshop.css` only. With `data-parts='3'` each card is `flex: 1 1 0` with `min-width: 0`, capped at `max-content`, with 8 px side padding and an 8 px gap. The tilt track and the aim pad keep their sizes but take `max-width: 100%`, and each card's inner grid column is `minmax(0, 1fr)`, so they shrink with the card. The Shake button gets 10 px side padding so the word fits a third of a 318 px column.
+- Why not wrap to a second row: at 1280 x 720 the page does not scroll, so a second row would take about 80 px from the preview phone. Shrinking the track and the pad costs nothing there. The arrow keys and Space still work at any size.
+- With one or two motions nothing changes, because every new rule is under `[data-parts='3']` or is a `max-width` that only bites when the card is narrower than its content.
+- `safeScript` moves from `starter.ts` to `codegen.ts`, and `writeCode` returns through it. `starter.ts` re-exports it, so the starter and the shown code share it. In a JavaScript string `<\/` reads as `</` and `<\!` as `<!`, so the layout still reads back exactly (properties 2 and 7 keep passing). A button label also lands in a line comment, where the extra backslash is harmless.
+- Property 8. **Pasted code never ends its own script tag.** For any reachable design, plus names and labels that hold `</script>`, `</SCRIPT` or `<!--`, neither form of the code matches `/<\/script/i` or holds `<!--`, the code still parses as a module body, and its layout reads back to exactly `toLayout(design)`. _Validates 13.3._
+
 ## Error handling
 
 - `reduceDesign` never throws; a bad action returns the design unchanged.

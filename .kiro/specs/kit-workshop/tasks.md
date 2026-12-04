@@ -50,3 +50,10 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 24. One set of column widths for both tabs in `workshop.css`. _Requirements: 12.5_
 - [x] 25. Stage height from the phone on narrow screens (`stage.ts`, `page.ts`). _Requirements: 12.6_
 - [x] 26. Pictures at 1280 x 720 and 390 x 844 of wheel, remote and Blank; measure cut read-outs, the Phone heading on both tabs and the hint. _Requirements: 12_
+
+## Issue #102: the controls row and pasted code
+
+- [x] 27. In `workshop.css`, make the three-motion row share the column: equal cards that can shrink, a track and a pad that shrink with them. A style test for the rules. _Requirements: 13.1, 13.2_
+- [x] 28. Move `safeScript` to `codegen.ts`, return `writeCode` through it, and re-export it from `starter.ts`. Unit tests for both forms and property 8. _Requirements: 13.3, 13.4_
+- [x] 29. Measure the row against its column with all three motions at 1280 x 720, 1366 x 768, 1440 x 810, 1920 x 1080, 1024 x 768 and 390 x 844, and with the wheel and remote presets, before and after. Pictures of the three-motion row. _Requirements: 13.1, 13.2_
+- [x] 30. Paste the "Any page" code for an app named with `</script>` into an empty HTML file, open it from disk, and check pairing and the ghost phone. _Requirements: 13.3_

@@ -110,3 +110,43 @@ describe('workshop.css', () => {
     expect(focus?.decls).toContainEqual(['outline', '3px solid var(--spectral)']);
   });
 });
+
+// The controls under the preview phone. Spec: .kiro/specs/kit-workshop/ (requirement 13.1, 13.2).
+describe('workshop.css: the controls row with three motions', () => {
+  const decl = (selector: string, prop: string): string | undefined => rules.find((r) => r.selector === selector && r.inside.length === 0)?.decls.find(([p]) => p === prop)?.[1];
+  const THREE = ".ws-hand[data-parts='3']";
+
+  it('lets the three cards share the column and shrink (13.1)', () => {
+    expect(decl(`${THREE} .ws-hand__part`, 'flex')).toBe('1 1 0');
+    expect(decl(`${THREE} .ws-hand__part`, 'min-width')).toBe('0');
+    expect(decl(`${THREE} .ws-hand__part`, 'max-width')).toBe('max-content');
+  });
+
+  it('lets the track and the pad shrink with their card (13.1)', () => {
+    expect(decl('.ws-hand__part', 'grid-template-columns')).toBe('minmax(0, 1fr)');
+    expect(decl('.ws-tilt__track', 'max-width')).toBe('100%');
+    expect(decl('.ws-aim__pad', 'max-width')).toBe('100%');
+  });
+
+  it('fits three cards into the narrowest column, 318 px wide (13.1)', () => {
+    const px = (value: string | undefined): number => Number(/^(\d+)px$/.exec(value ?? '')?.[1]);
+    const gap = px(decl(THREE, 'gap'));
+    const side = px(decl(`${THREE} .ws-hand__part`, 'padding'));
+    const shakeSide = px(decl(`${THREE} .ws-shake__btn`, 'padding')?.split(' ')[1]);
+    // A third of the column, less the card's padding and 1 px borders, is the room inside a card.
+    const inner = (318 - 2 * gap) / 3 - 2 * side - 2;
+    expect(inner).toBeGreaterThanOrEqual(80);
+    // "Shake" is 5 letters at 18 px, about 52 px, plus the button's padding and borders.
+    expect(52 + 2 * shakeSide + 2).toBeLessThanOrEqual(inner);
+  });
+
+  it('leaves one and two motions as they were (13.2)', () => {
+    expect(decl('.ws-hand', 'gap')).toBe('10px');
+    expect(decl('.ws-hand__part', 'padding')).toBe('8px 12px');
+    expect(decl('.ws-tilt__track', 'width')).toBe('170px');
+    expect(decl('.ws-aim__pad', 'width')).toBe('96px');
+    expect(decl('.ws-shake__btn', 'padding')).toBe('4px 18px');
+    const narrow = rules.filter((r) => r.selector.includes('.ws-hand') && r.selector.includes('data-parts'));
+    for (const rule of narrow) expect(rule.selector).toContain("[data-parts='3']");
+  });
+});
