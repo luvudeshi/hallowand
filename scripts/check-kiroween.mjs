@@ -91,6 +91,8 @@ check(/kiro/i.test(readme), 'README names Kiro');
 check(/https:\/\/[^\s)]+\.vercel\.app/.test(readme), 'README links the working app URL', { final: true });
 check(/youtu\.?be/.test(readme), 'README links the demo video on YouTube', { final: true });
 check(existsSync(at('docs/kiro.md')), 'docs/kiro.md: how Kiro was used', { final: true });
+const kiroDoc = existsSync(at('docs/kiro.md')) ? readFileSync(at('docs/kiro.md'), 'utf8') : '';
+check(!/To be completed by each builder/.test(kiroDoc), 'docs/kiro.md: tools used besides Kiro disclosed (FAQ)', { final: true });
 check(existsSync(at('docs/devpost.md')), 'docs/devpost.md: submission text', { final: true });
 check(existsSync(at('docs/video.md')), 'docs/video.md: video script (under 3 minutes)', { final: true });
 const media = tracked.filter((f) => /\.(mp3|wav|ogg|m4a|aac|flac)$/i.test(f));
