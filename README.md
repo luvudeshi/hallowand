@@ -6,10 +6,16 @@
 
 **Play it now:** https://hallowand.vercel.app (no phone? use "Borrow a ghost one" or the keyboard)
 
+**Build your own controller:** https://hallowand.vercel.app/kit/workshop/ (pick the motions and buttons, try them on a preview phone, copy the code)
+
 Hallowand is a small kit (`/kit`) plus two very different apps built on it:
 
 - **Last Ride** (`apps/last-ride`) — a Halloween kart race. You are a ghost in a coffin kart racing seven rivals through graveyards. Hold your phone like a steering wheel, tilt to steer, shake to fire your soul boost.
 - **Clicker** (`apps/clicker`) — a presentation remote. Drop in a PDF; your phone becomes a laser pointer, slide clicker and speaker-notes screen.
+
+The kit also has its own tool, the **Workshop** (`/kit/workshop/`). You design a phone controller, try it on a preview phone or your real one, watch the events your page would get, and copy the code. The code works on any HTML page, because the kit is also served as one hosted module: `https://hallowand.vercel.app/kit/hallowand.js`. The Workshop can hand you a one-file starter page too, with nothing to build or install.
+
+![The Workshop: design a phone controller, try it, copy the code](site/shots/workshop.png)
 
 Built for Kiroween 2026 (Skeleton Crew category) with Kiro.
 
