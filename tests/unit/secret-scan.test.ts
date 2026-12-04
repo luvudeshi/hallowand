@@ -72,7 +72,7 @@ describe('secret-scan: what is not a secret', () => {
     ['an angle-bracket placeholder', 'token = "<paste-your-token-here-1234>"'],
     ['a value with "your" in it', 'apiKey: "your-api-key-goes-here-12345"'],
     ['the public AWS documentation key', 'AKIA' + 'IOSFODNN7EXAMPLE'],
-    ['a run of x', 'secret = "xxxxxxxxxxxxxxxxxxxx1"'],
+    ['a run of x', `secret = "${'x'.repeat(20)}1"`],
     ['a short value', 'const token = "abc123"'],
     ['a long word with no digit', 'const authHeaderName = "authorization-header-name"'],
     ['an unquoted value', 'token = process.env.TOKEN_VALUE_1234567890'],
