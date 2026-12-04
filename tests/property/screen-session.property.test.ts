@@ -138,10 +138,13 @@ const inputArb: fc.Arbitrary<SessionInput> = fc.oneof(
 
 const closeInput: SessionInput = { type: 'close' };
 
-/** Mostly scripts that start with a phone saying hello, so the interesting states are reached. */
+/**
+ * Half the scripts start with a phone saying hello, so the interesting states are reached.
+ * `size: 'max'` spreads the lengths evenly up to 60; the default keeps most arrays under 10.
+ */
 const scriptArb: fc.Arbitrary<SessionInput[]> = fc
-  .tuple(fc.boolean(), helloArb, fc.array(inputArb, { maxLength: 60 }))
-  .map(([greet, hello, rest]) =>
+  .tuple(fc.boolean(), helloArb, fc.array(inputArb, { maxLength: 60, size: 'max' }))
+  .map(([greet, hello, rest]): SessionInput[] =>
     greet ? [{ type: 'opened' }, { type: 'text', data: encode(hello) }, ...rest] : rest,
   );
 

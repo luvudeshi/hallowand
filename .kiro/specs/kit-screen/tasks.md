@@ -26,22 +26,22 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 
 ## Ghost phone (pure part)
 
-- [ ] 6. Add `virtual-model.ts` (`ghostStep`, `ghostFrame`, `neutralGhostFrame`, `zoneForKey`, `ghostHints`) and `virtual-client.ts` (`joinGhost`) with example tests in `tests/unit/screen-virtual.test.ts`. _Requirements: 9.1, 9.3 to 9.6, 9.8, 9.10_
-- [ ] 7. Property tests for the ghost phone in `tests/property/screen-virtual.property.test.ts`. _Requirements: 9.3, 9.4, 9.8_
-  - [ ] 7.1 Property 11: ghost frames are consistent
-  - [ ] 7.2 Property 12: the ghost phone steers the right way
-  - [ ] 7.3 Property 13: the pointer follows the mouse
+- [x] 6. Add `virtual-model.ts` (`ghostStep`, `ghostFrame`, `neutralGhostFrame`, `zoneForKey`, `ghostHints`) and `virtual-client.ts` (`joinGhost`) with example tests in `tests/unit/screen-virtual.test.ts`. _Requirements: 9.1, 9.3 to 9.6, 9.8, 9.10_
+- [x] 7. Property tests for the ghost phone in `tests/property/screen-virtual.property.test.ts`. _Requirements: 9.3, 9.4, 9.8_
+  - [x] 7.1 Property 11: ghost frames are consistent
+  - [x] 7.2 Property 12: the ghost phone steers the right way
+  - [x] 7.3 Property 13: the pointer follows the mouse
 
 ## Driver
 
 - [x] 8. Add `connect.ts` (`openPad`, `connect`, the headless UI) and export `connect` from `kit/src/index.ts`. Example tests in `tests/unit/screen-connect.test.ts` with a fake transport and `joinGhost` as the scripted phone: resolve, payloads, unsubscribe, close, out-of-order frames, vibrate cap, `unavailable-id`. _Requirements: 1.1 to 1.4, 2.1 to 2.5, 4.1, 4.2, 7.1 to 7.10_
 - [x] 9. Reconnect and liveness in the driver, tested with fake timers: attempts at 1 s, 3 s, 7 s; give-up at 20 s; `hello` during reconnect; rescan and ghost after give-up; hang-up after three unanswered pings. _Requirements: 4.5 to 4.8, 8.1 to 8.6_
-- [ ] 10. Property 6, driver half: no handler is called after `Pad.close()` returns, in `tests/property/screen-connect.property.test.ts`. _Requirements: 7.8, 7.9_
+- [x] 10. Property 6, driver half: no handler is called after `Pad.close()` returns, in `tests/property/screen-connect.property.test.ts`. _Requirements: 7.8, 7.9_
 
 ## What a person sees
 
-- [ ] 11. Add `qr.ts` (`qrPath`, `squareInCircle`) with example tests in `tests/unit/screen-qr.test.ts`. _Requirements: 3.5_
-  - [ ] 11.1 Property 15: QR path covers exactly the dark modules
+- [x] 11. Add `qr.ts` (`qrPath`, `squareInCircle`) with example tests in `tests/unit/screen-qr.test.ts`. _Requirements: 3.5_
+  - [x] 11.1 Property 15: QR path covers exactly the dark modules
 - [x] 12. Add `overlay.ts` and the overlay half of `kit/styles/kit.css`: planchette frame, QR in the window, room code, ghost button, linked glow and lift, reconnecting toast, gave-up state, reduced motion. No automated test (DOM). _Requirements: 3.1 to 3.9, 4.3 to 4.6, 4.8_
 - [x] 13. Add `virtual-phone.ts` and the ghost phone half of `kit.css`: drawing, zones with key labels, display values, key and mouse listeners, frame loop, buzz, blur release. No automated test (DOM). _Requirements: 9.2 to 9.7, 9.9 to 9.11_
 
