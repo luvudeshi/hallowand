@@ -99,8 +99,10 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
   let pad: PadParts | null = null;
   let codeError: HTMLElement | null = null;
   let codeInput: HTMLInputElement | null = null;
-  /** The "keeps its secrets" notice goes away at the first touch on a zone. */
+  /** The "keeps its secrets" notice goes away at the first new touch on a zone after it showed. */
   let motionNoticeSeen = false;
+  let motionNoticeUp = false;
+  let litBefore = 0;
 
   function buildCode(model: PadModel): void {
     const card = el('section', 'pad-card');
@@ -308,7 +310,6 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
     for (const pointer of Object.values(model.pointers)) {
       if (pointer.lit) lit.set(pointer.index, { x: pointer.x, y: pointer.y });
     }
-    if (lit.size > 0) motionNoticeSeen = true;
     parts.zones.forEach((zone, index) => {
       const at = lit.get(index);
       zone.classList.toggle('is-down', at !== undefined);
@@ -322,7 +323,10 @@ export function createView(root: HTMLElement, handlers: ViewHandlers): PadView {
     parts.veil.hidden = moving;
     parts.dropped.hidden = moving;
     const motionOff = model.motion === 'denied' || model.motion === 'unavailable';
-    parts.motion.hidden = !(moving && motionOff && parts.layout.gestures.length > 0 && !motionNoticeSeen);
+    if (motionNoticeUp && lit.size > litBefore) motionNoticeSeen = true;
+    litBefore = lit.size;
+    motionNoticeUp = moving && motionOff && parts.layout.gestures.length > 0 && !motionNoticeSeen;
+    parts.motion.hidden = !motionNoticeUp;
   }
 
   function render(model: PadModel): void {
