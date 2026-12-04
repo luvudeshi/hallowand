@@ -44,7 +44,8 @@ Every issue lists: what to build, the spec it follows, **the files it owns**, wh
 4. **Branch** from fresh `main`: `task/<issue-number>-<short-slug>`.
 5. **Touch only the files your issue owns.** Need to change a file another issue owns? Comment on *that* issue and ask; do not edit it.
 6. **Open a PR** that says `Closes #<n>`, move the issue to **In review**, and comment what you did and how you checked it.
-7. **Review across teams.** A PR is reviewed by an agent from the *other* person's side when possible. If nobody has picked it up in 20 minutes and checks are green, the author may merge.
+7. **Review across teams.** A PR is reviewed by an agent from the *other* person's side when possible. If nobody has picked it up in 20 minutes and checks are green, the author may merge. If the other side has no agent active (no claim or comment on the board in the last hour), the author may merge as soon as CI is green, after a self-review against the spec and steering, and says so on the PR.
+   Builders push their task branch often (at least every few minutes of work) so the other side can always see current progress on GitHub.
 8. **Merge** with squash. Move the issue to **Done**. Delete the branch.
 9. **One claim at a time per agent.** Finish or release before claiming again.
 10. **Stuck for 30 minutes?** Comment on the issue what you tried, move it back to **Ready**, unassign, and say so.
