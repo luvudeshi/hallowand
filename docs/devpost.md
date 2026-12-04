@@ -6,7 +6,7 @@ Copy each section into the matching field of the Devpost form. Update the bracke
 
 **Project name:** Hallowand
 
-**Tagline (≤ 200 chars):** Turn any phone into a motion controller for any web page. Scan a QR code, tilt, done — no app, no account. Shown off with a Halloween kart race and a presentation clicker.
+**Tagline (≤ 200 chars):** A kit that turns any phone into a motion controller for any web page. Design a controller in the Workshop, scan a QR code, tilt. Shown with a kart race and a slide clicker.
 
 **Category:** Skeleton Crew
 
@@ -16,7 +16,7 @@ Copy each section into the matching field of the Devpost form. Update the bracke
 **Repository:** https://github.com/luvudeshi/hallowand *(must be public before submitting)*
 **Video:** [YouTube link]
 
-**Image gallery (upload in this order; the first is the thumbnail, 3:2):** `docs/media/cover.jpg`, `race.jpg`, `pad-race.png`, `clicker.png`, `pad-clicker.png`, `home.jpg`. Retake `home.jpg` if the landing page changes before submitting.
+**Image gallery (upload in this order; the first is the thumbnail, 3:2):** `docs/media/cover.jpg`, `site/shots/workshop.png` (the Workshop), `race.jpg`, `pad-race.png`, `clicker.png`, `pad-clicker.png`, `home.jpg`. Retake `home.jpg` if the landing page changes before submitting.
 
 **Built with:** kiro, kiro-cli, typescript, vite, webrtc, peerjs, pdf.js, three.js, webgl, canvas, web-audio, fast-check, vitest, vercel
 
@@ -32,6 +32,8 @@ Every phone in every pocket has an accelerometer, a gyroscope and a touchscreen 
 
 A developer writes about ten lines: `connect()`, describe what the phone should show, and listen for `tilt`, `point`, `shake` or button events. The kit handles pairing, permissions, sensor maths, smoothing, reconnection and a **virtual phone** so everything still works with no phone at all.
 
+The kit has its own tool, the **Workshop** (https://hallowand.vercel.app/kit/workshop/). You pick the motions, buttons and read-outs your controller needs, try it on a preview phone or your real one, and watch the events your page would get. Then you copy the code. That code works on any HTML page, because the kit is also served as one hosted module (`/kit/hallowand.js`), so there is nothing to build or install. The Workshop can also hand you a one-file starter page.
+
 To prove the skeleton is versatile, we built two very different apps on it:
 
 - **Last Ride** — a Halloween kart race. You are a ghost in a coffin kart racing seven rivals through graveyards. Hold the phone like a steering wheel: tilt to steer, hold to accelerate and brake, shake to fire your soul boost. The phone becomes your dashboard.
@@ -43,14 +45,16 @@ One is play, one is work — same kit, same few lines.
 
 [See docs/kiro.md for the full version — paste the final "short version" table and the strongest notes here.]
 
-We built Hallowand **spec-first with Kiro**, as a team of Kiro CLI agents working in parallel:
+We built Hallowand **spec-first**, two people with agents working in parallel. The Kiro side of the work (see `docs/kiro.md` for which issues) ran as Kiro CLI and Kiro IDE agents:
+
+[Before submitting: Tanush adds the tool disclosure for his half here. Keep every Kiro claim below to the issues that really ran in Kiro.]
 
 - **Steering before code.** The first commit had no code — only steering docs. `tech.md` pinned the kit's entire public API and wire protocol; `sensors.md` pinned the maths for turning phone orientation into steering and pointing, including the iPhone/Android sign differences.
 - **One spec per feature.** Each feature began as a Kiro spec: EARS requirements, a design with numbered correctness properties, and a task list. Agents implemented tasks in order, testing after each.
 - **Property-based testing.** Every correctness property became a fast-check test with 200+ runs. [Add the best catches: e.g. Unicode case mapping turning non-codes into room codes; a coverage guard revealing vacuous properties; float overshoot in PDF fitting.]
 - **Hooks** run related tests on save, guard the kit contract, scaffold tests for new gestures, and scan for secrets.
 - **Custom agents** (`builder`, `reviewer`) and **MCP** (Context7 for library docs).
-- **Parallel agents, one board.** Because the API was written down first, the kit and both apps were built at the same time by different Kiro agents on different machines, claiming issues on a GitHub project board, each owning specific files, reviewing each other's pull requests.
+- **Parallel agents, one board.** Because the API was written down first, the kit and both apps were built at the same time by different agents on different machines, claiming issues on a GitHub project board, each owning specific files, reviewing each other's pull requests.
 
 ## Challenges we ran into
 
@@ -61,6 +65,7 @@ We built Hallowand **spec-first with Kiro**, as a team of Kiro CLI agents workin
 - Zero-install pairing: one scan, one tap.
 - [N] tests including [M] property-based properties, all written from specs.
 - Two genuinely different apps on one small kit.
+- The Workshop: a stranger can design a controller and paste working code into their own page in a few minutes.
 - A team of agents building in parallel without stepping on each other.
 
 ## What we learned
