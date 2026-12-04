@@ -441,7 +441,7 @@ Top bar: "Workshop" and "GitHub" at every width; "The apps" and "Code" from 700 
 
 `tests/unit/site-style.test.ts`: the section order; the one ember button says "Build a controller" and opens `/kit/workshop/`; the hero row order and no "How to try it"; the nav order; the Workshop section's heading, picture link, image file (PNG, 1280 x 720), three steps and outlined link; the build heading and its two links; the skip link; `.shot` answers a press; reveal counts. The pictures at 1280 x 720, 1440 x 900 and 390 x 844 check 14.11.
 
-### Built spec first, with Kiro (14.13, 14.14)
+### Spec first, Kiro files in the repo (14.13, 14.14)
 
 `section#kiro` comes after `#try`, last before the footer: the heading, one line, then `ul.kiro-tiles` with three `a.kiro-tile` links (a large spectral count in `span.kiro-n[data-count]` and a name), then `a.quiet` "How Kiro was used". The tiles are framed like the code box (ink-2 ground, ink-3 border); hover lights the border spectral, and a press sinks them to 0.99. One column on a phone, three from 700 px up.
 

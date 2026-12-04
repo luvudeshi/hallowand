@@ -651,9 +651,9 @@ describe('site: kit first (requirement 14)', () => {
   it('ends with the Kiro files, each tile a link into the repo (14.13, 14.14)', () => {
     const kiro = sectionOf('kiro');
     expect(kiro).toContain('aria-labelledby="kiro-title"');
-    expect(kiro).toContain('<h2 id="kiro-title">Built spec first, with Kiro.</h2>');
+    expect(kiro).toContain('<h2 id="kiro-title">Spec first. The Kiro files are in the repo.</h2>');
     expect(text(/<div class="section-head reveal">([\s\S]*?)<\/div>/.exec(kiro)?.[1] ?? '')).toBe(
-      "Built spec first, with Kiro. Every feature starts as a spec in the repo's .kiro folder. The steering docs pin the kit's API and the sensor maths. Hooks guard the contract and keep secrets out.",
+      "Spec first. The Kiro files are in the repo. Every feature starts as a spec in the repo's .kiro folder. The steering docs pin the kit's API and the sensor maths. Hooks guard the contract and keep secrets out.",
     );
     const tiles = [...kiro.matchAll(/<a class="kiro-tile" href="([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2] ?? '')]);
     const repo = 'https://github.com/luvudeshi/hallowand';
