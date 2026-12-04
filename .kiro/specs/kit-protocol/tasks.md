@@ -2,7 +2,7 @@
 
 Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, run `npm run typecheck` and `npm test`, commit with a message ending in `(#1)`.
 
-- [ ] 1. Message types and `encode` in `kit/src/protocol.ts`: `PROTOCOL_VERSION`, `NO_SEQ`, every message interface, `Message`, `MESSAGE_KINDS`, `DecodeResult`, `encode`. _Requirements: 1.1 to 1.7, 2.1, 2.2, 5.3, 8.1, 8.4, 8.5_
+- [x] 1. Message types and `encode` in `kit/src/protocol.ts`: `PROTOCOL_VERSION`, `NO_SEQ`, every message interface, `Message`, `MESSAGE_KINDS`, `DecodeResult`, `encode`. _Requirements: 1.1 to 1.7, 2.1, 2.2, 5.3, 8.1, 8.4, 8.5_
 - [ ] 2. `decode` in `kit/src/protocol.ts`: step-by-step classification, field readers, per-kind parsers, `Malformed` backstop. _Requirements: 3.1 to 3.10, 4.2_
 - [ ] 3. `acceptMotion` in `kit/src/protocol.ts`. _Requirements: 5.1, 5.2, 5.4_
 - [ ] 4. Unit tests `tests/unit/protocol.test.ts`: every kind round-trips with exact text, each rejection reason, `__proto__`, `1e999`, `acceptMotion` examples. _Requirements: 1.x to 5.x_
