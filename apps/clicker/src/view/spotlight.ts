@@ -32,3 +32,19 @@ export function stepSpotlightScale(scale: number, direction: -1 | 1): number {
   // Round to the step grid so repeated steps do not drift.
   return clampScale(Math.round(stepped / SPOTLIGHT_SCALE_STEP) * SPOTLIGHT_SCALE_STEP);
 }
+
+/** How long the spotlight takes to close in or open out. */
+export const SPOTLIGHT_EASE_MS = 280;
+
+/**
+ * How far on the spotlight is, 0..1, `ms` after it was told to go from `from` to `to`.
+ * It leaves `from` at once, eases out, lands on `to` after SPOTLIGHT_EASE_MS and never goes back.
+ */
+export function spotlightAmount(from: number, to: number, ms: number): number {
+  const start = Number.isFinite(from) ? Math.min(1, Math.max(0, from)) : 0;
+  const end = Number.isFinite(to) ? Math.min(1, Math.max(0, to)) : 0;
+  if (Number.isNaN(ms)) return end;
+  const t = Math.min(1, Math.max(0, ms / SPOTLIGHT_EASE_MS));
+  const eased = 1 - (1 - t) * (1 - t) * (1 - t);
+  return start + (end - start) * eased;
+}

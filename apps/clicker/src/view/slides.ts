@@ -1,5 +1,6 @@
-// The slide itself: two stacked canvases, so a new slide can fade in over the old one.
-// The fade is CSS (opacity, 240 ms); this file only decides which canvas is on top.
+// The slide itself: two stacked canvases, so a new slide can come in over the old one.
+// The move is CSS (opacity and a short slide, 300 ms); this file only decides which canvas
+// is on top and which side the new one comes from.
 
 import type { LoadedDeck } from './adapter';
 import { el } from './dom';
@@ -20,7 +21,7 @@ export interface SlideLayer {
   destroy(): void;
 }
 
-const FADE_MS = 240;
+const FADE_MS = 300;
 
 export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reducedMotion: () => boolean): SlideLayer {
   const element = el('div', { class: 'ck-slides' });
@@ -68,6 +69,8 @@ export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reduce
     // A newer request took over while this one was drawing: let it finish instead.
     if (destroyed || mine !== ticket) return;
 
+    // A later slide comes in from the right, an earlier one from the left.
+    element.dataset.dir = index < current ? 'prev' : 'next';
     current = index;
     if (target.width > 0 && target.height > 0) aspect = target.width / target.height;
     const fading = fade && !reducedMotion();

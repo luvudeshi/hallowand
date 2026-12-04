@@ -22,9 +22,22 @@ import {
   trailSegments,
   type Trail,
 } from '../../apps/clicker/src/view/trail';
-import { SPOTLIGHT_MIN_PX, spotlightRadius, stepSpotlightScale } from '../../apps/clicker/src/view/spotlight';
+import { SPOTLIGHT_EASE_MS, SPOTLIGHT_MIN_PX, spotlightAmount, spotlightRadius, stepSpotlightScale } from '../../apps/clicker/src/view/spotlight';
+import { LOAD_MARKS, LOAD_STATUS, litMarks, loadPercent, loadProgress } from '../../apps/clicker/src/view/loader';
+import {
+  COACH_KEY,
+  LESSONS,
+  LESSON_COPY,
+  lessonForAction,
+  markTaught,
+  nextLesson,
+  readTaught,
+  writeTaught,
+  type LessonId,
+} from '../../apps/clicker/src/view/coach';
+import { INK_MIN_WIDTH, inkRuns, inkWidth } from '../../apps/clicker/src/view/ink-shape';
 import { keyAction, zoneAction } from '../../apps/clicker/src/view/actions';
-import { NO_HOLDS, applyHold, isInking, isSpotlight } from '../../apps/clicker/src/view/holds';
+import { NO_HOLDS, applyHold, isInking, isSpotlight, pointAllowed } from '../../apps/clicker/src/view/holds';
 import { CLICKER_APP_NAME, CLICKER_LAYOUT, slideLabel, slidePatch } from '../../apps/clicker/src/view/pad-layout';
 import { createPhone, type PhoneStatus } from '../../apps/clicker/src/view/phone';
 import type { Action } from '../../apps/clicker/src/view/actions';
@@ -210,6 +223,9 @@ describe('keys', () => {
     expect(keyAction({ key: '[' })).toEqual({ type: 'spotlight-size', direction: -1 });
     expect(keyAction({ key: ']' })).toEqual({ type: 'spotlight-size', direction: 1 });
     expect(keyAction({ key: 'Escape' })).toEqual({ type: 'escape' });
+    expect(keyAction({ key: '?' })).toEqual({ type: 'keys' });
+    expect(keyAction({ key: '?', inTextField: true })).toBeNull();
+    expect(keyAction({ key: '?', repeat: true })).toBeNull();
   });
 
   it('leaves browser shortcuts and typing alone', () => {
@@ -759,5 +775,220 @@ describe('room for the virtual phone (clicker-view 10.6)', () => {
     expect(lift).not.toBeNull();
     expect(Number(lift?.[1])).toBe(Number(bar?.[1]) + 20);
     expect(css).not.toMatch(/\.pl-ghost\)\s*\.ck-chrome/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Round 2 (clicker-view 13)
+// ---------------------------------------------------------------------------
+
+describe('loader progress (13.1)', () => {
+  it('starts each stage where the one before could end, and is done only when done', () => {
+    expect(loadProgress('reader', 0)).toBe(0);
+    expect(loadProgress('file', 0)).toBeGreaterThanOrEqual(loadProgress('reader', 1e9));
+    expect(loadProgress('slide', 0)).toBeGreaterThanOrEqual(loadProgress('file', 1e9));
+    expect(loadProgress('slide', 1e9)).toBeLessThan(1);
+    expect(loadProgress('done', 0)).toBe(1);
+  });
+
+  it('creeps while a stage runs and survives bad clocks', () => {
+    expect(loadProgress('file', 800)).toBeGreaterThan(loadProgress('file', 100));
+    expect(loadProgress('reader', NaN)).toBe(0);
+    expect(loadProgress('reader', -50)).toBe(0);
+    expect(loadProgress('reader', Infinity)).toBe(0);
+  });
+
+  it('shows 100 percent and a full ring only when the deck is open', () => {
+    expect(loadPercent('reader', 0)).toBe(0);
+    expect(loadPercent('slide', 1e9)).toBeLessThanOrEqual(99);
+    expect(loadPercent('done', 0)).toBe(100);
+    expect(litMarks('reader', 0)).toBe(0);
+    expect(litMarks('slide', 1e9)).toBe(LOAD_MARKS - 1);
+    expect(litMarks('done', 0)).toBe(LOAD_MARKS);
+    expect(litMarks('done', 0, 0)).toBe(0);
+  });
+
+  it('has one plain line for every stage', () => {
+    for (const line of Object.values(LOAD_STATUS)) {
+      expect(line).toMatch(/^[A-Z][^!]*\.$/);
+    }
+  });
+});
+
+describe('lesson cards (13.9)', () => {
+  const none: ReadonlySet<LessonId> = new Set();
+
+  it('offers the lessons in order and stops when all are done', () => {
+    expect(nextLesson(none)).toBe('next');
+    expect(nextLesson(new Set<LessonId>(['next']))).toBe('draw');
+    expect(nextLesson(new Set<LessonId>(['next', 'spotlight']))).toBe('draw');
+    expect(nextLesson(new Set<LessonId>(LESSONS))).toBeNull();
+  });
+
+  it('knows which action is which lesson', () => {
+    expect(lessonForAction({ type: 'next' })).toBe('next');
+    expect(lessonForAction({ type: 'prev' })).toBe('next');
+    expect(lessonForAction({ type: 'spotlight-toggle' })).toBe('spotlight');
+    expect(lessonForAction({ type: 'hold', hold: 'spotlight', down: true })).toBe('spotlight');
+    expect(lessonForAction({ type: 'hold', hold: 'ink', down: true })).toBe('draw');
+    expect(lessonForAction({ type: 'hold', hold: 'ink', down: false })).toBeNull();
+    expect(lessonForAction({ type: 'notes' })).toBe('notes');
+    expect(lessonForAction({ type: 'timer' })).toBeNull();
+    expect(lessonForAction({ type: 'keys' })).toBeNull();
+  });
+
+  it('marks a lesson once and keeps the same set after that', () => {
+    const once = markTaught(none, 'draw');
+    expect([...once]).toEqual(['draw']);
+    expect(markTaught(once, 'draw')).toBe(once);
+    expect(none.size).toBe(0);
+  });
+
+  it('remembers lessons in storage and reads rubbish as nothing', () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => void data.set(key, value) };
+    expect(writeTaught(storage, new Set<LessonId>(['notes', 'next']))).toBe(true);
+    expect(data.get(COACH_KEY)).toBe('next,notes');
+    expect([...readTaught(storage)].sort()).toEqual(['next', 'notes']);
+    data.set(COACH_KEY, 'next,,bogus, draw ,spotlight');
+    expect([...readTaught(storage)].sort()).toEqual(['next', 'spotlight']);
+    expect(readTaught(null).size).toBe(0);
+    expect(writeTaught(null, none)).toBe(false);
+    const broken = {
+      getItem: (): string | null => {
+        throw new Error('no');
+      },
+      setItem: (): void => {
+        throw new Error('no');
+      },
+    };
+    expect(readTaught(broken).size).toBe(0);
+    expect(writeTaught(broken, none)).toBe(false);
+  });
+
+  it('writes every lesson in plain sentence case with a key to show', () => {
+    for (const id of LESSONS) {
+      const copy = LESSON_COPY[id];
+      expect(copy.keys.length).toBeGreaterThan(0);
+      expect(copy.text).toMatch(/^[A-Z][^!]*\.$/);
+    }
+  });
+});
+
+describe('spotlight ease (13.6)', () => {
+  it('leaves from where it is and lands on the target', () => {
+    expect(spotlightAmount(0, 1, 0)).toBe(0);
+    expect(spotlightAmount(0, 1, SPOTLIGHT_EASE_MS)).toBe(1);
+    expect(spotlightAmount(1, 0, SPOTLIGHT_EASE_MS * 3)).toBe(0);
+    expect(spotlightAmount(0.4, 1, 0)).toBeCloseTo(0.4, 9);
+    expect(spotlightAmount(0, 1, SPOTLIGHT_EASE_MS / 2)).toBeGreaterThan(0.5);
+  });
+
+  it('is instant when there was no change to time, and safe with bad numbers', () => {
+    expect(spotlightAmount(0, 1, Infinity)).toBe(1);
+    expect(spotlightAmount(0, 1, NaN)).toBe(1);
+    expect(spotlightAmount(NaN, 1, 0)).toBe(0);
+    expect(spotlightAmount(0, 1, -100)).toBe(0);
+  });
+});
+
+describe('ink taper (13.12)', () => {
+  it('is thin at both ends and full in the middle', () => {
+    expect(inkWidth(0, 40)).toBeCloseTo(INK_MIN_WIDTH, 9);
+    expect(inkWidth(39, 40)).toBeCloseTo(INK_MIN_WIDTH, 9);
+    expect(inkWidth(20, 40)).toBe(1);
+    expect(inkWidth(3, 40)).toBeGreaterThan(inkWidth(1, 40));
+    expect(inkWidth(0, 2)).toBe(1);
+    expect(inkWidth(0, 1)).toBe(1);
+  });
+
+  it('cuts a stroke into runs that join end to end', () => {
+    expect(inkRuns(0)).toEqual([]);
+    expect(inkRuns(1)).toEqual([]);
+    expect(inkRuns(2)).toEqual([{ from: 0, to: 1, width: 1 }]);
+    const runs = inkRuns(60);
+    expect(runs[0]?.from).toBe(0);
+    expect(runs[runs.length - 1]?.to).toBe(59);
+    for (let i = 1; i < runs.length; i++) expect(runs[i]?.from).toBe(runs[i - 1]?.to);
+    // The long middle is one run at full width.
+    expect(runs.some((run) => run.width === 1 && run.to - run.from > 30)).toBe(true);
+    expect(runs.length).toBeLessThan(30);
+  });
+});
+
+describe('round 2 source rules (13.5, 13.7, 13.13, 13.14)', () => {
+  const css = readFileSync(join(VIEW_DIR, 'clicker.css'), 'utf8');
+  const presenter = readFileSync(join(VIEW_DIR, 'presenter.ts'), 'utf8');
+  const start = readFileSync(join(VIEW_DIR, 'start-screen.ts'), 'utf8');
+
+  it('keeps the labels and hooks other code and scripts use', () => {
+    for (const label of ['Previous slide', 'Next slide', 'Spotlight', 'Clear ink', 'Notes', 'Re-centre', 'Full screen', 'Summon a phone', 'Close deck', 'Presenter controls', 'Got it', 'Forget my notes']) {
+      expect(presenter).toContain(`'${label}'`);
+    }
+    for (const text of ['Phone connected', 'Waiting for a phone', 'Calling the phone back', 'No phone found']) expect(presenter).toContain(text);
+    for (const label of ['Choose a PDF', 'Try the sample deck', 'Drop a PDF here', 'Open a deck', 'The file never leaves this computer.']) {
+      expect(start).toContain(label);
+    }
+    for (const name of ['ck-stage', 'ck-chrome', 'ck-chrome-tools', 'ck-notes', 'ck-hint', 'ck-pairing', 'ck-skip', 'ck-timer', 'ck-counter', 'ck-phone-text']) {
+      expect(presenter).toContain(name);
+    }
+  });
+
+  it('gives every button a focus ring of 3 px and a pressed state', () => {
+    expect(css).toMatch(/:focus-visible \{\s*outline: 3px solid var\(--spectral\);\s*outline-offset: 3px;/);
+    expect(css).toMatch(/\.ck-button:active:not\(:disabled\),\s*\.ck-chrome-button:active:not\(:disabled\) \{\s*transform: scale\(0\.97\);/);
+    expect(css).toMatch(/\.ck-button,\s*\.ck-chrome-button \{\s*transition: transform 80ms/);
+  });
+
+  it('moves slides, panels and cards only where motion is welcome', () => {
+    const motion = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+    for (const name of ['ck-slide-next', 'ck-slide-prev', 'ck-panel-in', 'ck-panel-out', 'ck-card-in', 'ck-card-out', 'ck-ring-out']) {
+      expect(motion).toContain(`@keyframes ${name}`);
+      expect(motion).toMatch(new RegExp(`animation: ${name} `));
+    }
+  });
+
+  it('keeps the bar in three named groups', () => {
+    for (const group of ['Slides and time', 'Tools', 'Phone and screen']) expect(presenter).toContain(`'aria-label': '${group}'`);
+  });
+});
+
+describe('one laser source at a time (13.12)', () => {
+  const mouseInk = applyHold(NO_HOLDS, { kind: 'mouse', down: true });
+  const zoneInk = applyHold(NO_HOLDS, { kind: 'zone', hold: 'ink', down: true });
+  const presenterSource = readFileSync(join(VIEW_DIR, 'presenter.ts'), 'utf8');
+
+  it('lets both sources aim when nobody is drawing with a real phone', () => {
+    const context = { holds: NO_HOLDS, virtualPad: false, mouseOnStage: true };
+    expect(pointAllowed('mouse', context)).toBe(true);
+    expect(pointAllowed('phone', context)).toBe(true);
+  });
+
+  it('keeps phone points out of a stroke the mouse is drawing', () => {
+    const context = { holds: mouseInk, virtualPad: false, mouseOnStage: true };
+    expect(pointAllowed('mouse', context)).toBe(true);
+    expect(pointAllowed('phone', context)).toBe(false);
+  });
+
+  it('keeps mouse points out of a stroke a real phone is drawing', () => {
+    const context = { holds: zoneInk, virtualPad: false, mouseOnStage: true };
+    expect(pointAllowed('phone', context)).toBe(true);
+    expect(pointAllowed('mouse', context)).toBe(false);
+  });
+
+  it('follows the mouse, not its copy, while the virtual phone is connected', () => {
+    for (const holds of [NO_HOLDS, mouseInk, zoneInk]) {
+      const context = { holds, virtualPad: true, mouseOnStage: true };
+      expect(pointAllowed('mouse', context)).toBe(true);
+      expect(pointAllowed('phone', context)).toBe(false);
+    }
+    // Off the stage the virtual phone is the only source left.
+    expect(pointAllowed('phone', { holds: NO_HOLDS, virtualPad: true, mouseOnStage: false })).toBe(true);
+  });
+
+  it('asks before every point from either source', () => {
+    expect(presenterSource).toContain("setLaser(point, 'phone')");
+    expect(presenterSource).toContain("setLaser(point, 'mouse')");
+    expect(presenterSource).toContain('if (!pointAllowed(source,');
   });
 });
