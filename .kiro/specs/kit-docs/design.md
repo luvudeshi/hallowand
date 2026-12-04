@@ -16,7 +16,6 @@ The test file holds its helpers. The issue owns one test file, so the helpers st
   pitch paragraph
   diagram (mermaid)
 ## Quick start             one ts block, about ten lines
-## How it fits together    short: connect → Pad → events, layout and display, phone is thin
 ## Reference
 ### connect and ConnectOptions
 ### Pad
@@ -78,7 +77,8 @@ function compileSnippet(code: string): string;
 - Every type name from `types.ts` appears; every `PadEvents` key and `Pad` method appears; every `Tuning` key row has the default from `DEFAULT_TUNING`.
 - `sensors.md` `up` formula line appears verbatim in the Guide.
 - Section presence and required statements for testing, limits and examples; relative links resolve.
-- No emoji, no exclamation mark, headings in sentence case (no word after the first starts with a capital unless it is a known proper name or identifier).
+- Style: no emoji, no exclamation mark, prose is Latin letters only, headings in sentence case (no word after the first starts with a capital unless it is an exported name or a known proper name), no secret patterns, `kit/src` named only as `kit/src` and `kit/src/transport`.
+- Testing section: the scripted-phone example compiles with its relative import pointed at this repository, imports only names that `kit/src/transport/index.ts` exports, and its `hello` and `zone` messages are accepted by `decode()` from `kit/src/protocol.ts`.
 
 ## Correctness properties
 

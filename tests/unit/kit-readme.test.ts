@@ -812,3 +812,65 @@ describe('kit/README.md "Worked examples"', () => {
     for (const link of links) expect(existsSync(resolve(ROOT, 'kit', link)), link).toBe(true);
   });
 });
+
+describe('kit/README.md style and rules', () => {
+  const lines = readme.split('\n');
+  const prose = lines.filter((_, i) => {
+    // Everything outside fenced blocks.
+    let fenced = false;
+    for (let j = 0; j <= i; j++) if (isFenceLine(lines[j] ?? '')) fenced = !fenced;
+    return !fenced && !isFenceLine(lines[i] ?? '');
+  });
+  const exported = exportedNames(ENTRY);
+  const ALLOWED = new Set(['Planchette', 'WebRTC', 'HTTPS', 'Wi-Fi', 'QR', 'Pad', 'PadEvents', 'ConnectOptions']);
+
+  it('has no emoji (8.1)', () => {
+    expect(readme).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it('has no exclamation marks outside code (8.1)', () => {
+    expect(prose.filter((l) => l.includes('!'))).toEqual([]);
+  });
+
+  it('is English: prose uses Latin letters, plus the Greek angle names from sensors.md (8.1)', () => {
+    const letters = prose.join('\n').match(/\p{L}/gu) ?? [];
+    const nonLatin = letters.filter((c) => !/[A-Za-z]/.test(c) && !/^[αβγ]$/.test(c));
+    expect(nonLatin).toEqual([]);
+  });
+
+  it('uses sentence-case headings (8.1)', () => {
+    const headings = lines.filter((l, i) => headingLevel(l) > 0 && prose.includes(l) && i >= 0);
+    expect(headings.length).toBeGreaterThanOrEqual(10);
+    for (const h of headings) {
+      const words = h.replace(/^#+\s+/, '').replace(/`[^`]*`/g, '').split(/[\s,()]+/).filter(Boolean);
+      for (const w of words.slice(1)) {
+        const ok = !/^[A-Z]/.test(w) || exported.has(w) || ALLOWED.has(w);
+        expect(ok, `"${w}" in heading "${h}"`).toBe(true);
+      }
+    }
+  });
+
+  it('contains no secret or key (8.1)', () => {
+    expect(readme).not.toMatch(/AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|xox[abp]-[A-Za-z0-9-]{10,}/);
+  });
+
+  it('points at kit/src only through the transport folder and the entry (8.2)', () => {
+    const mentioned = [...readme.matchAll(/kit\/src\/[\w./-]*/g)].map((m) => m[0].replace(/\/$/, ''));
+    expect(mentioned.length).toBeGreaterThan(0);
+    for (const m of mentioned) expect(['kit/src', 'kit/src/transport'], m).toContain(m);
+  });
+
+  it('is the guide the issue asks for: every required section is present (2 to 7)', () => {
+    for (const h of [
+      'Quick start',
+      'Reference',
+      'Tuning',
+      'How the phone reads motion',
+      'Testing your app',
+      'Limits',
+      'Worked examples',
+    ]) {
+      expect(section(readme, h), h).not.toBeNull();
+    }
+  });
+});
