@@ -267,10 +267,10 @@ export const LAYER_VOICES: Readonly<Record<Layer, number>> = {
   tick: 1,
 };
 
-/** The music bus gain. */
-export const MUSIC_LEVEL = 0.3;
+/** The music bus gain. Measured at 0.3 the music peaked near 0.05, under the engine; 0.6 lets it be heard in a race. */
+export const MUSIC_LEVEL = 0.6;
 /** The loudest the music may get at its output. The master level of the effects is 0.7. */
-export const MUSIC_CEILING = 0.3;
+export const MUSIC_CEILING = 0.6;
 
 /** The loudest a stinger can get: every note summed, as if all rang at once. */
 export function phraseWorst(phrase: readonly PhraseNote[]): number {
