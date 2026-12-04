@@ -1,7 +1,9 @@
 /* The phone controller page (/kit/pad/). Colours and type come from tokens.css only.
    Sizes and places of the strip, panel and zones are set inline by kit/src/pad/view.ts
    from the layout plan; this file says how they look.
-   Spec: .kiro/specs/kit-pad/ (requirements 5.8, 6.5, 11). */
+   The look: a carved spirit-board tile held in the hand. Dark slabs with engraved glyphs,
+   one light that answers the thumb, bone paper for the notes.
+   Spec: .kiro/specs/kit-pad/ (requirements 5.8, 6.5, 11, 14, 15, 16). */
 
 /* --- Page ------------------------------------------------------------------ */
 
@@ -28,6 +30,7 @@ body {
   overflow: hidden;
   --accent: var(--ember);
   --accent-deep: var(--ember-deep);
+  --glow: var(--ember-deep);
 }
 
 .pad[data-theme='spectral'] {
@@ -55,6 +58,40 @@ body {
   outline-offset: 3px;
 }
 
+/* Candle light from above and a little cold light from below: the one background of
+   every screen. Two gradients from tokens, no picture. */
+.pad-glow,
+.pad-card::before,
+.pad-start::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 75% 62% at 50% -12%, var(--glow), transparent 70%),
+    radial-gradient(ellipse 70% 40% at 50% 118%, var(--ink-3), transparent 70%);
+  opacity: 0.34;
+  pointer-events: none;
+}
+
+/* The sun and the moon from the corners of a spirit board. */
+.pad-sky {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: 18px;
+  left: 18px;
+  height: 72px;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.pad-sky__line {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 /* --- Screens before and after the pad (code, tap, wait, lost, ended) -------- */
 
 .pad-card {
@@ -66,24 +103,50 @@ body {
   justify-content: center;
   gap: 16px;
   padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
-  padding-right: calc(env(safe-area-inset-right, 0px) + 24px);
+  padding-right: calc(env(safe-area-inset-right, 0px) + 28px);
   padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
-  padding-left: calc(env(safe-area-inset-left, 0px) + 24px);
+  padding-left: calc(env(safe-area-inset-left, 0px) + 28px);
   overflow: hidden;
+}
+
+.pad-card > * {
+  position: relative;
+}
+
+.pad-card > .pad-sky {
+  position: absolute;
+}
+
+.pad-card__altar {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.pad-card__words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
 }
 
 .pad-card__title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 36px;
   font-weight: 500;
-  line-height: 1.15;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-shadow: 0 0 26px var(--glow);
 }
 
 .pad-card__text {
   margin: 0;
-  max-width: 32ch;
-  font-size: 20px;
+  max-width: 22ch;
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1.25;
 }
 
 .pad-card__table {
@@ -135,15 +198,16 @@ body {
   box-sizing: border-box;
   width: 100%;
   max-width: 320px;
-  min-height: 72px;
+  min-height: 76px;
   padding: 8px 8px 8px 20px;
   border: 2px solid var(--bone-dim);
   border-radius: var(--radius);
   background: var(--ink-2);
+  box-shadow: inset 0 3px 10px var(--ink), 0 0 30px -12px var(--glow);
   color: var(--bone);
   caret-color: var(--ember);
   font-family: var(--font-mono);
-  font-size: 36px;
+  font-size: 38px;
   font-weight: 500;
   letter-spacing: 0.32em;
   text-transform: uppercase;
@@ -171,12 +235,13 @@ body {
 .pad-button {
   box-sizing: border-box;
   align-self: flex-start;
-  min-width: 200px;
-  min-height: 60px;
-  padding: 12px 24px;
+  min-width: 220px;
+  min-height: 62px;
+  padding: 12px 26px;
   border: 0;
   border-radius: var(--radius);
   background: var(--ember);
+  box-shadow: inset 0 -4px 0 var(--ember-deep), 0 10px 26px -12px var(--ember);
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: 20px;
@@ -186,10 +251,12 @@ body {
 
 .pad-button:active {
   background: var(--ember-deep);
+  box-shadow: none;
   color: var(--bone);
+  transform: scale(0.97);
 }
 
-/* The first screen: the whole glass is one button. Centred, as the pairing moment is. */
+/* The first screen on iOS: the whole glass is one button. Centred, as the pairing moment is. */
 .pad-start {
   position: absolute;
   inset: 0;
@@ -198,7 +265,7 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 18px;
   width: 100%;
   height: 100%;
   padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
@@ -216,16 +283,39 @@ body {
   -webkit-touch-callout: none;
 }
 
+.pad-start > * {
+  position: relative;
+}
+
+.pad-start > .pad-sky {
+  position: absolute;
+}
+
 .pad-start__altar {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: 18px;
+  gap: 20px;
+}
+
+/* A ring that spreads from the planchette's window: "touch here". */
+.pad-start__ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 230px;
+  height: 230px;
+  margin: -127px 0 0 -115px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0.3;
+  pointer-events: none;
 }
 
 .pad-start .pad-mark {
-  width: 128px;
-  height: 160px;
+  width: 132px;
+  height: 165px;
 }
 
 .pad-candle {
@@ -257,12 +347,32 @@ body {
   stroke-linejoin: round;
 }
 
+/* A snuffed candle: no flame, a thread of smoke. For the lost and ended screens. */
+.pad-candle__smoke {
+  display: none;
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.pad-candle--out .pad-candle__smoke {
+  display: block;
+}
+
+.pad-candle--out .pad-candle__flame,
+.pad-candle--out .pad-candle__core {
+  display: none;
+}
+
 .pad-start__line {
-  max-width: 14em;
+  max-width: 13em;
   font-family: var(--font-display);
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 500;
-  line-height: 1.15;
+  line-height: 1.12;
+  text-shadow: 0 0 26px var(--glow);
 }
 
 .pad-start__note {
@@ -272,6 +382,54 @@ body {
 
 .pad-start:active .pad-mark__glow {
   opacity: 0.9;
+}
+
+/* A phone held sideways has little height: the mark sits beside the words. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .pad-card {
+    flex-flow: row wrap;
+    align-content: center;
+    align-items: center;
+    column-gap: 36px;
+    padding-left: calc(env(safe-area-inset-left, 0px) + 72px);
+  }
+
+  .pad-card[data-card='code'] > .pad-mark {
+    align-self: center;
+  }
+
+  .pad-card__words {
+    flex: 0 1 26em;
+  }
+
+  .pad-card[data-card='code'] > .pad-card__title {
+    max-width: 6em;
+  }
+
+  .pad-card > .pad-sky,
+  .pad-start > .pad-sky {
+    display: none;
+  }
+
+  .pad-start {
+    gap: 10px;
+  }
+
+  .pad-start .pad-mark {
+    width: 104px;
+    height: 130px;
+  }
+
+  .pad-start__ring {
+    width: 180px;
+    height: 180px;
+    margin: -100px 0 0 -90px;
+  }
+
+  .pad-start__line {
+    max-width: 22em;
+    font-size: 28px;
+  }
 }
 
 /* --- The pad stage: the viewport, turned for landscape layouts -------------- */
@@ -306,16 +464,15 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 14px;
+  padding: 0 16px;
   border-bottom: 1px solid var(--ink-3);
-  background: var(--ink);
   pointer-events: none;
 }
 
 .pad-strip__title {
   overflow: hidden;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -330,36 +487,44 @@ body {
   color: var(--spectral);
 }
 
-/* A ring when calling back, a filled dot when it moves: shape, not only colour. */
-.pad-strip__state::before {
-  content: '';
-  box-sizing: border-box;
-  width: 10px;
-  height: 10px;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  background: currentColor;
+/* The link as a flame. Lit and filled when it moves; an empty outline while calling
+   back. Shape and the words beside it, not only colour. */
+.pad-flame {
+  flex: none;
+  width: 14px;
+  height: 19px;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+.pad-flame__body {
+  fill: var(--spectral);
+  stroke: var(--spectral);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 
 .pad-strip__state[data-state='calling'] {
   color: var(--bone-dim);
 }
 
-.pad-strip__state[data-state='calling']::before {
-  background: transparent;
+.pad-strip__state[data-state='calling'] .pad-flame__body,
+.pad-flame--calling .pad-flame__body {
+  fill: none;
+  stroke: var(--bone-dim);
 }
 
-/* Read-out panel */
+/* Read-out panel: a dashboard with one hero, quiet rows, a vial and one calm line. */
 
 .pad-panel {
   position: absolute;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 8px;
+  padding: 14px 16px 10px;
   overflow: hidden;
-  background: var(--ink);
+  container-type: size;
 }
 
 .pad-panel > .pad-mark {
@@ -367,102 +532,356 @@ body {
   left: 50%;
   top: 50%;
   z-index: 0;
-  width: 168px;
-  height: 210px;
+  width: 190px;
+  height: 238px;
   opacity: 0.1;
   pointer-events: none;
-  transform: translate(-50%, -50%);
+  /* The ghost of the planchette leans with the phone, like the small one on the horizon. */
+  transform: translate(-50%, -50%) rotate(calc(var(--feel-x, 0) * 16deg));
+  transform-origin: 50% 60%;
 }
 
-.pad-readouts,
-.pad-panel__body {
+.pad-panel__top,
+.pad-lines,
+.pad-panel__body,
+.pad-feel {
   position: relative;
   z-index: 1;
 }
 
-.pad-readouts {
-  display: grid;
+.pad-panel__top {
+  display: flex;
   flex: none;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-  gap: 8px;
+  align-items: stretch;
+  gap: 14px;
+  min-height: 0;
 }
 
-.pad-readouts:empty {
+.pad-readouts {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+}
+
+.pad-readouts:empty,
+.pad-vials:empty,
+.pad-frames:empty,
+.pad-lines:empty,
+.pad-panel__body:empty,
+.pad-pips:empty {
   display: none;
 }
 
 .pad-readout {
+  position: relative;
   box-sizing: border-box;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
   min-width: 0;
-  padding: 8px 12px;
-  border: 1px solid var(--ink-3);
-  border-radius: var(--radius);
-  background: var(--ink-2);
 }
 
 .pad-readout__label {
   overflow: hidden;
   font-family: var(--font-mono);
   font-size: 16px;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--bone-dim);
 }
 
 .pad-readout__value {
-  min-height: 1.2em;
+  min-width: 0;
   overflow: hidden;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 22px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.pad-readout[data-kind='number'] .pad-readout__value {
-  font-size: 32px;
-  font-weight: 500;
+/* The hero: the first read-out. Its first word is huge, the rest sits small beside it. */
+.pad-readout[data-role='hero'] {
+  flex-direction: column;
+  padding-bottom: 6px;
 }
 
-/* A line of text may take two lines before it is cut. */
-.pad-readout[data-kind='text'] .pad-readout__value {
-  max-height: 2.4em;
-  font-size: 20px;
-  white-space: normal;
-  overflow-wrap: anywhere;
+.pad-readout[data-role='hero'] .pad-readout__value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
 }
 
-/* An odd one out takes the whole row, so three read-outs are two and one, not two and a gap. */
-.pad-readouts > .pad-readout:last-child:nth-child(odd) {
-  grid-column: 1 / -1;
+.pad-hero__head {
+  min-width: 0;
+  /* Clipped sideways only, with room for the glow, so a long value still ends in an ellipsis. */
+  margin: 0 -26px;
+  padding: 0 26px;
+  overflow-x: clip;
+  overflow-y: visible;
+  font-family: var(--font-display);
+  font-size: clamp(34px, min(calc(62cqi / (var(--hc, 3) * 0.55)), 22cqh), 76px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 30px var(--glow);
 }
 
-.pad-meter {
-  height: 20px;
-  margin: 6px 0 4px;
-  overflow: hidden;
-  border: 1px solid var(--bone-dim);
-  border-radius: 10px;
-  background: var(--ink);
+.pad-hero__tail {
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--bone-dim);
+}
+
+.pad-hero__tail:empty {
+  display: none;
+}
+
+/* Rows: label left, value right, a hairline above. No boxes. */
+.pad-readout[data-role='row'] {
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  border-top: 1px solid var(--ink-3);
+}
+
+.pad-readout[data-role='row'] .pad-readout__label {
+  flex: 0 1 auto;
+}
+
+.pad-readout[data-role='row'] .pad-readout__value {
+  flex: 1 1 auto;
+  text-align: right;
+}
+
+/* Lanterns for a small count: one per lap, lit up to the current one. */
+.pad-pips {
+  display: flex;
+  flex: none;
+  gap: 7px;
+  padding-top: 4px;
+  pointer-events: none;
+}
+
+.pad-pip {
+  position: relative;
+  box-sizing: border-box;
+  width: 14px;
+  height: 18px;
+  border: 2px solid var(--bone-dim);
+  border-radius: 3px 3px 5px 5px;
+}
+
+.pad-pip::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: 1px;
+  left: 1px;
+  height: 5px;
+  border: 2px solid var(--bone-dim);
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+}
+
+.pad-pip::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 10px 2px var(--accent);
+  opacity: 0;
+}
+
+.pad-pip.is-lit::after {
+  opacity: 1;
+}
+
+/* On a tall stage the hero takes the left half and the rows stack on the right. */
+.pad-stage[data-shape='tall'] .pad-readouts {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  column-gap: 14px;
+}
+
+.pad-stage[data-shape='tall'] .pad-readout[data-role='hero'] {
+  grid-row: 1 / span 4;
+}
+
+.pad-stage[data-shape='tall'] .pad-hero__head {
+  font-size: clamp(34px, calc(34cqi / (var(--hc, 3) * 0.55)), 64px);
+}
+
+.pad-stage[data-shape='tall'] .pad-readout[data-role='row'] {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  border-top: 0;
+}
+
+.pad-stage[data-shape='tall'] .pad-readout[data-role='row'] .pad-readout__value {
+  font-size: 30px;
+  text-align: left;
+}
+
+/* One calm line (a read-out called "status"): no label on show, it is kept for readers. */
+.pad-lines {
+  flex: none;
+}
+
+.pad-readout[data-role='line'] {
+  padding-top: 7px;
+  border-top: 1px solid var(--ink-3);
+}
+
+.pad-readout[data-role='line'] .pad-readout__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.pad-readout[data-role='line'] .pad-readout__value {
+  font-size: 18px;
+  font-weight: 400;
+  color: var(--bone);
+}
+
+/* The vial: a meter that fills from the bottom. Cork, glass, marks, bubbles. */
+.pad-vials {
+  display: flex;
+  flex: none;
+  gap: 8px;
 }
 
 .pad-readout[data-kind='meter'] {
-  position: relative;
+  flex-direction: column;
+  align-items: center;
+  width: 76px;
 }
 
-/* Full: a second, brighter edge and a soft glow. A shape change, not only a colour. */
+.pad-vial__cork {
+  flex: none;
+  width: 24px;
+  height: 10px;
+  border-radius: 4px 4px 1px 1px;
+  background: var(--bone-dim);
+}
+
+.pad-meter {
+  position: relative;
+  box-sizing: border-box;
+  flex: 1;
+  width: 42px;
+  min-height: 84px;
+  overflow: hidden;
+  border: 2px solid var(--bone-dim);
+  border-radius: 7px 7px 21px 21px;
+  background: var(--ink);
+}
+
+.pad-meter__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleY(var(--fill, 0));
+  transform-origin: center bottom;
+}
+
+/* The shine on the glass. */
+.pad-meter::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  bottom: 18px;
+  left: 6px;
+  z-index: 1;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--bone);
+  opacity: 0.3;
+}
+
+/* Three marks on the glass, at each quarter. */
+.pad-meter::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 10px;
+  background: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(25% - 2px),
+    var(--bone-dim) calc(25% - 2px),
+    var(--bone-dim) 25%
+  );
+  opacity: 0.8;
+}
+
+.pad-meter__bubble {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 1;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bone);
+  opacity: 0;
+}
+
+.pad-meter__bubble:nth-of-type(2) {
+  bottom: 30px;
+  left: 22px;
+  width: 5px;
+  height: 5px;
+}
+
+.pad-meter__bubble:nth-of-type(3) {
+  bottom: 52px;
+  left: 15px;
+  width: 6px;
+  height: 6px;
+}
+
+.pad-readout[data-full='true'] .pad-meter__bubble {
+  opacity: 0.8;
+}
+
+.pad-readout[data-kind='meter'] .pad-readout__label {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding-top: 6px;
+  white-space: normal;
+  text-align: center;
+  letter-spacing: 0.06em;
+}
+
+/* Full: a second, brighter edge around the glass and a flare. A shape change, not only a colour. */
 .pad-readout[data-kind='meter']::after {
   content: '';
   position: absolute;
-  inset: -1px;
+  top: 7px;
+  right: calc(50% - 25px);
+  bottom: 41px;
+  left: calc(50% - 25px);
   border: 2px solid var(--accent);
-  border-radius: var(--radius);
-  box-shadow: 0 0 18px var(--accent), inset 0 0 14px -4px var(--accent);
+  border-radius: 10px 10px 25px 25px;
+  box-shadow: 0 0 22px var(--accent), inset 0 0 14px -4px var(--accent);
   opacity: 0;
   pointer-events: none;
 }
@@ -471,37 +890,31 @@ body {
   opacity: 1;
 }
 
-.pad-meter__fill {
-  width: 100%;
-  height: 100%;
-  background: var(--accent);
-  transform: scaleX(var(--fill, 0));
-  transform-origin: left center;
-}
-
-.pad-panel__body {
+/* The next slide, in a small frame. */
+.pad-frames {
   display: flex;
-  flex: 1;
-  gap: 8px;
-  min-height: 0;
-}
-
-.pad-panel__body:empty {
-  display: none;
+  flex: none;
+  gap: 10px;
 }
 
 .pad-readout[data-kind='image'] {
-  flex: 0 0 30%;
-  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  width: 116px;
+  padding: 3px 3px 0;
 }
 
 .pad-readout__image {
+  box-sizing: border-box;
   display: block;
-  flex: 1;
   width: 100%;
-  min-height: 0;
-  border-radius: 6px;
-  background: var(--ink);
+  aspect-ratio: 16 / 9;
+  border: 2px solid var(--bone-dim);
+  border-radius: 3px;
+  outline: 1px solid var(--ink-3);
+  outline-offset: 2px;
+  background: var(--ink-2);
   object-fit: contain;
 }
 
@@ -510,25 +923,154 @@ body {
   visibility: hidden;
 }
 
-.pad-readout[data-kind='notes'] {
+/* Speaker notes: a paper cue card. Large serif, ruled lines, and the one place on the pad that scrolls. */
+.pad-panel__body {
+  display: flex;
   flex: 1;
+  gap: 8px;
   min-height: 0;
+  padding-bottom: 8px;
 }
 
-/* Speaker notes: large, and the one place on the pad that scrolls. */
+.pad-readout[data-kind='notes'] {
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--bone);
+  box-shadow: 0 5px 0 -2px var(--bone-dim), 0 9px 0 -4px var(--ink-3);
+}
+
+.pad-readout[data-kind='notes'] .pad-readout__label {
+  flex: none;
+  padding: 7px 16px 5px;
+  border-bottom: 2px solid var(--ember-deep);
+  background: var(--bone);
+  color: var(--ink);
+}
+
 .pad-notes {
   flex: 1;
   min-height: 0;
+  padding: 4px 16px 16px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  font-family: var(--font-ui);
+  background: repeating-linear-gradient(to bottom, var(--bone) 0, var(--bone) 31px, var(--bone-dim) 31px, var(--bone-dim) 32px) 0 4px
+    local;
+  color: var(--ink);
+  font-family: var(--font-display);
   font-size: 21px;
-  line-height: 1.4;
+  line-height: 32px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+.pad-notes:focus-visible {
+  outline-offset: -4px;
+}
+
+/* The horizon: a planchette that slides and leans with the phone. --feel-x is -1..1,
+   set by the view from the motion frames. Transform only. */
+.pad-feel {
+  flex: none;
+  height: 60px;
+  margin-top: auto;
+  pointer-events: none;
+}
+
+.pad-feel__arc {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pad-feel__line,
+.pad-feel__tick {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.6;
+}
+
+.pad-feel__rider {
+  position: absolute;
+  top: -15px;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 50px;
+  transform: translate(calc(var(--feel-x, 0) * var(--feel-w, 120px)), calc(var(--feel-x, 0) * var(--feel-x, 0) * 10px))
+    rotate(calc(var(--feel-x, 0) * 26deg));
+  transform-origin: 50% 100%;
+}
+
+.pad-feel__mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pad-feel__mark .pad-glyph__line {
+  fill: var(--ink-2);
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+
+.pad-feel__mark .pad-glyph__line:nth-child(2) {
+  fill: var(--accent);
+  stroke: none;
+}
+
+/* A shake: the still version is a change of colour. The jolt itself is in the motion block. */
+.pad-stage.is-jolt .pad-feel__line {
+  stroke: var(--accent);
+  opacity: 1;
+}
+
+.pad-stage.is-jolt .pad-hero__head {
+  text-shadow: 0 0 30px var(--accent);
+}
+
+/* The wisp: a small light over the zones that drifts with the aim. --aim-x and --aim-y
+   are -1..1, set by the view. It sits under the labels. */
+.pad-wisp {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  transform: translate(calc(var(--aim-x, 0) * var(--wisp-rx, 60px)), calc(var(--aim-y, 0) * var(--wisp-ry, 60px)));
+}
+
+.pad-wisp::before {
+  content: '';
+  position: absolute;
+  top: -80px;
+  left: -80px;
+  width: 160px;
+  height: 160px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent), transparent 64%);
+  opacity: 0.16;
+}
+
+.pad-wisp__core {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--bone);
+  box-shadow: 0 0 12px 4px var(--accent);
+  opacity: 0.85;
 }
 
 /* Zones */
@@ -546,31 +1088,246 @@ body {
   cursor: pointer;
 }
 
-/* The plate: drawn 4 px inside the hit rectangle, so neighbours read as separate keys
-   while every pixel between them still belongs to one of them. */
+/* The slab: drawn 5 px inside the hit rectangle, so neighbours read as separate stones
+   while every pixel between them still belongs to one of them. A lighter top-left, a
+   carved line inside the rim. */
 .pad-zone::before,
 .pad-zone::after {
   content: '';
   position: absolute;
-  inset: 4px;
+  inset: 5px;
   border-radius: var(--radius);
   pointer-events: none;
 }
 
 .pad-zone::before {
   border: 1px solid var(--ink-3);
-  background: var(--ink-2);
+  background: linear-gradient(168deg, var(--ink-3) 0%, var(--ink-2) 36%, var(--ink) 100%);
+  box-shadow:
+    inset 0 0 0 6px var(--ink-2),
+    inset 0 0 0 7px var(--ink-3),
+    0 10px 22px -10px var(--ink);
 }
 
-/* Two well-known pedals get a little character. Any other zone keeps the plain plate. */
-.pad-zone[data-zone='gas']::before {
+/* Gas: coals under the stone. */
+.pad-zone[data-glyph='flame']::before {
   border: 2px solid var(--ember-deep);
-  box-shadow: inset 0 0 44px -12px var(--ember);
+  background:
+    radial-gradient(ellipse 95% 58% at 50% 112%, var(--ember-deep), transparent 72%),
+    linear-gradient(168deg, var(--ink-3) 0%, var(--ink-2) 36%, var(--ink) 100%);
+  box-shadow:
+    inset 0 0 0 6px var(--ink-2),
+    inset 0 0 0 7px var(--ember-deep),
+    0 10px 22px -10px var(--ink);
 }
 
-.pad-zone[data-zone='brake']::before {
+/* Brake: a cold headstone. */
+.pad-zone[data-glyph='tomb']::before {
   border: 2px solid var(--bone-dim);
-  box-shadow: inset 0 0 44px -18px var(--bone);
+  background:
+    radial-gradient(ellipse 95% 50% at 50% 112%, var(--ink-3), transparent 72%),
+    linear-gradient(168deg, var(--ink-3) 0%, var(--ink-2) 36%, var(--ink) 100%);
+}
+
+/* Next leads: the accent on its rim. Back is quiet: a flat, darker stone. */
+.pad-zone[data-glyph='next']::before {
+  border: 2px solid var(--accent);
+  box-shadow:
+    inset 0 0 0 6px var(--ink-2),
+    inset 0 0 0 7px var(--ink-3),
+    0 0 26px -10px var(--accent);
+}
+
+.pad-zone[data-weight='quiet']::before {
+  background: linear-gradient(168deg, var(--ink-2) 0%, var(--ink) 70%);
+  box-shadow: none;
+}
+
+/* Seals and the charm have no slab: the glyph is the button. */
+.pad-zone[data-shape='seal']::before,
+.pad-zone[data-shape='charm']::before {
+  display: none;
+}
+
+/* The glow starts where the finger is (--tx, --ty are set by the view). */
+.pad-zone::after {
+  background: radial-gradient(
+    circle at var(--tx, 50%) var(--ty, 50%),
+    var(--accent) 0,
+    var(--accent-deep) 36%,
+    transparent 74%
+  );
+  opacity: 0;
+  transform: scale(0.8);
+  transform-origin: var(--tx, 50%) var(--ty, 50%);
+}
+
+.pad-zone.is-down::before {
+  border: 2px solid var(--accent);
+  transform: scale(0.985);
+}
+
+.pad-zone.is-down::after {
+  opacity: 0.95;
+  transform: scale(1);
+}
+
+.pad-zone:focus-visible {
+  outline-offset: -8px;
+}
+
+/* The face: the glyph and the plaque. It presses in as one piece. */
+.pad-zone__face {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 4px;
+  pointer-events: none;
+}
+
+.pad-zone.is-down .pad-zone__face {
+  transform: translateY(2px) scale(0.97);
+}
+
+.pad-zone__glyph {
+  display: grid;
+  place-items: center;
+  opacity: 0.8;
+}
+
+.pad-glyph {
+  display: block;
+  width: min(calc(var(--zw, 200px) * 0.46), calc(var(--zh, 300px) * 0.38), 108px);
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.pad-glyph__line {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pad-zone[data-weight='lead'] .pad-zone__glyph {
+  opacity: 1;
+}
+
+.pad-zone[data-weight='lead'] .pad-glyph__line {
+  stroke: var(--accent);
+}
+
+.pad-zone[data-weight='quiet'] .pad-zone__glyph {
+  opacity: 0.55;
+}
+
+.pad-zone[data-weight='quiet'] .pad-glyph {
+  width: min(calc(var(--zw, 200px) * 0.38), calc(var(--zh, 300px) * 0.3), 72px);
+}
+
+/* A round wax seal with a double ring. */
+.pad-zone[data-shape='seal'] .pad-zone__glyph {
+  box-sizing: border-box;
+  width: min(calc(var(--zw, 140px) - 64px), calc(var(--zh, 200px) * 0.42), 88px);
+  aspect-ratio: 1;
+  border: 2px solid var(--bone-dim);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, var(--ink-3), var(--ink-2) 58%, var(--ink));
+  box-shadow:
+    0 0 0 5px var(--ink-2),
+    0 0 0 6px var(--ink-3),
+    0 10px 18px -6px var(--ink);
+  opacity: 1;
+}
+
+.pad-zone[data-shape='seal'] .pad-glyph {
+  width: 58%;
+}
+
+.pad-zone[data-shape='seal'] .pad-zone__face {
+  gap: 12px;
+}
+
+/* The planchette charm: its outline is the button. */
+.pad-zone[data-shape='charm'] .pad-zone__glyph {
+  opacity: 1;
+}
+
+.pad-zone[data-shape='charm'] .pad-glyph {
+  width: min(calc(var(--zw, 140px) - 76px), calc(var(--zh, 200px) * 0.4), 64px);
+}
+
+.pad-zone[data-shape='charm'] .pad-zone__face {
+  gap: 6px;
+}
+
+.pad-zone[data-shape='charm'] .pad-glyph__line {
+  fill: var(--ink-2);
+  stroke: var(--accent);
+}
+
+.pad-zone[data-shape='charm'] .pad-glyph__line:nth-child(2) {
+  fill: var(--ink);
+}
+
+/* Held: the glyph burns white-hot on the bloom, its inner shape fills. */
+.pad-zone.is-down .pad-zone__glyph {
+  opacity: 1;
+}
+
+.pad-zone.is-down .pad-glyph__line {
+  stroke: var(--bone);
+}
+
+.pad-zone.is-down .pad-glyph__line:nth-child(2) {
+  fill: var(--bone);
+}
+
+.pad-zone.is-down[data-shape='seal'] .pad-zone__glyph {
+  border-color: var(--accent);
+}
+
+/* The label sits on a solid plaque, so it stays readable over the glow. */
+.pad-zone__label {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 100%;
+  padding: 5px 9px 6px;
+  border: 1px solid var(--ink-3);
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--bone);
+  text-align: center;
+  pointer-events: none;
+}
+
+.pad-zone__name {
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: clamp(18px, calc(var(--zw, 200px) * 0.09), 24px);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.pad-zone__mode {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  color: var(--bone-dim);
 }
 
 /* A faint cobweb in the bottom-left corner of the stage. Under no label, and it takes no touches. */
@@ -578,9 +1335,9 @@ body {
   position: absolute;
   left: 0;
   bottom: 0;
-  width: 108px;
-  height: 108px;
-  opacity: 0.2;
+  width: 116px;
+  height: 116px;
+  opacity: 0.22;
   pointer-events: none;
 }
 
@@ -591,80 +1348,20 @@ body {
   stroke-linecap: round;
 }
 
-/* The glow starts where the finger is (--tx, --ty are set by the view). */
-.pad-zone::after {
-  background: radial-gradient(
-    circle at var(--tx, 50%) var(--ty, 50%),
-    var(--accent) 0,
-    var(--accent-deep) 38%,
-    transparent 76%
-  );
-  opacity: 0;
-  transform: scale(0.82);
-  transform-origin: var(--tx, 50%) var(--ty, 50%);
-}
-
-.pad-zone.is-down::before {
-  border: 2px solid var(--accent);
-}
-
-.pad-zone.is-down::after {
-  opacity: 0.9;
-  transform: scale(1);
-}
-
-.pad-zone:focus-visible {
-  outline-offset: -8px;
-}
-
-/* The label sits on a solid plaque, so it stays readable over the glow. */
-.pad-zone__label {
-  position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  max-width: calc(100% - 16px);
-  padding: 8px 10px;
-  border: 1px solid var(--ink-3);
-  border-radius: 10px;
-  background: var(--ink);
-  color: var(--bone);
-  text-align: center;
-  pointer-events: none;
-}
-
-.pad-zone__name {
-  max-width: 100%;
-  font-family: var(--font-mono);
-  font-size: clamp(18px, calc(var(--zw, 200px) * 0.09), 26px);
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  line-height: 1.15;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
-}
-
-.pad-zone__mode {
-  font-family: var(--font-mono);
-  font-size: 16px;
-  letter-spacing: 0.08em;
-  color: var(--bone-dim);
-}
-
 /* Notices over the pad */
 
+/* Above everything on the pad: the faces of the zones and the dashboard have layers of their own. */
 .pad-veil {
   position: absolute;
   inset: 0;
+  z-index: 4;
   background: var(--ink);
-  opacity: 0.78;
+  opacity: 0.84;
 }
 
 .pad-notice {
   position: absolute;
+  z-index: 5;
   box-sizing: border-box;
   display: flex;
   align-items: center;
@@ -675,15 +1372,25 @@ body {
 
 .pad-notice__text {
   box-sizing: border-box;
-  max-width: 30em;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 24em;
   margin: 0;
-  padding: 14px 18px;
-  border: 1px solid var(--ink-3);
-  border-left: 3px solid var(--accent);
+  padding: 16px 20px;
+  border: 2px solid var(--bone-dim);
   border-radius: var(--radius);
   background: var(--ink-2);
+  box-shadow: 0 0 0 6px var(--ink), 0 0 60px -6px var(--glow);
   color: var(--bone);
-  font-size: 18px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+.pad-notice__text .pad-flame {
+  width: 22px;
+  height: 30px;
 }
 
 .pad-veil[hidden],
@@ -697,7 +1404,7 @@ body {
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  padding: 4px 14px;
+  padding: 4px 16px;
   overflow: hidden;
   border-bottom: 1px solid var(--ink-3);
   background: var(--ink-2);
@@ -713,9 +1420,127 @@ body {
   line-height: 1.25;
 }
 
+/* --- Round 2: the loader, the arrival, the fire in the vial ------------------- */
+
+/* The loader on the wait screen: the mark in a ring. The arc shows the real step
+   (knocking, then heard); where motion is allowed the ring turns. */
+.pad-loader {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+}
+
+.pad-loader .pad-mark {
+  width: 50px;
+  height: 62px;
+}
+
+.pad-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: rotate(-90deg);
+}
+
+.pad-ring__track {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 4;
+}
+
+.pad-ring__arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 30 100;
+}
+
+.pad-loader[data-step='heard'] .pad-ring__arc {
+  stroke-dasharray: 66 100;
+}
+
+.pad-card__step {
+  margin: -8px 0 0;
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--bone-dim);
+}
+
+/* "It moves.": one plaque over the pad when it first appears. The view removes it. */
+.pad-arrive {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.pad-arrive__plaque {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+  padding: 14px 30px 18px;
+  border: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--ink);
+  box-shadow: 0 0 0 6px var(--ink), 0 0 0 7px var(--accent-deep), 0 0 70px 10px var(--glow);
+  color: var(--bone);
+  font-family: var(--font-display);
+  font-size: 46px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.pad-arrive__plaque .pad-flame {
+  width: 20px;
+  height: 27px;
+}
+
+.pad-arrive__plaque .pad-flame__body {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+
+/* The flame on the surface of the vial. The wrapper slides down as the level falls;
+   under one twentieth there is no flame. */
+.pad-meter__lick {
+  position: absolute;
+  inset: 0;
+  opacity: calc(var(--fill, 0) * 20);
+  pointer-events: none;
+  transform: translateY(calc((1 - var(--fill, 0)) * 100%));
+}
+
+.pad-meter__tongue {
+  position: absolute;
+  top: -19px;
+  left: calc(50% - 10px);
+  width: 20px;
+  height: 22px;
+  overflow: visible;
+  transform-origin: 50% 100%;
+}
+
+.pad-meter__tongue .pad-flame__body {
+  fill: var(--accent);
+  stroke: var(--bone);
+  stroke-width: 1;
+}
+
 /* --- Motion: opacity and transform only, and only when the person allows it -- */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Press feedback starts at once: 60 ms in, slower out. */
   .pad-zone::after {
     transition: opacity 320ms var(--ease), transform 320ms var(--ease);
   }
@@ -724,8 +1549,21 @@ body {
     transition: opacity 60ms var(--ease), transform 240ms var(--ease);
   }
 
+  .pad-zone::before,
+  .pad-zone__face {
+    transition: transform 80ms var(--ease);
+  }
+
+  .pad-zone__glyph {
+    transition: opacity 80ms var(--ease);
+  }
+
   .pad-meter__fill {
     transition: transform 240ms var(--ease);
+  }
+
+  .pad-pip::after {
+    transition: opacity 320ms var(--ease);
   }
 
   .pad-veil,
@@ -733,8 +1571,28 @@ body {
     animation: pad-fade 240ms var(--ease) both;
   }
 
+  /* One entrance, when the pad first appears. */
+  .pad-stage.is-entering .pad-strip,
+  .pad-stage.is-entering .pad-panel,
+  .pad-stage.is-entering .pad-zone {
+    animation: pad-rise 380ms var(--ease) backwards;
+  }
+
+  .pad-stage.is-entering .pad-panel {
+    animation-delay: 70ms;
+  }
+
+  /* A shake jolts the dashboard. */
+  .pad-stage.is-jolt .pad-panel {
+    animation: pad-jolt 300ms var(--ease);
+  }
+
   .pad-start .pad-mark__glow {
     animation: pad-breathe 2400ms var(--ease) infinite alternate;
+  }
+
+  .pad-start__ring {
+    animation: pad-ripple 2600ms var(--ease) infinite;
   }
 
   .pad-candle__flame {
@@ -745,12 +1603,100 @@ body {
     animation: pad-flicker 1300ms var(--ease) infinite alternate-reverse;
   }
 
+  /* The link flame gutters while the pad calls back. */
+  .pad-strip__state[data-state='calling'] .pad-flame,
+  .pad-flame--calling {
+    animation: pad-gutter 700ms var(--ease) infinite alternate;
+  }
+
   .pad-readout[data-kind='meter']::after {
     transition: opacity 240ms var(--ease);
   }
 
   .pad-readout[data-full='true']::after {
     animation: pad-pulse 1100ms var(--ease) infinite alternate;
+  }
+
+  /* A full vial boils. */
+  .pad-readout[data-full='true'] .pad-meter__bubble {
+    animation: pad-boil 1400ms var(--ease) infinite;
+  }
+
+  .pad-readout[data-full='true'] .pad-meter__bubble:nth-of-type(2) {
+    animation-delay: 380ms;
+  }
+
+  .pad-readout[data-full='true'] .pad-meter__bubble:nth-of-type(3) {
+    animation-delay: 760ms;
+  }
+
+  /* Round 2. Each full-screen card arrives once. */
+  .pad-card,
+  .pad-start {
+    animation: pad-settle 300ms var(--ease) backwards;
+  }
+
+  .pad-button {
+    transition: transform 80ms var(--ease);
+  }
+
+  .pad-ring {
+    animation: pad-turn 1500ms linear infinite;
+  }
+
+  .pad-arrive__plaque {
+    animation: pad-arrive 1600ms var(--ease) both;
+  }
+
+  .pad-meter__lick {
+    transition: transform 240ms var(--ease);
+  }
+
+  .pad-meter__tongue {
+    animation: pad-flicker 520ms var(--ease) infinite alternate;
+  }
+
+  @keyframes pad-settle {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @keyframes pad-turn {
+    from {
+      transform: rotate(-90deg);
+    }
+
+    to {
+      transform: rotate(270deg);
+    }
+  }
+
+  @keyframes pad-arrive {
+    from {
+      opacity: 0;
+      transform: scale(0.86);
+    }
+
+    14% {
+      opacity: 1;
+      transform: scale(1.03);
+    }
+
+    22% {
+      transform: scale(1);
+    }
+
+    80% {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1.08);
+    }
   }
 
   @keyframes pad-flicker {
@@ -765,6 +1711,18 @@ body {
     }
   }
 
+  @keyframes pad-gutter {
+    from {
+      opacity: 0.45;
+      transform: scale(0.86, 0.78);
+    }
+
+    to {
+      opacity: 1;
+      transform: scale(1, 1.04);
+    }
+  }
+
   @keyframes pad-pulse {
     from {
       opacity: 0.55;
@@ -775,9 +1733,58 @@ body {
     }
   }
 
+  @keyframes pad-boil {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.6);
+    }
+
+    30% {
+      opacity: 0.85;
+    }
+
+    to {
+      opacity: 0;
+      transform: translateY(-64px) scale(1.1);
+    }
+  }
+
   @keyframes pad-fade {
     from {
       opacity: 0;
+    }
+  }
+
+  @keyframes pad-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+  }
+
+  @keyframes pad-jolt {
+    20% {
+      transform: translate(-7px, 3px);
+    }
+
+    45% {
+      transform: translate(6px, -2px);
+    }
+
+    70% {
+      transform: translate(-3px, 1px);
+    }
+  }
+
+  @keyframes pad-ripple {
+    from {
+      opacity: 0.55;
+      transform: scale(0.55);
+    }
+
+    to {
+      opacity: 0;
+      transform: scale(1.3);
     }
   }
 

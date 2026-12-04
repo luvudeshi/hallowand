@@ -11,7 +11,7 @@ const source = (name: string): string => readFileSync(resolve(dir, name), 'utf8'
 const code = (name: string): string => source(name).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const imports = (name: string): string[] => [...code(name).matchAll(/from\s+'([^']+)'|import\s+'([^']+)'/g)].map((m) => m[1] ?? m[2] ?? '');
 
-const PURE = ['copy.ts', 'query.ts', 'geometry.ts', 'plan.ts', 'display.ts', 'reducer.ts', 'sample-layouts.ts'];
+const PURE = ['copy.ts', 'query.ts', 'geometry.ts', 'plan.ts', 'display.ts', 'reducer.ts', 'sample-layouts.ts', 'dress.ts', 'feel.ts'];
 const DOM = ['view.ts', 'main.ts', 'demo.ts'];
 
 describe('pad boundaries (kit-pad 12)', () => {

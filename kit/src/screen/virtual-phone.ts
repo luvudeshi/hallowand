@@ -1,7 +1,9 @@
 // The ghost phone you can see: a small phone in the corner, driven by the keyboard and
 // the mouse. DOM only. The pose maths is in virtual-model.ts and the protocol end is in
 // virtual-client.ts, so what it sends takes the same path as a real phone.
-// Spec: .kiro/specs/kit-screen/ (requirement 9).
+// Its keys are taught twice: always on its own screen, and on a card under it that
+// drops each hint once that control has been used.
+// Spec: .kiro/specs/kit-screen/ (requirements 9 and 11.10 to 11.13).
 
 import '../../styles/kit.css';
 import type { DisplayPatch, DisplaySpec, PadLayout, ZoneSpec } from '../types';
@@ -16,10 +18,12 @@ import {
   ghostHints,
   ghostSent,
   ghostStep,
+  hintsLeft,
   keyForZone,
   longestPiece,
   neutralGhostFrame,
   zoneForKey,
+  type GhostControl,
   type GhostInput,
   type GhostState,
 } from './virtual-model';
@@ -28,8 +32,13 @@ import {
 const MIN_FRAME_GAP_MS = 15;
 const TAP_FLASH_MS = 160;
 const MAX_BUZZ_MS = 600;
-/** How far the drawing leans for a degree of steer. */
-const LEAN = 0.45;
+/**
+ * How far the drawing leans for a degree of steer. At full lock that is about 6 degrees:
+ * enough to see, and the corners of the wide phone stay inside its 20 px margin.
+ */
+const LEAN = 0.14;
+/** The mouse moves all the time, so its hint stays this long after the first move. */
+const AIM_HINT_MS = 5000;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
@@ -75,6 +84,11 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
   const holds = new Map<string, number>();
   const zoneNodes = new Map<string, HTMLElement>();
   const readNodes = new Map<string, HTMLElement>();
+  /** The steer key caps drawn on the phone's screen. They light while a key is held. */
+  const steerCaps = new Map<'left' | 'right', HTMLElement>();
+  /** Controls the person has used once. Their hints leave the card. */
+  const used = new Set<GhostControl>();
+  let aimTimerSet = false;
   let timers: number[] = [];
 
   // --- drawing ---------------------------------------------------------------
@@ -91,7 +105,8 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
   const screen = el('div', 'pl-ghost__screen');
   phone.append(screen);
   const hints = el('ul', 'pl-ghost__hints');
-  root.append(title, phone, hints);
+  // The card sits above the phone, so the phone does not jump when the card goes.
+  root.append(title, hints, phone);
   mount.append(root);
 
   title.addEventListener('click', () => {
@@ -144,6 +159,54 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
     return node;
   }
 
+  /** The keys besides the zone numbers, drawn on the phone's own screen. */
+  function teachStrip(): HTMLElement {
+    const strip = el('div', 'pl-ghost__teach');
+    steerCaps.clear();
+    for (const hint of ghostHints(layout)) {
+      const item = el('span', 'pl-ghost__teach-item');
+      item.dataset.plTeach = hint.id;
+      const does = el('span', 'pl-ghost__teach-does', hint.does);
+      if (hint.id === 'steer') {
+        const left = el('kbd', 'pl-kbd pl-kbd--small', hint.keys[0] ?? '');
+        const right = el('kbd', 'pl-kbd pl-kbd--small', hint.keys[1] ?? '');
+        left.dataset.plSteer = 'left';
+        right.dataset.plSteer = 'right';
+        steerCaps.set('left', left);
+        steerCaps.set('right', right);
+        item.append(left, does, right);
+      } else {
+        item.append(...hint.keys.map((key) => el('kbd', 'pl-kbd pl-kbd--small', key)), does);
+      }
+      strip.append(item);
+    }
+    return strip;
+  }
+
+  function lightSteer(): void {
+    for (const [name, cap] of steerCaps) {
+      if (input[name]) cap.dataset.plDown = '';
+      else delete cap.dataset.plDown;
+    }
+  }
+
+  function drawHints(): void {
+    hints.replaceChildren(
+      ...hintsLeft(ghostHints(layout), used).map((hint) => {
+        const item = el('li', 'pl-ghost__hint');
+        item.dataset.plHint = hint.id;
+        item.append(...hint.keys.map((key) => el('kbd', 'pl-kbd', key)), el('span', 'pl-ghost__does', hint.does));
+        return item;
+      }),
+    );
+  }
+
+  function markUsed(control: GhostControl): void {
+    if (used.has(control)) return;
+    used.add(control);
+    drawHints();
+  }
+
   function column(name: string, zones: Array<[ZoneSpec, number]>): HTMLElement {
     const col = el('div', `pl-ghost__col pl-ghost__col--${name}`);
     col.append(...zones.map(([zone, index]) => zoneNode(zone, index)));
@@ -168,12 +231,13 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
     panel.append(...(layout.display ?? []).map(readNode));
     const mid = column('mid', middle);
     const cols = el('div', 'pl-ghost__cols');
+    const teach = teachStrip();
 
     // Same plan as the real phone page: left and right columns for the thumbs, read-outs
     // on top when the phone is tall and between the thumbs when it is wide.
     if (layout.orientation === 'landscape') {
       const centre = el('div', 'pl-ghost__centre');
-      centre.append(bar, panel, mid);
+      centre.append(bar, panel, mid, teach);
       if (left.length > 0) cols.append(column('left', left));
       cols.append(centre);
       if (right.length > 0) cols.append(column('right', right));
@@ -182,16 +246,11 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
       if (left.length > 0) cols.append(column('left', left));
       if (middle.length > 0) cols.append(mid);
       if (right.length > 0) cols.append(column('right', right));
-      screen.replaceChildren(bar, panel, cols);
+      screen.replaceChildren(bar, panel, cols, teach);
     }
 
-    hints.replaceChildren(
-      ...ghostHints(layout).map((hint) => {
-        const item = el('li', 'pl-ghost__hint');
-        item.append(...hint.keys.map((key) => el('kbd', 'pl-kbd', key)), el('span', 'pl-ghost__does', hint.does));
-        return item;
-      }),
-    );
+    lightSteer();
+    drawHints();
     showValues(client?.shown ?? {});
   }
 
@@ -251,6 +310,7 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
   function releaseEverything(): void {
     input.left = false;
     input.right = false;
+    lightSteer();
     keyZones.clear();
     for (const id of [...holds.keys()]) {
       holds.set(id, 1);
@@ -263,19 +323,20 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
   function onKeyDown(event: KeyboardEvent): void {
     if (!client || isTyping(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
     if (layout.gestures.includes('tilt')) {
-      if (event.key === 'ArrowLeft' || event.code === 'KeyA') {
-        input.left = true;
-        event.preventDefault();
-        return;
-      }
-      if (event.key === 'ArrowRight' || event.code === 'KeyD') {
-        input.right = true;
+      const left = event.key === 'ArrowLeft' || event.code === 'KeyA';
+      const right = event.key === 'ArrowRight' || event.code === 'KeyD';
+      if (left || right) {
+        if (left) input.left = true;
+        else input.right = true;
+        lightSteer();
+        markUsed('steer');
         event.preventDefault();
         return;
       }
     }
     if (layout.gestures.includes('shake') && event.code === 'Space') {
       if (!event.repeat) shakeQueued = true;
+      markUsed('shake');
       event.preventDefault();
       return;
     }
@@ -291,6 +352,7 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
   function onKeyUp(event: KeyboardEvent): void {
     if (event.key === 'ArrowLeft' || event.code === 'KeyA') input.left = false;
     if (event.key === 'ArrowRight' || event.code === 'KeyD') input.right = false;
+    lightSteer();
     const digit = digitOf(event);
     if (digit === null) return;
     const id = keyZones.get(digit);
@@ -304,6 +366,10 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
     const rect = page ? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight } : mount.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     input.aim = { x: (event.clientX - rect.left) / rect.width, y: (event.clientY - rect.top) / rect.height };
+    if (!aimTimerSet && client && layout.gestures.includes('point')) {
+      aimTimerSet = true;
+      timers.push(window.setTimeout(() => markUsed('aim'), AIM_HINT_MS));
+    }
   }
 
   function onHidden(): void {

@@ -57,7 +57,18 @@ export interface PadModel {
 }
 
 export type PadEvent =
-  | { type: 'start'; room: string | null; canVibrate: boolean; viewport: Size; insets: Insets }
+  | {
+      type: 'start';
+      room: string | null;
+      canVibrate: boolean;
+      viewport: Size;
+      insets: Insets;
+      /**
+       * False where the browser lets a page read motion without asking (Android, desktop):
+       * the pad then starts with no tap. Left out or true: the one tap is kept (iOS).
+       */
+      needsTap?: boolean;
+    }
   | { type: 'code'; input: string }
   | { type: 'tap' }
   | { type: 'permission'; result: 'granted' | 'denied' }
@@ -322,15 +333,23 @@ function apply(model: PadModel, event: PadEvent, kit: ZoneKit): Step {
   switch (event.type) {
     case 'start': {
       if (model.link !== 'idle' || model.room !== null) return [model, []];
+      // No permission to ask for: motion is on from the start and there is no tap screen.
+      const free = event.needsTap === false;
       const base: PadModel = {
         ...model,
         canVibrate: event.canVibrate === true,
         viewport: cleanSize(event.viewport),
         insets: cleanInsets(event.insets),
+        tapped: model.tapped || free,
+        motion: free && model.motion === 'unknown' ? 'granted' : model.motion,
       };
+      const awake: PadEffect[] = free && !model.tapped ? [{ type: 'wake-lock' }] : [];
       const room = event.room === null ? null : normaliseRoomCode(String(event.room));
-      if (room === null) return [replan(base), []];
-      return [replan({ ...base, room, link: 'joining', attempts: 0 }), [{ type: 'join', room, delayMs: 0, retry: false }]];
+      if (room === null) return [replan(base), awake];
+      return [
+        replan({ ...base, room, link: 'joining', attempts: 0 }),
+        [...awake, { type: 'join', room, delayMs: 0, retry: false }],
+      ];
     }
     case 'code': {
       if (model.link !== 'idle' && model.link !== 'no-table') return [model, []];

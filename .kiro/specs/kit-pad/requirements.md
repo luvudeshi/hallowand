@@ -147,3 +147,77 @@ Sources: `.kiro/steering/tech.md` (contract, protocol), `sensors.md` (points 1, 
 3. THE code SHALL use no `any`, no `@ts-ignore` and no console output other than one-line `[planchette]` warnings.
 4. Every property in `design.md` SHALL have a fast-check test with at least 200 runs that names the property and the requirement.
 5. WHERE the URL has `demo=last-ride` or `demo=clicker` THE pad SHALL run against a small in-page stand-in screen that speaks the real protocol, so the page can be looked at with no second device.
+
+## Look and feel pass (issue #38)
+
+The owner looked at the pad and said it "looks so basic". Requirements 13 to 16 are that pass. They change how the pad looks and when motion starts. They do not change what is sent to the screen. Where they differ from requirements 2.1, 6.1 and 11.4 above, these newer ones win.
+
+## Requirement 13: Motion on by default
+
+**User story:** As an Android or desktop user, I want the pad to work the moment it opens, so that I never tap a screen that asks for nothing.
+
+1. WHERE `needsPermission()` is false THE pad SHALL NOT show the start tap. It SHALL treat motion as granted from the first event, ask for the wake lock at once, and send `hello` as soon as the link opens.
+2. WHERE `needsPermission()` is true THE pad SHALL keep the one start tap of requirement 2, because Safari only allows the request inside a tap. The whole screen SHALL be the tap target.
+3. THE choice SHALL be made in the reducer from one field of the `start` event (`needsTap`), so both paths are tested without a browser. A `start` without the field SHALL behave as before (tap needed).
+4. THE `hello` message, its `caps`, and every later message SHALL be the same on both paths.
+5. IF no orientation data arrives on the no-tap path THEN THE pad SHALL fall back as in requirement 2.5.
+
+## Requirement 14: The page feels your hand
+
+**User story:** As a player, I want to see the pad react when I move the phone, so that I trust it is reading my hand.
+
+1. WHERE the layout lists `tilt` and has a read-out panel THE pad SHALL draw a curved horizon with a planchette on it that slides and leans with the steer angle.
+2. WHERE the layout lists `point` THE pad SHALL draw a small wisp over the zones that drifts with changes of aim and settles back to the middle when the phone is still.
+3. WHERE the layout lists `shake` THE pad SHALL show a short jolt each time a frame is strong enough to count as a shake (the kit's `shakeStep` with `DEFAULT_TUNING`).
+4. THE feedback SHALL be worked out by a pure function from the motion frames the pad already reads. Its outputs SHALL be finite and inside -1..1 for any frame.
+5. THE feedback SHALL be drawn with `transform` and `opacity` only, at most once per animation frame, and SHALL NOT add a message to the wire.
+6. WHILE no motion frame has arrived THE feedback SHALL rest in the middle. In `?demo=` only, a mouse MAY move it, so the page can be looked at on a desktop. THE pad SHALL NOT claim motion works when it does not: the "keeps its secrets" line still shows.
+7. WHERE the person prefers reduced motion THE jolt SHALL be a still change of colour, with no movement.
+
+## Requirement 15: Zones that look like things to press
+
+**User story:** As a player, I want each zone to look like an object, so that I know what it does before I read it.
+
+1. A pure function SHALL choose a glyph and a shape for a zone from its id and label, ignoring case, spaces and hyphens: `gas` a flame on a slab; `brake` a tombstone on a slab; `next` an arrow on a leading slab; `back` or `prev` an arrow on a quiet slab; `spotlight` an eye on a round seal; `ink` a quill on a round seal; `recenter` or `re-centre` a planchette charm. Any other zone SHALL get a plain slab and no glyph.
+2. THE dress SHALL NOT change a zone's rectangle, its hit area, its `role`, its `aria-label`, its `data-zone` and `data-mode`, or its label text.
+3. WHILE a zone is lit THE pad SHALL show a bloom from the touch point, light the glyph in the accent, and press the face in. The change SHALL start within 100 ms.
+4. WHILE the link is down THE zones SHALL look dimmed under the reconnecting notice.
+5. Every glyph SHALL be drawn in code. No image file.
+
+## Requirement 16: Read-outs with hierarchy, in one world
+
+**User story:** As a player, I want one big number and a few small ones, so that one glance is enough.
+
+1. THE first read-out of the layout SHALL be the hero unless its kind is `notes` or `image`. Its value SHALL be split at the first space: the head is set large in `--font-display`, the rest small beside it.
+2. A `text` read-out that is not the hero and whose value reads "N / M" or "N of M" with M from 2 to 6 SHALL also show M lanterns with N lit. The text stays.
+3. A `meter` SHALL be drawn as a vial that fills from the bottom. At 1 it SHALL flare and, where motion is allowed, bubble.
+4. A read-out whose id or label is `status` SHALL be one calm line with no label.
+5. `notes` SHALL read like a paper cue card: `--font-display`, at least 20 px, ink on bone, line height at least 1.4, scrolling inside the card. An `image` SHALL sit in a small frame.
+6. Text that does not fit SHALL end with an ellipsis. No text on the pad SHALL be under 16 px.
+7. THE status strip SHALL show the link as a flame: filled when connected, an outline that gutters while calling back. The words stay, so colour and shape are never the only sign.
+8. THE code, tap, wait, lost and ended screens SHALL share the stage's background (candle glow, engraved board marks, all from tokens, gradients and inline SVG).
+9. WHEN the pad first appears it SHALL play one entrance of at most 400 ms. A new layout or a resize SHALL NOT replay it. Reduced motion gets none.
+
+## Round 2 (issue #38): never frozen, a clear arrival
+
+### Requirement 17: The way in never looks frozen
+
+**User story:** As a player who just scanned the code, I want to see that the page is working, so that I do not scan again.
+
+1. THE wait screen SHALL show a loader: the planchette mark inside a ring, and one status line in our voice under the title.
+2. THE status line and the ring SHALL follow the real steps: knocking (joining the table), knocking again (a retry), the table has heard (link open, layout not yet here). The ring SHALL show one third, one third, and two thirds. No step is invented.
+3. WHERE motion is allowed THE ring SHALL turn (transform only). With reduced motion it is still, and the status line still changes.
+4. THE code, tap, wait, lost and ended screens SHALL each appear with one transition of 200 to 400 ms (opacity and transform only). With reduced motion the change is instant and complete.
+
+### Requirement 18: The moment of connection
+
+**User story:** As a player, I want to see the moment my phone becomes the controller, so that I trust it.
+
+1. WHEN the pad first appears THE page SHALL show "It moves." on a solid plaque over the pad for about 1.5 s, then remove it. It SHALL NOT take touches, and it SHALL NOT show again for a new layout, a resize or a reconnect.
+2. WITH reduced motion THE plaque SHALL appear and leave without animation.
+3. THE plaque SHALL show only when the link is open and the screen has welcomed the phone. The demo screens count: they send a real welcome.
+
+### Requirement 19: Fire in the vial
+
+1. THE meter's fill SHALL carry a flame at its surface that rises with the level (transform only) and flickers where motion is allowed.
+2. AT 0 the flame SHALL NOT show. The level itself stays readable from the fill and the tick marks alone.
