@@ -56,6 +56,7 @@ interface Column {
   mount: HTMLElement;
   keys: HTMLButtonElement;
   summon: HTMLButtonElement;
+  skip: HTMLButtonElement;
 }
 
 function column(seat: Seat, handlers: PairingHandlers): Column {
@@ -83,9 +84,12 @@ function column(seat: Seat, handlers: PairingHandlers): Column {
   const summon = button('ride__btn ride__btn--quiet', 'Summon your phone', () => handlers.summon(seat));
   actions.append(keys, summon);
 
+  // The kit covers the column with its code and QR while it waits for a phone.
+  // This button sits above that layer, so the keys stay one press away.
   const mount = el('div', 'duel__mount');
-  card.append(head, status, strip, actions, mount);
-  return { card, status, mount, keys, summon };
+  const skip = button('ride__btn duel__skip', 'Use the keys instead', () => handlers.keys(seat));
+  card.append(head, status, strip, actions, mount, skip);
+  return { card, status, mount, keys, summon, skip };
 }
 
 export function makePairing(parent: HTMLElement, handlers: PairingHandlers, onePlayer: string): Pairing {
@@ -126,7 +130,9 @@ export function makePairing(parent: HTMLElement, handlers: PairingHandlers, oneP
         col.status.textContent = STATUS[c];
         col.card.dataset.state = c;
         col.summon.hidden = c === 'phone' || c === 'asking';
-        col.keys.hidden = c === 'keys' || c === 'phone';
+        col.keys.hidden = c === 'keys' || c === 'phone' || c === 'asking';
+        col.mount.hidden = c !== 'asking';
+        col.skip.hidden = c !== 'asking';
       });
       const ready = canStart(flow);
       start.disabled = !ready;

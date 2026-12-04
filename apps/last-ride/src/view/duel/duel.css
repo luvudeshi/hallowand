@@ -130,7 +130,19 @@
 
 /* The kit draws its pairing overlay in here and covers the column with it. */
 .duel__mount {
-  min-height: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.duel__skip {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  z-index: 2;
+  translate: -50% 0;
 }
 
 .duel__foot {
