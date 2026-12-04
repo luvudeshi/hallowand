@@ -36,6 +36,8 @@ const PHONE_MAX_LIFT = 8;
 const HOME_HOLD_MS = 800;
 const GLIDE_MS = 800;
 const LETTER_HOLD_MS = 450;
+/** The last letter is held longer, so the whole word can be read. */
+const LAST_HOLD_MS = 1500;
 const DIP_MS = 260;
 /** How far the planchette backs off a letter before it lands on it a second time. */
 const DIP_PX = 18;
@@ -76,7 +78,7 @@ export function spell(word: string): Timeline {
       ms += GLIDE_MS;
     }
     timed.push({ ...pose, ms, letter: i });
-    ms += LETTER_HOLD_MS;
+    ms += i === glyphs.length - 1 ? LAST_HOLD_MS : LETTER_HOLD_MS;
     timed.push({ ...pose, ms, letter: null });
   });
 

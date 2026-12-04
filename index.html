@@ -76,7 +76,14 @@
           <article class="card card-ember">
             <svg class="card-art" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
               <rect class="v-sky" width="480" height="220" />
-              <circle class="v-moon-glow" cx="372" cy="60" r="62" />
+              <defs>
+                <radialGradient id="card-moonlight">
+                  <stop offset="0" class="g-bone" stop-opacity="0.24" />
+                  <stop offset="0.4" class="g-bone" stop-opacity="0.08" />
+                  <stop offset="1" class="g-bone" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="372" cy="60" r="110" fill="url(#card-moonlight)" />
               <circle class="v-moon" cx="372" cy="60" r="28" />
               <circle class="v-crater" cx="362" cy="52" r="5" />
               <circle class="v-crater" cx="381" cy="68" r="3.5" />
@@ -90,7 +97,7 @@
               <path class="v-road" d="M233 128 H247 L404 220 H112 Z" />
               <path class="v-dash" d="M241.6 136 L243.5 146 M245.9 158 L249 174 M252.1 190 L256.8 214" />
               <!-- a rival far ahead -->
-              <path class="v-rival" d="M246 138 h8 l3 5 -2 9 h-10 l-2 -9 Z" />
+              <path class="v-rival" d="M257 138 h8 l3 5 -2 9 h-10 l-2 -9 Z" />
               <!-- the coffin kart, seen from behind, with its ghost driver -->
               <ellipse class="v-kart-glow" cx="212" cy="206" rx="46" ry="9" />
               <rect class="v-wheel" x="180" y="170" width="9" height="16" rx="3" />

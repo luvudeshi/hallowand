@@ -608,9 +608,8 @@ h3 {
   opacity: 0.92;
 }
 
-.v-moon-glow {
-  fill: var(--bone);
-  opacity: 0.06;
+.g-bone {
+  stop-color: var(--bone);
 }
 
 .v-crater {

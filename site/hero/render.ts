@@ -28,6 +28,8 @@ function defs(): SVGElement {
   const fade = (id: string, tone: string, strength: number): SVGElement =>
     svg('radialGradient', { id }, [
       svg('stop', { offset: 0, class: tone, 'stop-opacity': strength }),
+      // A middle stop makes the light fall off like light, not like a cone.
+      svg('stop', { offset: 0.45, class: tone, 'stop-opacity': strength * 0.3 }),
       svg('stop', { offset: 1, class: tone, 'stop-opacity': 0 }),
     ]);
   return svg('defs', {}, [

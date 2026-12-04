@@ -131,10 +131,10 @@ export function restPose(timeline: Timeline): Pose;   // the still version: the 
 `spell(word)` keeps the characters of `word` that are on the board (letters, any case) and ignores the rest, so a space costs nothing. It never throws. It builds times in milliseconds and then divides by the total:
 
 1. Start at `HOME` and hold for 800 ms.
-2. For each letter: glide to its glyph in 800 ms. If it is the same letter as the one before, instead dip 18 px down the board in 260 ms and come back in 260 ms (2.8). Then hold for 450 ms.
+2. For each letter: glide to its glyph in 800 ms. If it is the same letter as the one before, instead dip 18 px down the board in 260 ms and come back in 260 ms (2.8). Then hold for 450 ms, or 1500 ms on the last letter so the whole word can be read.
 3. Glide back to `HOME` in 800 ms. The last stop has `at = 1` and the same pose as the first (2.3).
 
-With no letters the timeline is two stops at `HOME`. "IT MOVES" takes about 10 seconds.
+With no letters the timeline is two stops at `HOME`. "IT MOVES" takes about 11 seconds.
 
 `phonePose` maps the planchette's place to the phone: `steer = clamp((x - 280) / 280, -1, 1)`, `rotate = steer * 16` degrees, `lift = (y - 200) / 200 * 8` px. `steer` uses the contract's sign: plus is right (2.6).
 
