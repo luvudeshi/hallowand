@@ -21,7 +21,7 @@ Order matters: the scanner and its tests come first because three later tasks ca
 - [x] 8. Hook file `.kiro/hooks/run-related-tests.json`. _Requirements 1.1, 1.2, 1.3, 1.4_
 - [x] 9. Hook file `.kiro/hooks/new-gesture.json`. _Requirements 2.1, 2.2, 2.3, 2.4, 2.5_
 - [x] 10. Hook file `.kiro/hooks/contract-guard.json`. _Requirements 3.1, 3.2, 3.3, 3.4, 3.5_
-- [ ] 11. Property test Property 9 in `tests/property/hook-matchers.property.test.ts`: the three matchers select exactly their targets. _Requirements 1.1, 1.2, 2.4, 3.5_
+- [x] 11. Property test Property 9 in `tests/property/hook-matchers.property.test.ts`: the three matchers select exactly their targets. _Requirements 1.1, 1.2, 2.4, 3.5_
 - [ ] 12. Unit tests `tests/unit/kiro-config.test.ts` for hook files: schema, unique names, known triggers, matcher compiles, referenced paths exist. _Requirements 9.1_
 - [ ] 13. Agent `.kiro/agents/builder.json` and its tests in `tests/unit/kiro-config.test.ts` (tool list, deny lists, hooks, resources, name equals file name). Validate with `kiro-cli agent validate`. _Requirements 5.1–5.6, 9.2_
 - [ ] 14. Agent `.kiro/agents/reviewer.json` and its tests (no write or code tool, shell deny by default, prompt contains the checks and the verdict line). Validate with `kiro-cli agent validate`. _Requirements 6.1–6.5, 9.2_

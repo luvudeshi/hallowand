@@ -142,7 +142,7 @@ Hook files use `version: "v1"`. Command hooks run in the project root.
 
 | File | Hook name | Trigger | Matcher (regex on path or tool name) | Action |
 |---|---|---|---|---|
-| `run-related-tests.json` | `run-related-tests` | `PostFileSave` | `(^\|/)(kit/src/.+\|apps/[^/]+/src/logic/.+)\.ts$` | command `npx vitest run --changed`, timeout 120 s |
+| `run-related-tests.json` | `run-related-tests` | `PostFileSave` | `(^\|/)(kit/src\|apps/[^/]+/src/logic)/(.+/)?[^/]+\.ts$` | command `npx vitest run --changed`, timeout 120 s |
 | `new-gesture.json` | `new-gesture` | `PostFileCreate` | `(^\|/)kit/src/gestures/[^/]+\.ts$` | agent prompt, see below |
 | `contract-guard.json` | `contract-guard` | `PostFileSave` | `(^\|/)kit/src/types\.ts$` | agent prompt, see below |
 | `secret-scan.json` | `secret-scan-write` | `PreToolUse` | `write` | command `node .kiro/hooks/secret-scan.mjs --hook` |
