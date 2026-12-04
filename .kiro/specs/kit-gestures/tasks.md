@@ -36,5 +36,5 @@ Work in order. After each task: tick it, run `npm run typecheck` and `npm test`,
 
 ## Wrap-up
 
-- [ ] 21. Add barrel `index.ts` files in `filters/`, `sensors/` and `gestures/`; check no file in the three folders imports outside `kit/src/types.ts` and these folders, uses `any`, `@ts-ignore` or `console`. _Requirements: 9.1–9.4_
+- [x] 21. Add barrel `index.ts` files in `filters/`, `sensors/` and `gestures/`; check no file in the three folders imports outside `kit/src/types.ts` and these folders, uses `any`, `@ts-ignore` or `console`. _Requirements: 9.1–9.4_
 - [ ] 22. Final check: every property in `design.md` has a test with `numRuns ≥ 200`; `npm run typecheck` and `npm test` green. _Requirements: 9.5, 9.6_
