@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <title>How we built Hallowand: any phone as a motion controller</title>
+    <meta
+      name="description"
+      content="How three of us built Hallowand for Kiroween 2026: a small kit that turns any phone into a motion controller for any web page, and what Kiro steering, specs and hooks did along the way."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/blog/blog.css" />
+  </head>
+  <body>
+    <a class="skip" href="#post">Skip to the post</a>
+
+    <header class="top wrap">
+      <a class="wordmark" href="/" aria-label="Hallowand, home">
+        <svg class="mark" viewBox="-30 -46 60 80" width="27" height="36" aria-hidden="true" focusable="false">
+          <path class="mark-body" d="M0 -42 C8 -28 25 -12 25 4 A25 25 0 0 1 -25 4 C-25 -12 -8 -28 0 -42 Z" />
+          <circle class="mark-window" cx="0" cy="2" r="9" />
+        </svg>
+        Hallowand
+      </a>
+      <nav class="top-nav" aria-label="Site">
+        <a href="/kit/workshop/">Workshop</a>
+        <a class="wide-only" href="/apps/last-ride/">Last Ride</a>
+        <a class="wide-only" href="/apps/clicker/">Clicker</a>
+        <a href="https://github.com/luvudeshi/hallowand">GitHub</a>
+      </nav>
+    </header>
+
+    <main class="wrap page" id="post">
+      <header class="lead">
+        <h1>Turning any phone into a motion controller</h1>
+        <p class="byline">By Luv, Gatik and Tanush, for Kiroween 2026</p>
+      </header>
+
+      <!-- The planchette slides down this list as the page scrolls. Without scroll timelines it rests at the top. -->
+      <nav class="rail" aria-label="In this post">
+        <div class="rail-track" aria-hidden="true">
+          <div class="rail-glide">
+            <svg class="rail-mark" viewBox="-30 -46 60 80" width="21" height="28" focusable="false">
+              <path class="mark-body" d="M0 -42 C8 -28 25 -12 25 4 A25 25 0 0 1 -25 4 C-25 -12 -8 -28 0 -42 Z" />
+              <circle class="mark-window" cx="0" cy="2" r="9" />
+            </svg>
+          </div>
+        </div>
+        <ul class="rail-list">
+          <li><a href="#hard">Why phone motion is hard</a></li>
+          <li><a href="#steering">Steering came before code</a></li>
+          <li><a href="#specs">One spec per feature</a></li>
+          <li><a href="#hooks">Hooks and custom agents</a></li>
+          <li><a href="#learned">What we learned</a></li>
+          <li><a href="#try">Try it</a></li>
+        </ul>
+      </nav>
+
+      <article class="prose">
+        <p>We wrote this post as part of our Kiroween 2026 entry, a toolkit that adds motion control to any website.</p>
+
+        <p>
+          Every one of us carries a device in our pocket that comes with the same inputs as a gamepad: an accelerometer, a
+          gyroscope and a touchscreen. Yet hardly any site treats it like one, simply because doing it well is very hard.
+        </p>
+
+        <p>
+          For Kiroween, the three of us built a kit we call Hallowand. You add it to your website, and people can control
+          the page by moving their phone. They don't have to download an app or sign in, and you don't have to host a
+          server. The web page shows a QR code. You scan it with your normal phone camera, and that launches a controller
+          page on the phone. The two browsers talk directly, peer to peer, over WebRTC.
+        </p>
+
+        <p>Our category is Skeleton Crew, so the kit needed to serve two completely different apps:</p>
+
+        <ul>
+          <li>
+            <a href="/apps/last-ride/">Last Ride</a> is a 3D Halloween-themed kart racing game. You hold your phone as if
+            you were holding a steering wheel, tilt it to steer, and give it a quick shake to trigger a boost.
+          </li>
+          <li>
+            <a href="/apps/clicker/">Clicker</a> is a presentation remote. Drop in a PDF and your phone becomes the laser
+            pointer, the slide clicker and the speaker notes.
+          </li>
+        </ul>
+
+        <p>
+          The kit also comes with its own tool, the <a href="/kit/workshop/">Workshop</a>. You choose the motions and
+          buttons your controller needs, try them out on a preview phone or on your own device, and then copy the resulting
+          code to your page. The Workshop can also hand you a single starter HTML file that loads the kit from our site, so
+          you don't have to build or install anything.
+        </p>
+
+        <div class="actions">
+          <a class="button" href="https://hallowand.vercel.app">Open the live demo</a>
+          <a class="quiet" href="https://github.com/luvudeshi/hallowand">Read the code on GitHub</a>
+        </div>
+
+        <h2 id="hard">Why phone motion is hard on the web</h2>
+
+        <p>Three problems show up at once.</p>
+
+        <ol>
+          <li>
+            Permissions. On iOS you have to ask explicitly for the motion sensor permission, and only after a user gesture
+            such as a tap. Android doesn't require that, and guessing the platform from the user agent is fragile.
+          </li>
+          <li>
+            The axes disagree. iOS and Android return acceleration with opposite signs. A tilt control derived from
+            acceleration would work perfectly on one platform and be inverted on the other.
+          </li>
+          <li>
+            Real-time networking. Two devices exchange 60 updates a second with no server of ours in the middle, and the
+            connection has to survive poor Wi-Fi.
+          </li>
+        </ol>
+
+        <h2 id="steering">Steering came before code</h2>
+
+        <p>
+          Before any feature existed, we had written the steering docs for Kiro, the always-on context that every Kiro
+          session reads. Nearly the entire first commit was writing: the steering docs, the public types for the kit and the
+          build setup.
+        </p>
+
+        <ul>
+          <li>
+            <code>tech.md</code> pins down the kit's whole public API (<code>connect()</code>, the <code>Pad</code> object,
+            the events) and the messages that travel between the phone and the screen.
+          </li>
+          <li>
+            <code>sensors.md</code> is all of the math. Tilt comes only from the <code>beta</code> and
+            <code>gamma</code> angles, which are consistent across platforms, and never from acceleration. The formulas,
+            signs and dead zones are fully written out.
+          </li>
+          <li>
+            <code>design.md</code> sets the look, more a candle-lit seance table than a plastic Halloween shop, and the
+            voice of every message a person reads.
+          </li>
+        </ul>
+
+        <p>
+          This turned out to be the most useful thing we did. Because the API was fixed first, the kit and both apps could
+          be built in parallel, so neither side was ever stuck waiting on the other. We learned that a steering doc is not
+          just documentation, but a contract that lets several people and agents work at the same time.
+        </p>
+
+        <h2 id="specs">One spec per feature</h2>
+
+        <p>
+          Every feature began as a spec in Kiro's format: requirements in EARS style, a design with numbered correctness
+          properties and a list of tasks. Kiro wrote the spec, then worked through the tasks one at a time, running the
+          type check and the tests after each one.
+        </p>
+
+        <p>
+          Each correctness property turned into a property-based test with fast-check, at 200 runs or more. A few things
+          this caught:
+        </p>
+
+        <ul>
+          <li>
+            <code>'ß'.toUpperCase()</code> is <code>'SS'</code>. Room codes are five letters, so normalizing typed input to
+            upper case would have turned some invalid codes into valid ones. Writing the spec caught this before the code
+            existed.
+          </li>
+          <li>
+            Properties that tested nothing. fast-check spreads its doubles by exponent, so a generator of "a number between
+            0 and 600" almost always produced tiny values, far below 1. The gesture tests reported 200 passing runs while
+            the inputs barely moved. Deliberately breaking the code, more than twenty times, exposed it, and tighter
+            generators fixed it.
+          </li>
+          <li>
+            Negative zero. An ink stroke clamped to the unit square was saved as <code>y = -0</code>, since
+            <code>-0 &lt; 0</code> is false. fast-check shrank the failing case to just that value, and the fix was one
+            character.
+          </li>
+          <li>
+            A mistake in the spec itself. The limit on how many motion frames may pass in one time window held only for
+            some windows, not for every one. Writing the property showed that the spec was wrong, so we fixed the spec
+            first, and then the code.
+          </li>
+        </ul>
+
+        <h2 id="hooks">Hooks and custom agents</h2>
+
+        <p>
+          We did not have to rely on anyone's memory, because Kiro hooks enforced the rules. One hook runs the related tests
+          when you save. One watches the kit's public types, so the contract cannot change by accident. One checks every
+          write for anything that looks like a secret key. We tested that last one by asking the agent to write a file with
+          a fake key, and its own hook blocked the write and told it why.
+        </p>
+
+        <p>
+          We also set up two custom agents: a <code>builder</code> that can change code and run tests, and a
+          <code>reviewer</code> that can only read. A documentation server (Context7, over MCP) is loaded for the builder
+          and left out for the reviewer.
+        </p>
+
+        <h2 id="learned">What we learned</h2>
+
+        <ul>
+          <li>
+            Steering pays off the most. Starting with the sensor math meant that all later code followed the same
+            conventions, and the tests could check the code against the document.
+          </li>
+          <li>
+            A written contract lets people work in parallel. The kit and the two apps were built at the same time, and they
+            fit together because <code>tech.md</code> defined the API they all followed.
+          </li>
+          <li>
+            Property tests are only as good as their generators. Two hundred passing runs don't prove the code is right
+            until you have tried to break it on purpose.
+          </li>
+        </ul>
+
+        <h2 id="try">Try it</h2>
+
+        <p>
+          Load <a href="https://hallowand.vercel.app">https://hallowand.vercel.app</a> on your laptop, then scan the code
+          with your phone and drive. If you don't have a phone at hand, hit "No phone? Borrow a ghost one." and use the
+          keyboard.
+        </p>
+
+        <div class="actions">
+          <a class="button" href="/">Open Hallowand</a>
+          <a class="quiet" href="/kit/workshop/">Build a controller in the Workshop</a>
+        </div>
+
+        <p class="signoff">Built for Kiroween 2026.</p>
+      </article>
+    </main>
+  </body>
+</html>

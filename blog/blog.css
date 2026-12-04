@@ -1,0 +1,458 @@
+/* The blog post page. See .kiro/specs/blog/design.md.
+   Colours and font families come only from kit/styles/tokens.css. No colour
+   value is written in this file (tests/unit/blog.test.ts checks).
+   The one thing that moves is in the reduced-motion block at the end. */
+@import '@fontsource-variable/fraunces/full.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-sans/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '../kit/styles/tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  background-color: var(--ink);
+  /* Room for the focus ring when a link in the list jumps to a heading. */
+  scroll-padding-top: 28px;
+}
+
+body {
+  --gutter: 20px;
+  --top: 68px;
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--bone);
+  background-color: var(--ink);
+  /* The vignette: a pool of slightly lighter ink near the candle, top left. */
+  background-image: radial-gradient(70rem 46rem at 18% 4%, var(--ink-2) 0%, var(--ink) 72%);
+  background-repeat: no-repeat;
+  font-family: var(--font-ui);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
+/* Faint film grain over the dark page. It holds no colour. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body > * {
+  position: relative;
+  z-index: 1;
+}
+
+.wrap {
+  width: min(100% - 2 * var(--gutter), 1200px);
+  margin-inline: auto;
+}
+
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--spectral);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* ---- Skip link and top bar: the same as the home page --------------------- */
+
+.skip {
+  position: absolute;
+  left: var(--gutter);
+  top: 10px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: var(--radius);
+  background-color: var(--ink-2);
+  border: 1px solid var(--ink-3);
+  color: var(--bone);
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: var(--top);
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+
+.mark {
+  flex: none;
+}
+
+.mark-body {
+  fill: var(--ink-3);
+  stroke: var(--bone);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.mark-window {
+  fill: var(--ink);
+  stroke: var(--spectral);
+  stroke-width: 3;
+}
+
+.top-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px 32px;
+}
+
+.top-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--bone);
+  text-decoration: none;
+}
+
+.top-nav a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--spectral);
+  text-underline-offset: 8px;
+}
+
+.top-nav .wide-only {
+  display: none;
+}
+
+/* ---- The page: a title, then one reading column --------------------------- */
+
+.page {
+  padding-block: 28px 96px;
+}
+
+.lead {
+  display: grid;
+  gap: 18px;
+  padding-bottom: 40px;
+}
+
+.lead h1 {
+  max-width: 17ch;
+  font-size: clamp(2.6rem, 8.2vw, 5.75rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
+}
+
+.byline {
+  color: var(--bone-dim);
+}
+
+/* The list of sections sits in the margin on a wide window only. */
+.rail {
+  display: none;
+}
+
+.prose {
+  max-width: 41rem;
+  font-size: 1.1875rem;
+  line-height: 1.7;
+}
+
+.prose > * + * {
+  margin-top: 1.3em;
+}
+
+.prose h2 {
+  margin-top: 2.5em;
+  font-size: clamp(1.75rem, 4.4vw, 2.375rem);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variation-settings: 'SOFT' 50, 'opsz' 48;
+}
+
+.prose h2 + * {
+  margin-top: 0.9em;
+}
+
+.prose a {
+  text-decoration: underline;
+  text-decoration-color: var(--bone-dim);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  overflow-wrap: anywhere;
+}
+
+.prose a:hover {
+  text-decoration-color: var(--spectral);
+}
+
+.prose ul,
+.prose ol {
+  display: grid;
+  gap: 0.85em;
+  padding: 0;
+  list-style: none;
+}
+
+.prose li {
+  position: relative;
+  padding-left: 1.7em;
+}
+
+/* A bullet is a small ember, like a coal on the table. */
+.prose ul > li::before {
+  content: '';
+  position: absolute;
+  left: 0.3em;
+  top: 0.72em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--ember);
+}
+
+/* The three problems are counted in the text, so they keep their numbers. */
+.prose ol {
+  counter-reset: step;
+}
+
+.prose ol > li {
+  counter-increment: step;
+  padding-left: 2.2em;
+}
+
+.prose ol > li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -0.14em;
+  font-family: var(--font-display);
+  font-size: 1.6em;
+  line-height: 1.2;
+  color: var(--ember);
+  font-variation-settings: 'SOFT' 100, 'opsz' 48;
+}
+
+.prose code {
+  padding: 0.12em 0.38em;
+  border: 1px solid var(--ink-3);
+  border-radius: 6px;
+  background-color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Actions: the same button and quiet link as the home page ------------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}
+
+.prose .actions {
+  margin-top: 1.8em;
+}
+
+.prose .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  padding: 0 28px;
+  border-radius: var(--radius);
+  background-color: var(--ember);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow:
+    0 0 0 1px var(--ember-deep),
+    0 14px 44px -14px color-mix(in srgb, var(--ember) 70%, transparent);
+}
+
+.prose .button:hover {
+  background-color: color-mix(in srgb, var(--ember) 88%, var(--bone));
+}
+
+.prose .button:active {
+  background-color: var(--ember-deep);
+  color: var(--bone);
+}
+
+.prose .quiet {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 1.0625rem;
+}
+
+.signoff {
+  padding-top: 2.4em;
+  color: var(--bone-dim);
+}
+
+.signoff + .signoff {
+  padding-top: 0;
+  font-size: 1rem;
+}
+
+/* ---- Wider windows -------------------------------------------------------- */
+
+@media (min-width: 700px) {
+  body {
+    --gutter: 40px;
+  }
+
+  .top-nav .wide-only {
+    display: inline-flex;
+  }
+
+  .page {
+    padding-top: 44px;
+  }
+
+  .lead {
+    padding-bottom: 56px;
+  }
+}
+
+@media (min-width: 1040px) {
+  body {
+    --gutter: 56px;
+  }
+
+  .page {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 41rem);
+    column-gap: 5rem;
+    align-items: start;
+  }
+
+  .lead {
+    grid-column: 1 / -1;
+    padding-bottom: 72px;
+  }
+
+  .rail {
+    position: sticky;
+    top: 28px;
+    display: block;
+    grid-column: 1;
+  }
+
+  .prose {
+    grid-column: 2;
+  }
+
+  /* The line the planchette rides on. */
+  .rail-list {
+    display: grid;
+    margin-left: 14px;
+    padding-left: 26px;
+    border-left: 1px solid var(--ink-3);
+    list-style: none;
+  }
+
+  .rail-list a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--bone-dim);
+    line-height: 1.25;
+    text-decoration: none;
+  }
+
+  .rail-list a:hover {
+    color: var(--bone);
+  }
+
+  .rail-track {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 28px;
+    pointer-events: none;
+  }
+
+  /* As tall as the list, so a move of 100% is the length of the list. */
+  .rail-glide {
+    height: 100%;
+  }
+
+  /* The planchette lies on its side, tip towards the words. It rests beside the first line. */
+  .rail-mark {
+    display: block;
+    margin: 8px 0 0 4px;
+    transform: rotate(90deg);
+  }
+}
+
+/* ---- Motion: one thing moves, and only when the reader allows it ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: scroll()) {
+    .rail-glide {
+      animation: glide linear both;
+      animation-timeline: scroll(root block);
+    }
+  }
+
+  @keyframes glide {
+    to {
+      /* From beside the first line to beside the last one (one line is 44 px). */
+      transform: translateY(calc(100% - 44px));
+    }
+  }
+}
