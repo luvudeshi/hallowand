@@ -25,6 +25,8 @@ export interface PhoneHandlers {
 
 export interface Phone {
   readonly status: PhoneStatus;
+  /** A real phone or the kit's virtual one. Null while there is no pad. */
+  readonly kind: Pad['kind'] | null;
   /** Ask for a phone: calls connect(), or brings the pairing overlay back. */
   summon(): void;
   /** Put the pairing overlay away. True if it was showing. */
@@ -94,6 +96,9 @@ export function createPhone(mount: HTMLElement, handlers: PhoneHandlers, connect
   return {
     get status() {
       return status;
+    },
+    get kind() {
+      return pad?.kind ?? null;
     },
     summon() {
       if (closed) return;

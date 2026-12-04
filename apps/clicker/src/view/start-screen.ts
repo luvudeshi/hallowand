@@ -8,9 +8,11 @@ import {
   openDeck,
   openSampleDeck,
   type LoadedDeck,
+  type StageListener,
 } from './adapter';
 import { candle, moonAndBats, startScreenDecor } from './decor';
 import { el, keyCap, planchetteMark } from './dom';
+import { createLoader } from './loader-view';
 
 export interface StartScreenOptions {
   readonly root: HTMLElement;
@@ -18,16 +20,15 @@ export interface StartScreenOptions {
   readonly onDeck: (deck: LoadedDeck) => void;
 }
 
-const KEYS: ReadonlyArray<readonly [keys: readonly string[], does: string]> = [
-  [['←', '→'], 'back and next'],
-  [['Mouse'], 'the laser'],
-  [['S'], 'spotlight'],
-  [['Drag'], 'draw on the slide'],
-  [['C'], 'clear the ink'],
-  [['F'], 'full screen'],
-  [['R'], 're-centre'],
-  [['N'], 'speaker notes'],
+/** What happens, in order. The keys are taught in the deck itself, one at a time. */
+const STEPS: readonly string[] = [
+  'Drop in a PDF. It stays on this computer.',
+  'Scan the code with your phone.',
+  'Point to aim. Tap to change slides.',
 ];
+
+const DROP_TITLE = 'Drop a PDF here';
+const DROP_TITLE_DRAGGING = 'Let go. We have it.';
 
 export function openStartScreen(options: StartScreenOptions): { close(): void } {
   const { root, onDeck } = options;
@@ -43,13 +44,15 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
     text: 'Drop in a PDF. Your phone becomes the laser pointer, the slide clicker and the speaker notes.',
   });
 
-  const keyList = el('dl', { class: 'ck-keys' });
-  for (const [keys, does] of KEYS) {
-    keyList.append(el('dt', {}, keys.map((key) => keyCap(key))), el('dd', { text: does }));
-  }
-  const keysBlock = el('section', { class: 'ck-keys-block', attrs: { 'aria-label': 'Keys that work with no phone' } }, [
-    el('h2', { class: 'ck-keys-title', text: 'No phone? The keyboard and mouse do everything.' }),
-    keyList,
+  const steps = el(
+    'ol',
+    { class: 'ck-steps' },
+    STEPS.map((text, i) => el('li', { class: 'ck-step-line' }, [el('span', { class: 'ck-step-number', text: String(i + 1), attrs: { 'aria-hidden': 'true' } }), text])),
+  );
+  const noPhone = el('p', { class: 'ck-nophone' }, [
+    'No phone? The keyboard and mouse do everything. Press ',
+    keyCap('?'),
+    ' in a deck for every key.',
   ]);
 
   // --- right column: the drop area -----------------------------------------------
@@ -57,28 +60,28 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
     class: 'ck-file',
     attrs: { type: 'file', accept: 'application/pdf,.pdf', id: 'ck-file', tabindex: '-1', 'aria-hidden': 'true' },
   });
-  const dropTitle = el('p', { class: 'ck-drop-title', text: 'Drop a PDF here' });
+  const dropTitle = el('p', { class: 'ck-drop-title', text: DROP_TITLE });
   const choose = el('button', { class: 'ck-button ck-button-primary', text: 'Choose a PDF', attrs: { type: 'button' } });
-  const sample = el('button', { class: 'ck-button', text: 'Try the sample deck', attrs: { type: 'button' } });
+  const sample = el('button', { class: 'ck-button ck-button-quiet', text: 'Try the sample deck', attrs: { type: 'button' } });
   const privacy = el('p', { class: 'ck-privacy', text: 'The file never leaves this computer.' });
   const status = el('p', { class: 'ck-status', attrs: { role: 'status', 'aria-live': 'polite' } });
   const problem = el('p', { class: 'ck-problem', attrs: { role: 'alert' } });
   problem.hidden = true;
 
-  const drop = el('section', { class: 'ck-drop', attrs: { 'aria-label': 'Open a deck' } }, [
+  const seal = el('div', { class: 'ck-drop-seal', attrs: { 'aria-hidden': 'true' } }, [
+    el('span', { class: 'ck-drop-ring' }),
     planchetteMark('ck-drop-mark'),
-    dropTitle,
-    el('div', { class: 'ck-drop-actions' }, [choose, sample]),
-    privacy,
-    status,
-    problem,
-    input,
-    candle(),
   ]);
+  const idle = el('div', { class: 'ck-drop-idle' }, [seal, dropTitle, el('div', { class: 'ck-drop-actions' }, [choose, sample]), privacy]);
+  const loader = createLoader({ status });
+  const opening = el('div', { class: 'ck-drop-busy' }, [loader.element, status]);
+  opening.hidden = true;
+
+  const drop = el('section', { class: 'ck-drop', attrs: { 'aria-label': 'Open a deck' } }, [idle, opening, problem, input, candle()]);
 
   const screen = el('div', { class: 'ck-start-wrap' }, [
     startScreenDecor(),
-    el('div', { class: 'ck-start' }, [el('div', { class: 'ck-start-about' }, [moonAndBats(), home, title, lead, keysBlock]), drop]),
+    el('div', { class: 'ck-start' }, [el('div', { class: 'ck-start-about' }, [moonAndBats(), home, title, lead, steps, noPhone]), drop]),
   ]);
   root.replaceChildren(screen);
 
@@ -92,24 +95,35 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
     choose.disabled = next;
     sample.disabled = next;
     drop.setAttribute('aria-busy', String(next));
-    status.textContent = next ? 'Opening the deck.' : '';
+    idle.hidden = next;
+    opening.hidden = !next;
+    if (next) {
+      loader.set('reader');
+    } else {
+      loader.stop();
+      status.textContent = '';
+    }
   }
 
-  async function open(load: () => Promise<LoadedDeck>): Promise<void> {
+  async function open(load: (onStage: StageListener) => Promise<LoadedDeck>): Promise<void> {
     if (busy || closed) return;
     setBusy(true);
     problem.hidden = true;
     try {
-      const deck = await load();
+      const deck = await load((stage) => {
+        if (busy && !closed) loader.set(stage);
+      });
       if (closed) {
         void deck.destroy().catch(() => undefined);
         return;
       }
+      loader.set('slide');
       onDeck(deck);
     } catch (error) {
       if (closed) return;
       setBusy(false);
       showProblem(deckErrorMessage(error));
+      choose.focus({ preventScroll: true });
     }
   }
 
@@ -119,12 +133,13 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
       showProblem(MESSAGE_NOT_A_PDF);
       return;
     }
-    void open(() => openDeck(file));
+    void open((onStage) => openDeck(file, onStage));
   }
 
   function setDragging(on: boolean): void {
     drop.classList.toggle('is-dragging', on);
-    dropTitle.textContent = on ? 'Let go. We have it.' : 'Drop a PDF here';
+    screen.classList.toggle('is-dragging', on);
+    dropTitle.textContent = on ? DROP_TITLE_DRAGGING : DROP_TITLE;
   }
 
   function hasFiles(event: DragEvent): boolean {
@@ -136,7 +151,7 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
     if (!hasFiles(event)) return;
     event.preventDefault();
     dragDepth++;
-    setDragging(true);
+    if (!busy) setDragging(true);
   };
   const onDragOver = (event: DragEvent): void => {
     if (!hasFiles(event)) return;
@@ -171,6 +186,7 @@ export function openStartScreen(options: StartScreenOptions): { close(): void } 
   return {
     close() {
       closed = true;
+      loader.stop();
       window.removeEventListener('dragenter', onDragEnter);
       window.removeEventListener('dragover', onDragOver);
       window.removeEventListener('dragleave', onDragLeave);

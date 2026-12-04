@@ -25,7 +25,7 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 15. `apps/clicker/README.md`: what it is, how to run it, controls, how it uses the kit. _Requirements: 12.5_
 - [x] 16. Final check: `npx tsc --noEmit` and the narrow tests green; no `any` in exported types, no `@ts-ignore`, no `console.log`; every colour from tokens; only owned files changed. _Requirements: 11.1, 12.1 to 12.4_
 - [x] 17. After issue #8 is on `main`: merge `main` (the branch is already pushed, so no rebase), replace the lookup in the adapter with plain imports, keep the `pdf` barrel behind a lazy `import()`, and delete `view/stand-in/`. _Requirements: 12.2, 12.3_
-- [ ] 18. After issue #4 is on `main`: check pairing, the virtual phone and the pairing layer by hand, and adjust `view/phone.ts` only if the overlay behaves differently from the assumptions in `design.md`. _Requirements: 6.1 to 6.10_
+- [x] 18. After issue #4 is on `main`: check pairing, the virtual phone and the pairing layer by hand, and adjust `view/phone.ts` only if the overlay behaves differently from the assumptions in `design.md`. _Requirements: 6.1 to 6.10_
 - [x] 19. Notes before the talk: previous and next slide steps inside the notes panel that keep the text area focused, a status line for a browser that will not store or save notes, and focus back on the stage when the panel closes. _Requirements: 9.5, 9.6_
 - [x] 20. "Forget my notes": pure `forgetNotes` in `view/forget.ts` with unit tests, the control and its confirm step in the notes panel, the note on the pad cleared. _Requirements: 9.7, 9.8, 9.9_
   - [x] 20.1 Property test: Property 14 (forgetting removes the notes and nothing else). _Requirements: 9.7, 9.8_
@@ -35,3 +35,13 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 24. Start screen dressing in `view/decor.ts` and `clicker.css`: moon and bats behind the heading, cobweb, fog, candle; still under reduced motion; tests for `cobwebPath`, for keyframes that touch only transform and opacity, and for motion living only inside the reduced-motion query. _Requirements: 11.3, 11.4, 11.5_
 - [x] 25. Keep the chrome, the hint and the notes panel clear of the kit's virtual phone while it is on the stage. First done with a 230 px strip at the right; replaced by task 26. _Requirements: 10.6_
 - [x] 26. Lift the virtual phone above the bar with `--pl-ghost-bottom` on the mount and take the bar's extra padding away; hint left of the phone, notes on the left while it shows. Skip keys another handler took. Keep a pad that reports `closed`, and close it before asking for a new one. Unit tests for all three. _Requirements: 6.12, 8.2, 10.6_
+
+## Round 2: look and feel (issue #46)
+
+- [x] 27. Pure helpers with tests: loader progress (`view/loader.ts`), the lesson order (`view/coach.ts`), spotlight ease (`view/spotlight.ts`), ink taper (`view/ink-shape.ts`), the `?` key. _Requirements: 13.1, 13.6, 13.9, 13.10, 13.12_
+- [x] 28. Start screen: hero drop area with the loader and the drag-over state, depth (vignette, grain, glow), three steps in place of the key list. _Requirements: 13.1, 13.3, 13.4_
+- [x] 29. Presenter transitions: slide change with direction, spotlight ease, notes panel and cards in and out, first-slide loader. _Requirements: 13.2, 13.5, 13.6, 13.7_
+- [x] 30. Chrome in three plaques with a heavier timer, the lesson cards, the keys sheet. _Requirements: 13.8, 13.9, 13.10_
+- [x] 31. The connect moment and the first-point pulse; tapered ink and an eased trail; press, hover and focus states on every button. _Requirements: 13.11, 13.12, 13.13_
+- [x] 31a. One laser source at a time (`pointAllowed` in `view/holds.ts`, with tests), and rings that can overlap. _Requirements: 13.11, 13.12_
+- [x] 32. Look at it at 1280 x 720 and 1920 x 1080 with the keyboard, the virtual phone and a second tab as the phone; fix what looks weak; list the hooks that changed. _Requirements: 13.14_

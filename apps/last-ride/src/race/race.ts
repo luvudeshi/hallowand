@@ -24,8 +24,21 @@ import { stepRival } from './rivals';
 import type { RivalContext } from './rivals';
 import { createRivals } from './roster';
 import { isAhead, withPlaces } from './standings';
-import type { BumpState, RaceConfig, RaceEvent, RaceInput, RacePhase, RaceState, Side } from './types';
+import type {
+  BoostState,
+  BumpState,
+  DriftState,
+  FieldState,
+  RaceConfig,
+  RaceEvent,
+  RaceInput,
+  RacePhase,
+  RaceState,
+  Rival,
+  Side,
+} from './types';
 import { CURVE_PUSH, HEARSE_HALF_LENGTH, HEARSE_HALF_WIDTH, LIVES, MAX_DT, createGame, stepGame } from './wrapped';
+import type { GameState } from './wrapped';
 
 const EPS = 1e-9;
 
@@ -47,12 +60,12 @@ export function cleanConfig(config: Partial<RaceConfig> = {}): RaceConfig {
   };
 }
 
-function cleanDt(dt: unknown): number {
+export function cleanDt(dt: unknown): number {
   if (typeof dt !== 'number' || !Number.isFinite(dt) || dt <= 0) return 0;
   return Math.min(dt, MAX_DT);
 }
 
-function cleanInput(input: RaceInput): CleanInput {
+export function cleanInput(input: RaceInput): CleanInput {
   const steer = typeof input.steer !== 'number' || Number.isNaN(input.steer) ? 0 : input.steer;
   return {
     steer: Math.max(-1, Math.min(1, steer)),
@@ -117,30 +130,63 @@ function stepCountdown(state: RaceState, dt: number): RaceState {
   return { ...state, countdown: left, count, events };
 }
 
-/** One step of the race itself. The order of the parts is the data flow in the spec's design.md. */
-function stepRacing(state: RaceState, input: CleanInput, dt: number): RaceState {
-  const events: RaceEvent[] = [];
-  const before = state.game;
+// ---- The parts of one racing step for one kart. The one-player step and the two-player step
+// (duel.ts) both call these, in the order of the data flow in the spec's design.md.
+
+/** The kart's own fields a step reads. A RaceState and a two-player seat both have them. */
+export interface KartLike {
+  readonly game: GameState;
+  readonly drift: DriftState;
+  readonly boost: BoostState;
+  readonly bump: BumpState;
+  readonly clean: number;
+}
+
+/** A kart after its own driving, before the rivals move. */
+export interface Driven {
+  readonly stepped: GameState; // the wrapped game after the step: lent lives, hazards not yet thinned
+  readonly candles: number;
+  readonly clean: number;
+  readonly safe: number;
+  readonly drift: DriftState;
+  readonly boost: BoostState;
+  readonly bump: BumpState; // the bump timers run down; a rival may still bump the kart this step
+  readonly pace: number;
+}
+
+/**
+ * The kart's own driving: drift and spending, the wrapped game with a scaled dt, lanterns,
+ * hits and candles, a relit candle, the boost timer and the bump timers. Pushes events in order.
+ */
+export function driveKart(
+  kart: KartLike,
+  input: CleanInput,
+  dt: number,
+  autoDrift: boolean,
+  raceDistance: number,
+  events: RaceEvent[],
+): Driven {
+  const before = kart.game;
 
   // Drift and spending, from where the kart is now. A steer the kerb holds back is no drift.
   const bend = before.curvature * before.speed * before.speed * CURVE_PUSH;
   const held = { ...input, steer: kerbSteer(input.steer, before.x, bend, dt) };
-  const want = wantsDrift(before, held, state.config.autoDrift);
-  let { drift, boost } = updateDrift(state.drift, state.boost, want, input.shake, dt, events);
+  const want = wantsDrift(before, held, autoDrift);
+  let { drift, boost } = updateDrift(kart.drift, kart.boost, want, input.shake, dt, events);
 
   // The wrapped game, stepped with a scaled dt: faster in a boost, slower just after a bump.
   // The kerb trims the steer, so steering alone never takes the kart off the road.
-  const pace = boost.factor * (state.bump.slow > 0 ? BUMP_PACE : 1);
-  const pushed = state.bump.pushTime > 0 ? state.bump.push * BUMP_STEER : 0;
+  const pace = boost.factor * (kart.bump.slow > 0 ? BUMP_PACE : 1);
+  const pushed = kart.bump.pushTime > 0 ? kart.bump.push * BUMP_STEER : 0;
   const steer = kerbSteer(Math.max(-1, Math.min(1, input.steer + pushed)), before.x, bend, dt * pace);
   // The game is lent spare lives for the step, so it never ends the race by itself.
   const lent = { ...before, lives: before.lives + SPARE_LIVES };
-  const stepped = stepGame(lent, { steer, gas: input.gas, brake: input.brake }, dt * pace, state.raceDistance);
+  const stepped = stepGame(lent, { steer, gas: input.gas, brake: input.brake }, dt * pace, raceDistance);
 
   // What the game reported: a lantern feeds the charge, a hit takes a candle, the charge,
   // the drift and the boost away, and starts the safe time.
   let candles = before.lives;
-  let clean = state.clean + Math.max(0, stepped.game.distance - before.distance);
+  let clean = kart.clean + Math.max(0, stepped.game.distance - before.distance);
   let safe = stepped.game.invulnerable;
   for (const e of stepped.events) {
     if (e.type === 'gameover') continue; // the race says when it is over
@@ -166,72 +212,125 @@ function stepRacing(state: RaceState, input: CleanInput, dt: number): RaceState 
     events.push({ type: 'candle', lives: candles, source: 'clean' });
   }
   boost = tickBoost(boost, dt, events);
-  const pushTime = Math.max(0, state.bump.pushTime - dt);
-  let bump: BumpState = {
-    slow: Math.max(0, state.bump.slow - dt),
-    push: pushTime > 0 ? state.bump.push : 0,
+  const pushTime = Math.max(0, kart.bump.pushTime - dt);
+  const bump: BumpState = {
+    slow: Math.max(0, kart.bump.slow - dt),
+    push: pushTime > 0 ? kart.bump.push : 0,
     pushTime,
   };
+  return { stepped: stepped.game, candles, clean, safe, drift, boost, bump, pace };
+}
+
+/**
+ * A bump is a shove, never a crash: if the moved rival touches the kart, both are nudged apart
+ * and lose a little pace. Returns null when they do not touch.
+ */
+export function bumpKart(next: Rival, kart: GameState, events: RaceEvent[]): { rival: Rival; bump: BumpState } | null {
+  const touching =
+    next.bump <= 0 &&
+    Math.abs(next.z - kart.distance) < HEARSE_HALF_LENGTH + RIVAL_HALF_LENGTH &&
+    Math.abs(next.x - kart.x) < HEARSE_HALF_WIDTH + RIVAL_HALF_WIDTH;
+  if (!touching) return null;
+  const px = kart.x;
+  const side: Side = next.x > px ? 1 : next.x < px ? -1 : next.id % 2 === 0 ? 1 : -1;
+  events.push({ type: 'bump', rival: next.id, side });
+  const bump: BumpState = { slow: BUMP_SECONDS, push: side === 1 ? -1 : 1, pushTime: BUMP_PUSH_SECONDS };
+  const x = Math.max(-RIVAL_X_LIMIT, Math.min(RIVAL_X_LIMIT, next.x + side * BUMP_NUDGE));
+  return { rival: { ...next, x, bump: BUMP_SECONDS }, bump };
+}
+
+/** The line, or the last candle out. `time` is the race clock before the step. */
+export function endOf(
+  before: GameState,
+  stepped: GameState,
+  raceDistance: number,
+  time: number,
+  dt: number,
+  candles: number,
+): { phase: RacePhase; finishTime: number | null } {
+  if (stepped.distance >= raceDistance) {
+    const driven = stepped.distance - before.distance;
+    const part = driven > 0 ? Math.max(0, Math.min(1, (raceDistance - before.distance) / driven)) : 0;
+    return { phase: 'finished', finishTime: time + part * dt };
+  }
+  return { phase: candles <= 0 ? 'dnf' : 'racing', finishTime: null };
+}
+
+/** Lap lines crossed in the step; each relights one candle. `time` is the race clock after the step. */
+export function lapsOf(
+  oldLap: number,
+  laps: number,
+  lapLength: number,
+  distance: number,
+  phase: RacePhase,
+  candles: number,
+  time: number,
+): { lap: number; candles: number; events: RaceEvent[] } {
+  const lap = Math.max(oldLap, Math.min(laps, Math.floor(distance / lapLength) + 1));
+  const events: RaceEvent[] = [];
+  let lit = candles;
+  for (let n = oldLap + 1; n <= lap; n += 1) {
+    events.push({ type: 'lap', lap: n, time });
+    if (phase === 'racing' && lit < LIVES) {
+      lit += 1;
+      events.push({ type: 'candle', lives: lit, source: 'lap' });
+    }
+  }
+  return { lap, candles: lit, events };
+}
+
+/** The game as the race hands it on: the real candles, the safe time, the thinned road. */
+export function handOn(
+  stepped: GameState,
+  fromId: number,
+  field: FieldState,
+  candles: number,
+  safe: number,
+  phase: RacePhase,
+): { game: GameState; field: FieldState } {
+  const road = thinField(stepped.obstacles, fromId, field);
+  return {
+    game: {
+      ...stepped,
+      lives: Math.max(0, candles),
+      invulnerable: safe,
+      gameOver: phase === 'dnf',
+      obstacles: road.obstacles,
+    },
+    field: road.field,
+  };
+}
+
+/** One step of the race itself. The order of the parts is the data flow in the spec's design.md. */
+function stepRacing(state: RaceState, input: CleanInput, dt: number): RaceState {
+  const events: RaceEvent[] = [];
+  const before = state.game;
+  const driven = driveKart(state, input, dt, state.config.autoDrift, state.raceDistance, events);
+  let bump = driven.bump;
 
   // The rivals, moved by the real dt.
   const ctx: RivalContext = {
     seed: state.seed,
     curveScale: state.config.curveScale,
     rivalPace: state.config.rivalPace,
-    game: stepped.game,
-    playerSpeed: stepped.game.speed * pace,
+    game: driven.stepped,
+    playerSpeed: driven.stepped.speed * driven.pace,
     time: state.time,
     raceDistance: state.raceDistance,
   };
   const moved = state.rivals.map((r) => {
     const next = stepRival(r, state.rivals, ctx, dt);
-    // A bump is a shove, never a crash: both are nudged apart and lose a little pace.
-    const touching =
-      next.bump <= 0 &&
-      Math.abs(next.z - stepped.game.distance) < HEARSE_HALF_LENGTH + RIVAL_HALF_LENGTH &&
-      Math.abs(next.x - stepped.game.x) < HEARSE_HALF_WIDTH + RIVAL_HALF_WIDTH;
-    if (!touching) return next;
-    const px = stepped.game.x;
-    const side: Side = next.x > px ? 1 : next.x < px ? -1 : next.id % 2 === 0 ? 1 : -1;
-    events.push({ type: 'bump', rival: next.id, side });
-    bump = { slow: BUMP_SECONDS, push: side === 1 ? -1 : 1, pushTime: BUMP_PUSH_SECONDS };
-    const x = Math.max(-RIVAL_X_LIMIT, Math.min(RIVAL_X_LIMIT, next.x + side * BUMP_NUDGE));
-    return { ...next, x, bump: BUMP_SECONDS };
+    const hit = bumpKart(next, driven.stepped, events);
+    if (hit === null) return next;
+    bump = hit.bump;
+    return hit.rival;
   });
 
-  // The line, or the last candle out.
-  let phase: RacePhase = 'racing';
-  let finishTime: number | null = null;
-  if (stepped.game.distance >= state.raceDistance) {
-    const driven = stepped.game.distance - before.distance;
-    const part = driven > 0 ? Math.max(0, Math.min(1, (state.raceDistance - before.distance) / driven)) : 0;
-    finishTime = state.time + part * dt;
-    phase = 'finished';
-  } else if (candles <= 0) {
-    phase = 'dnf';
-  }
-
-  // Each lap line relights one candle.
+  const end = endOf(before, driven.stepped, state.raceDistance, state.time, dt, driven.candles);
   const time = state.time + dt;
-  const lap = Math.max(state.lap, Math.min(state.laps, Math.floor(stepped.game.distance / state.lapLength) + 1));
-  const laps: RaceEvent[] = [];
-  for (let n = state.lap + 1; n <= lap; n += 1) {
-    laps.push({ type: 'lap', lap: n, time });
-    if (phase === 'racing' && candles < LIVES) {
-      candles += 1;
-      laps.push({ type: 'candle', lives: candles, source: 'lap' });
-    }
-  }
-
-  // The game as the race hands it on: the real candles, the safe time, the thinned road.
-  const road = thinField(stepped.game.obstacles, before.nextObstacleId, state.field);
-  const game = {
-    ...stepped.game,
-    lives: Math.max(0, candles),
-    invulnerable: safe,
-    gameOver: phase === 'dnf',
-    obstacles: road.obstacles,
-  };
+  const lapped = lapsOf(state.lap, state.laps, state.lapLength, driven.stepped.distance, end.phase, driven.candles, time);
+  const { game, field } = handOn(driven.stepped, before.nextObstacleId, state.field, lapped.candles, driven.safe, end.phase);
+  const { phase, finishTime } = end;
 
   // Places, and who passed whom.
   const placed = withPlaces(moved, game.distance, finishTime);
@@ -244,7 +343,7 @@ function stepRacing(state: RaceState, input: CleanInput, dt: number): RaceState 
     if (!was && now) events.push({ type: 'overtaken', rival: r.id, position: placed.position });
   });
 
-  events.push(...laps);
+  events.push(...lapped.events);
   if (finishTime !== null) events.push({ type: 'finish', place: placed.position, time: finishTime });
   if (phase === 'dnf') events.push({ type: 'gameover', score: game.score }, { type: 'dnf' });
 
@@ -255,19 +354,19 @@ function stepRacing(state: RaceState, input: CleanInput, dt: number): RaceState 
     time,
     rivals: placed.rivals,
     position: placed.position,
-    lap,
+    lap: lapped.lap,
     progress: Math.max(0, Math.min(1, game.distance / state.raceDistance)),
     finished: phase === 'finished',
     dnf: phase === 'dnf',
     finishTime,
     finishPlace: phase === 'finished' ? placed.position : null,
-    drift,
-    boost,
+    drift: driven.drift,
+    boost: driven.boost,
     bump,
-    field: road.field,
-    clean,
-    pace,
-    displaySpeed: game.speed * pace,
+    field,
+    clean: driven.clean,
+    pace: driven.pace,
+    displaySpeed: game.speed * driven.pace,
     events,
   };
 }

@@ -76,13 +76,13 @@ export function mummyKart(): KartSpec {
     body.ball(0.085, teal, { p: [side * 0.25, 1.0, -0.86], s: [1, 0.9, 1] }, 8, 6);
     body.cyl(0.055, 0.045, 0.24, TINTS.stoneDark, { p: [side * 0.2, 0.27, -1.0], r: [Math.PI / 2, 0, 0] }, 7);
     exhausts.push([side * 0.2, 0.27, -1.13]);
-    // Strips of bandage streaming from the tail.
+    // Strips of bandage streaming from the tail, fanning out so they show from behind.
     strip(body, [
       [side * 0.34, 0.5, -1.02],
-      [side * 0.44, 0.62, -1.22],
-      [side * 0.36, 0.5, -1.4],
-      [side * 0.46, 0.56, -1.56],
-    ]);
+      [side * 0.54, 0.72, -1.2],
+      [side * 0.62, 0.54, -1.36],
+      [side * 0.82, 0.68, -1.5],
+    ], 0.055);
   }
   tailLights({ body, brakes }, [
     [0.24, 0.42, -1.1],
@@ -148,25 +148,28 @@ export function mummyKart(): KartSpec {
       [side * 0.24, 0.9, 0.3],
     ], 0.03);
   }
-  // Long ends flying off the back of his head and shoulder.
+  // Long ends flying off the back of his head and shoulders. They fan out to both sides,
+  // so from behind they read as ribbons and not as dots.
   strip(rider, [
-    [-0.08, 1.58, cz - 0.17],
-    [-0.2, 1.68, cz - 0.5],
-    [-0.1, 1.54, cz - 0.82],
-    [-0.24, 1.62, cz - 1.14],
-    [-0.16, 1.5, cz - 1.34],
-  ], 0.05);
+    [-0.1, 1.58, cz - 0.17],
+    [-0.34, 1.74, cz - 0.42],
+    [-0.5, 1.6, cz - 0.7],
+    [-0.72, 1.76, cz - 0.94],
+    [-0.84, 1.62, cz - 1.12],
+  ], 0.06);
   strip(rider, [
-    [0.14, 1.36, cz - 0.16],
-    [0.3, 1.3, cz - 0.46],
-    [0.2, 1.4, cz - 0.76],
-    [0.32, 1.28, cz - 1.02],
-  ], 0.045);
+    [0.16, 1.36, cz - 0.16],
+    [0.4, 1.32, cz - 0.38],
+    [0.54, 1.48, cz - 0.64],
+    [0.74, 1.34, cz - 0.86],
+    [0.88, 1.46, cz - 1.02],
+  ], 0.055);
   strip(rider, [
     [0.05, 1.68, cz - 0.08],
-    [0.1, 1.78, cz - 0.3],
-    [0.04, 1.72, cz - 0.52],
-  ], 0.035);
+    [0.14, 1.83, cz - 0.26],
+    [0.02, 1.78, cz - 0.48],
+    [0.12, 1.84, cz - 0.66],
+  ], 0.04);
 
   return {
     body,

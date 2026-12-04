@@ -205,7 +205,7 @@ export function witchKart(): KartSpec {
 
   return {
     body,
-    glows: [{ sculpt: glow, color: accent, strength: 2.8 }],
+    glows: [{ sculpt: glow, color: mix(accent, TOKENS.ink, 0.4), strength: 2.2 }],
     rider,
     riderGlows: [{ sculpt: riderGlow, color: accent }],
     seat: [0, 0.84, cz],

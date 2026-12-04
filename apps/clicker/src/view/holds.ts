@@ -50,3 +50,29 @@ export function isSpotlight(holds: Holds): boolean {
 export function isInking(holds: Holds): boolean {
   return holds.inkZone || holds.inkMouse;
 }
+
+/** Where a laser point came from: the mouse on the stage, or the phone. */
+export type PointSource = 'mouse' | 'phone';
+
+export interface PointContext {
+  readonly holds: Holds;
+  /** The connected phone is the virtual one, which only repeats the mouse, a little late. */
+  readonly virtualPad: boolean;
+  /** The mouse pointer is over the stage. */
+  readonly mouseOnStage: boolean;
+}
+
+/**
+ * May this source move the laser (and the ink) right now? Two sources at once make the dot
+ * and a stroke jump between two places, so while one is drawing the other waits, and the
+ * virtual phone gives way to the mouse it copies. For any context at least one source may.
+ */
+export function pointAllowed(source: PointSource, context: PointContext): boolean {
+  const { holds, virtualPad, mouseOnStage } = context;
+  if (source === 'phone') {
+    if (holds.inkMouse) return false;
+    return !(virtualPad && mouseOnStage);
+  }
+  // The mouse waits only while a real phone is the one drawing.
+  return !(holds.inkZone && !holds.inkMouse && !virtualPad);
+}
