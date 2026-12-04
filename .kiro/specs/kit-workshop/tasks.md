@@ -60,7 +60,7 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## Issue #104: a true neutral pose
 
-- [ ] 31. Add `hold.ts` with `holdFor`, `holdChanged`, `startSettle` and `settleStep`, with unit tests and property 9. _Requirements: 14.1, 14.2_
-- [ ] 32. In `page.ts`, start the count in `apply` when the hold changed and re-centre the preview pad from a `raw` listener. Leave the real pad alone. _Requirements: 14.1, 14.4_
-- [ ] 33. In `hand.ts`, put the aim back in the middle when Point goes off. _Requirements: 14.3_
-- [ ] 34. Read the meters at rest in the running Workshop for each click order, before and after, and check that the aim pad and the tilt track still move the readings. _Requirements: 14_
+- [x] 31. Add `hold.ts` with `holdFor`, `holdChanged`, `startSettle` and `settleStep`, with unit tests and property 9. _Requirements: 14.1, 14.2_
+- [x] 32. In `page.ts`, start the count in `apply` when the hold changed and re-centre the preview pad from a `raw` listener. Leave the real pad alone. _Requirements: 14.1, 14.4_
+- [x] 33. In `hand.ts`, put the aim back in the middle when Point goes off. _Requirements: 14.3_
+- [x] 34. Read the meters at rest in the running Workshop for each click order, before and after, and check that the aim pad and the tilt track still move the readings. _Requirements: 14_
