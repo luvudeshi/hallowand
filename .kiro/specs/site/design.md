@@ -392,3 +392,51 @@ Step numbers: display face, `clamp(3.5rem, 5vw, 4.5rem)` (56 px at 1280 px wide 
 ### Tests
 
 `tests/unit/site-style.test.ts`: the section follows the hero and comes before `#apps`; three steps in order; both app links with the hero's words and no second `.button`; the two lines of what to expect; the no-phone line; the hero link to `#try`; `.try-go` answers a press; the step number's size at 1280 px; no "virtual phone" left on the page. The link counts and the `h2` count go up by one.
+
+## Kit first (issue #79)
+
+### Order (14.1 to 14.8)
+
+Hero, `#workshop`, `#build`, `#apps`, `#try`, footer. The apps come before the steps, so the steps read as "now try one of them". The skip link goes to `#workshop`.
+
+Hero row: `a.button` "Build a controller" to `/kit/workshop/`, then `a.quiet` "Play Last Ride" and `a.quiet` "Present with Clicker". "How to try it" goes: with the longer first button the row would wrap at 1280 px. The note becomes "No phone? Borrow a ghost one. Everything here also runs from the keyboard."
+
+Top bar: "Workshop" and "GitHub" at every width; "The apps" and "Code" from 700 px up (`.wide-only`, as before).
+
+### The Workshop section (14.4, 14.5, 14.9)
+
+```html
+<section class="section wrap" id="workshop" aria-labelledby="workshop-title">
+  <div class="section-head reveal"> h2#workshop-title "Design it. Try it. Copy it." + one sentence </div>
+  <div class="kit-flow reveal">
+    <a class="shot" href="/kit/workshop/" aria-label="Open the Workshop">
+      <span class="shot-bar"> ring dot + "kit/workshop" in mono </span>
+      <img class="shot-pic" src="/site/shots/workshop.png" width="1280" height="720" alt="..." />
+    </a>
+    <div class="kit-steps">
+      <ol class="steps steps-stack" role="list"> three li, as in #try </ol>
+      <a class="try-go" href="/kit/workshop/">Open the Workshop (arrow)</a>
+    </div>
+  </div>
+</section>
+```
+
+- `a.shot` is framed like `.code`: the same border, radius, ink-2 ground, a top bar with a ring dot and a mono label, and a soft ember glow under it. Hover lights the border ember; a press sinks it to 0.99, like a card.
+- From 900 px up the picture takes about three fifths of the row and the steps stack beside it, number on the left (`.steps-stack` keeps the phone layout of `.steps`). Below 900 px the steps go under the picture.
+- `.kit-flow` sets `--accent: var(--ember)`, so `a.try-go` is the ember outline of 13.2, not a second filled button.
+
+### Words (14.4, 14.6, 14.7)
+
+| Place | Words |
+|---|---|
+| Beside the heading | The Workshop is a page in the kit. Lay out the phone, watch what your page receives, then take the code. |
+| Step 1 | Pick the motions and buttons. / Start from a racing wheel, a slide remote or a blank phone. |
+| Step 2 | Try it with your phone, or a ghost one. / Each tilt and tap shows up as your page would get it. |
+| Step 3 | Copy the code into your page. / One `connect()` call and a few handlers. |
+| `#build` heading | Or start from ten lines. |
+| `#apps` beside the heading | The kit is the skeleton: pairing, motion and gestures in one small folder. These two examples are built on it, each in its own folder. They share the kit and nothing else. |
+| `#try` beside the heading | Start with Last Ride. You need a laptop and a phone, and nothing to install on either. |
+
+### Tests (14.1 to 14.12)
+
+`tests/unit/site-style.test.ts`: the section order; the one ember button says "Build a controller" and opens `/kit/workshop/`; the hero row order and no "How to try it"; the nav order; the Workshop section's heading, picture link, image file (PNG, 1280 x 720), three steps and outlined link; the build heading and its two links; the skip link; `.shot` answers a press; reveal counts. The pictures at 1280 x 720, 1440 x 900 and 390 x 844 check 14.11.
