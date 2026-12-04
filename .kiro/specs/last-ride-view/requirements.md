@@ -125,23 +125,30 @@ next and how well I did.
 #### Acceptance criteria
 
 1. WHEN the page opens THE SYSTEM SHALL show a title screen over the live scene with the name of the game,
-   one line on how to drive with a phone, one line on the keyboard, and a start button.
+   one line on the keyboard, a start button, a button to summon the phone, and a sound button. Once a
+   phone is connected it SHALL also show one line on how to drive with the phone.
 2. WHEN the player presses Enter, presses the start button, or presses the gas zone on the pad while the
    title screen is shown THE SYSTEM SHALL start a new race.
 3. WHEN the player presses P or Escape during a race THE SYSTEM SHALL pause, and the same key or the
    resume button shall carry on.
 4. WHEN the page loses focus or is hidden during a race THE SYSTEM SHALL pause.
 5. WHEN the race reports a finish THE SYSTEM SHALL show the place, the race time, the best time, whether
-   this is a new best, and a button to ride again.
+   this is a new best, a results table of all eight racers by name in place order, and a button to ride
+   again. A racer still on the road SHALL be shown as "still riding".
 6. WHEN the logic reports game over THE SYSTEM SHALL show that the candles are out, the distance covered,
    and a button to ride again.
 7. THE SYSTEM SHALL keep the best time and the best score in `localStorage` under one key. The stored best
    time shall never go up and the stored best score shall never go down.
 8. IF `localStorage` cannot be read or written, or holds something unreadable, THEN THE SYSTEM SHALL carry
    on with the records held in memory only.
-9. WHEN an end screen has been shown for less than 0.8 seconds THE SYSTEM SHALL ignore the gas zone and the
-   Enter key, so that a held input cannot skip the result.
+9. WHEN an end screen has been shown for less than 0.8 seconds THE SYSTEM SHALL ignore the gas zone, the
+   Enter key and the R key, so that a held input cannot skip the result.
 10. THE SYSTEM SHALL make every button reachable by keyboard, with a visible focus ring in `--spectral`.
+11. WHEN the player presses R or a "Ride again" button THE SYSTEM SHALL start a new race at once. The
+    control SHALL be offered during a race, on the pause screen and on both end screens, because a parked
+    player never ends a race. On the title screen R SHALL do nothing.
+12. WHILE a race is in progress THE SYSTEM SHALL show small "Pause" and "Ride again" buttons that name
+    their keys, placed where they cover no HUD plaque.
 
 ### Requirement 5: Keyboard
 
@@ -160,6 +167,8 @@ game at once.
 5. WHEN the page loses focus THE SYSTEM SHALL treat every key as released.
 6. THE SYSTEM SHALL accept the keyboard at all times, whether or not a pad is connected.
 7. WHEN M is pressed THE SYSTEM SHALL switch the sound off or on.
+8. WHEN Enter or Space is pressed while a button has the focus THE SYSTEM SHALL leave the key to that
+   button, so that one press never does two things.
 
 ### Requirement 6: Phone
 
@@ -168,9 +177,11 @@ steers the kart and a shake fires the boost.
 
 #### Acceptance criteria
 
-1. WHEN the page opens THE SYSTEM SHALL call `connect()` from `planchette` once, with app name "Last Ride"
-   and a landscape layout: gestures `['tilt', 'shake']`; zone `brake` (left, hold) and zone `gas` (right,
-   hold); displays `place` (text), `lap` (text), `speed` (number), `boost` (meter) and `status` (text).
+1. WHEN the player presses "Summon your phone" THE SYSTEM SHALL call `connect()` from `planchette`, with
+   app name "Last Ride", its own pairing layer as the mount, and a landscape layout: gestures
+   `['tilt', 'shake']`; zone `brake` (left, hold) and zone `gas` (right, hold); displays `place` (text),
+   `lap` (text), `speed` (number), `boost` (meter) and `status` (text). It SHALL not call `connect()`
+   again while a pad is connected or being asked for.
 2. WHEN the pad sends a `tilt` event THE SYSTEM SHALL use its `steer` value as the steering input.
 3. WHILE the pad's `gas` zone is held THE SYSTEM SHALL apply the gas, and WHILE its `brake` zone is held it
    SHALL brake.
@@ -178,13 +189,18 @@ steers the kart and a shake fires the boost.
 5. WHILE a pad is connected THE SYSTEM SHALL send `place`, `lap`, `speed`, `boost` and `status` to it with
    `pad.display()`, no more than 10 times a second, and only the values that changed.
 6. WHEN the logic reports a `hit` event THE SYSTEM SHALL call `pad.vibrate(80)`. WHEN the race reports a
-   `boost` event THE SYSTEM SHALL call `pad.vibrate([40, 60, 40])`.
+   `boost` event THE SYSTEM SHALL call `pad.vibrate([40, 60, 40])`. WHEN the race reports a `bump` event
+   THE SYSTEM SHALL call `pad.vibrate(30)`.
 7. WHEN the pad's status becomes `reconnecting` or `closed` THE SYSTEM SHALL release the pad's gas, brake
    and steering, and pause a race in progress.
 8. IF `connect()` throws, rejects or never resolves THEN THE SYSTEM SHALL keep running with the keyboard,
    and shall tell the player in one sentence that the keyboard drives.
 9. THE SYSTEM SHALL add the keyboard and pad steering together and clamp the sum to -1..1. Gas is on when
    either source asks for it, and so are the brake and the boost.
+10. WHILE the kit's pairing screen is up THE SYSTEM SHALL show its own button "Drive with the keyboard
+    instead" above it, which puts the pairing layer away and hands the focus back to the game.
+11. WHEN the pad's gas zone is pressed on the title screen, the pause screen or an end screen THE SYSTEM
+    SHALL start or carry on the race, as Enter does.
 
 ### Requirement 7: Sound
 
@@ -206,6 +222,10 @@ race feels alive, but only after I have acted.
 8. WHILE the game is paused, on the title screen or ended THE SYSTEM SHALL fade the engine out.
 9. THE SYSTEM SHALL synthesise every sound with Web Audio.
 10. IF Web Audio is missing or the context cannot start THEN THE SYSTEM SHALL carry on silently.
+11. WHEN the race reports a `charge` event THE SYSTEM SHALL play a short note, higher for a higher
+    tier, and WHEN it reports a `bump` event a short dull knock.
+12. THE SYSTEM SHALL remember the sound choice in `localStorage` and carry on without it if storage is
+    blocked.
 
 ### Requirement 8: The frame loop
 
@@ -217,8 +237,9 @@ feels fair.
 1. THE SYSTEM SHALL draw with `requestAnimationFrame` and advance the race in fixed steps of 1/60 second.
 2. WHEN a frame takes long THE SYSTEM SHALL run at most 5 race steps for it and drop the rest of the time,
    so that the game can never fall into a catch-up spiral.
-3. THE SYSTEM SHALL draw between two race states by blending the kart position and distance, so that
-   motion stays smooth on screens faster than 60 Hz.
+3. THE SYSTEM SHALL draw between two race states by blending the distance, the kart position and each
+   rival's position, so that motion stays smooth on screens faster than 60 Hz. It SHALL never blend a new
+   race with the old one.
 4. THE SYSTEM SHALL pass every event of every race step to sound, vibration and the screens exactly once.
 5. THE SYSTEM SHALL draw static art (sky, moon, horizon layers, roadside scenery, rival karts) once into
    cached bitmaps and reuse them until the canvas size or pixel ratio changes.
@@ -284,9 +305,10 @@ costs one edit.
 3. THE SYSTEM SHALL keep projection, roadside rules, HUD layout and formatting, input mapping, the loop
    accumulator, the screen state machine, record keeping, effect maths and tone maths free of the DOM, so
    that they run in Node.
-4. WHILE the logic of issue #6 or the race layer of issue #16 is not on `origin/main` THE SYSTEM SHALL run
-   on a stand-in with the same signatures, kept in clearly named files inside `view/`, and each stand-in
-   shall be deleted when the real code lands.
+4. THE SYSTEM SHALL run on the real logic (issue #6) and the real race layer (issue #16), with no stand-in
+   left in `view/`. The adapter SHALL make each race with `createRace(seed, { lapLength: 550 })` (about a
+   minute), read events from `RaceState.events`, show `RaceState.displaySpeed` as the speed, and place each
+   rival at its own `z` and `x`.
 
 ### Requirement 13: The app explains itself
 

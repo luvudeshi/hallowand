@@ -30,8 +30,7 @@ apps/last-ride/
     │   └── synth.ts         Web Audio graph, created on first input
     └── view/
         ├── logic.ts         THE ADAPTER: only file that imports ../logic and ../race
-        ├── stand-in-race.ts stand-in for #16 until it is on origin/main
-        ├── ride.ts          pure: the view's own types (RideSnapshot, RideEvent, RideInput)
+        ├── ride.ts          pure: the view's own types (RideSnapshot, RideEvent, RideInput, RideStanding)
         ├── palette.ts       pure: token mirror, mix(), alpha()
         ├── rand.ts          pure: hash for scenery placement
         ├── viewport.ts      pure: canvas backing size from CSS size and pixel ratio
@@ -43,6 +42,9 @@ apps/last-ride/
         ├── screens.ts       pure: title / countdown / racing / paused / finished / over
         ├── records.ts       pure: best time and best score
         ├── effects.ts       pure: shake, spark colours, boost glow, sky traffic timing
+        ├── blend.ts         pure: the snapshot between two race steps
+        ├── readouts.ts      pure: the pad layout, the read-outs and their patches
+        ├── art-kit.ts       canvas: shared brushes (poly, oval, glow, flame, pumpkin, lantern)
         ├── art-scenery.ts   canvas: roadside pieces, obstacles, arch, candles
         ├── art-racers.ts    canvas: coffin kart, ghost driver, seven rivals
         ├── sprites.ts       canvas: bitmap cache for every piece of static art
@@ -51,7 +53,7 @@ apps/last-ride/
         ├── draw-hud.ts      canvas: plaques, meters, countdown, cobwebs
         ├── renderer.ts      canvas: one frame from a snapshot
         ├── overlays.ts      DOM: title, pause, finish and game over screens
-        ├── phone.ts         planchette: connect(), layout, display, vibrate
+        ├── phone.ts         planchette: connect(), pad events, display, vibrate
         ├── app.ts           runtime: state, loop, events, storage
         └── last-ride.css    page and overlay styles (tokens only)
 ```
@@ -72,19 +74,30 @@ imports everything; nothing imports `app.ts` except `main.ts`.
 
 ### The adapter and the snapshot
 
-The race layer's exact field names were not public when this was written, so the view never reads a
-`RaceState` directly. `logic.ts` exports:
+The view never reads a `RaceState` directly, so a rename in the logic or the race layer costs one edit.
+`logic.ts` exports:
 
 ```ts
+export const LAP_LENGTH = 550;                                           // metres: three laps take about a minute
 export interface Ride { readonly snapshot: RideSnapshot; readonly events: readonly RideEvent[]; readonly raw: unknown }
-export function newRide(seed: number): Ride;
-export function stepRide(ride: Ride, input: RideInput, dt: number): Ride;
+export function newRide(seed: number): Ride;                             // createRace(seed, { lapLength: LAP_LENGTH })
+export function stepRide(ride: Ride, input: RideInput, dt: number): Ride; // stepRace with { steer, gas, brake, shake }
+export function standingsOf(ride: Ride): RideStanding[];                 // the results table, in place order
 export function roadCurvature(seed: number, distance: number): number;   // logic's curvatureAt
 export const ROAD: { halfWidth: number; laneWidth: number; lanes: number; topSpeed: number; lives: number };
 ```
 
-When #16 lands, only the body of `logic.ts` changes: it imports `createRace` and `stepRace` from `../race`
-and maps the real `RaceState` to `RideSnapshot`. `stand-in-race.ts` is then deleted.
+How the adapter maps a `RaceState`:
+
+- Events come from `RaceState.events` (never `game.events`). `drift-end`, `boost-end` and `dnf` are dropped;
+  the snapshot already says the same thing. A new race already holds `countdown 3`, and `app.ts` handles
+  the events of a new ride as it does those of a step.
+- `speed` is `displaySpeed` (higher in a burst). `gameOver` is `dnf` or the game's own flag.
+- Each rival keeps its `id`, `name`, `z` and `x`. Its `kind` becomes the view's character (`pumpkin`
+  becomes `pumpkin-head`). The renderer draws it `z - distance` metres ahead of the kart.
+- `boost: true` in a `RideInput` becomes `shake: true` for that one step. The race's optional `drift` flag
+  is not used: a hard turn with the gas held drifts by itself.
+- `standingsOf` wraps `standings(state)`: the row whose racer is `'player'` is marked `player`.
 
 ## Components and interfaces
 
@@ -94,13 +107,15 @@ and maps the real `RaceState` to `RideSnapshot`. `stand-in-race.ts` is then dele
 export type RacerCharacter = 'ghost' | 'witch' | 'skeleton' | 'pumpkin-head' | 'vampire' | 'mummy' | 'scarecrow' | 'reaper';
 export type ObstacleKind = 'pumpkin' | 'headstone' | 'ghost' | 'lantern';
 export interface RideObstacle { id: number; kind: ObstacleKind; z: number; x: number; spent: boolean }
-export interface RideRival { id: number; character: RacerCharacter; z: number; x: number }
+export interface RideRival { id: number; character: RacerCharacter; name: string; z: number; x: number }
+export interface RideStanding { place: number; name: string; player: boolean; time: number | null }  // null: still riding
 export interface RideSnapshot {
   seed: number;
   time: number;            // race clock, seconds
   distance: number;        // metres driven
   x: number;               // metres from the road centre
-  speed: number; maxSpeed: number;
+  speed: number;           // m/s, the speed to show (the race's displaySpeed)
+  maxSpeed: number;
   steer: number;           // -1..1, last input, for the lean
   lives: number; lanterns: number; score: number;
   invulnerable: number; offroad: boolean; gameOver: boolean;
@@ -119,6 +134,8 @@ export type RideEvent =
   | { type: 'hit' } | { type: 'lantern'; lanterns: number } | { type: 'offroad' } | { type: 'gameover' }
   | { type: 'countdown'; count: number } | { type: 'go' }
   | { type: 'overtake' } | { type: 'overtaken' } | { type: 'drift-start' }
+  | { type: 'charge'; tier: number }   // the boost meter reached a tier
+  | { type: 'bump' }                   // a rival's kart touched ours
   | { type: 'boost'; tier: number } | { type: 'lap'; lap: number }
   | { type: 'finish'; place: number; time: number };
 export interface RideInput { steer: number; gas: boolean; brake: boolean; boost: boolean }
@@ -137,10 +154,11 @@ export function makeCamera(view: Viewport, kartX: number, distance: number): Cam
 export function scaleAt(camera: Camera, depth: number): number;         // px per metre at `depth` metres ahead
 export function screenY(camera: Camera, depth: number, height?: number): number;
 export function fogAt(depth: number): number;                           // 0 clear .. 1 gone
-export interface RoadSlice { index: number; z: number; depth: number; x: number; y: number; halfWidth: number; scale: number; fog: number }
+export interface RoadSlice { index: number; z: number; depth: number; offset: number; x: number; y: number; halfWidth: number; scale: number; fog: number }
 export function projectRoad(camera: Camera, curvature: (z: number) => number, roadHalfWidth: number): RoadSlice[]; // near to far
-export function centreAt(slices: readonly RoadSlice[], depth: number): number;   // road centre x on screen at a depth
-export interface SpriteBox { x: number; y: number; width: number; height: number; scale: number; fog: number }
+export function offsetAt(slices: readonly RoadSlice[], depth: number): number;   // sideways metres of the bend at a depth
+export function centreAt(camera: Camera, slices: readonly RoadSlice[], depth: number): number;   // road centre x on screen at a depth
+export interface SpriteBox { x: number; y: number; width: number; height: number; scale: number; fog: number; depth: number }
 export function spriteBox(camera: Camera, slices: readonly RoadSlice[], z: number, x: number, widthM: number, heightM: number, liftM?: number): SpriteBox | null;
 ```
 
@@ -169,6 +187,7 @@ export function formatTime(seconds: number): string;        // "1:07.42"
 export function formatSpeed(metresPerSecond: number): string;
 export function formatLap(lap: number, laps: number): string;
 export function formatCount(n: number): string;
+export function formatDistance(metres: number): string;     // "1240 m", for the game over line
 export interface Box { x: number; y: number; w: number; h: number }
 export interface HudLayout {
   scale: number; labelPx: number; valuePx: number; bigPx: number; pad: number;
@@ -186,7 +205,7 @@ export function progressMarks(snapshot: RideSnapshot, strip: Box): { x: number; 
 
 ```ts
 export interface Keys { left: boolean; right: boolean; gas: boolean; brake: boolean }
-export type KeyCommand = keyof Keys | 'boost' | 'boost-space' | 'pause' | 'start' | 'mute';
+export type KeyCommand = keyof Keys | 'boost' | 'boost-space' | 'pause' | 'start' | 'restart' | 'mute';  // KeyR is 'restart'
 export function commandFor(code: string): KeyCommand | null;
 export function applyKey(keys: Keys, code: string, down: boolean): Keys;
 export function easeSteer(current: number, keys: Keys, dt: number): number;
@@ -196,15 +215,20 @@ export function reducePad(pad: PadInput, signal: PadSignal): PadInput;
 export function mergeInput(keySteer: number, keys: Keys, pad: PadInput | null, boost: boolean): RideInput;
 ```
 
-### loop.ts, screens.ts, records.ts, effects.ts, viewport.ts, palette.ts (pure)
+### loop.ts, screens.ts, records.ts, effects.ts, blend.ts, viewport.ts, palette.ts (pure)
 
 ```ts
 export const STEP = 1 / 60; export const MAX_STEPS = 5;
 export function advance(carry: number, frameSeconds: number): { steps: number; carry: number; blend: number };
 
 export type Screen = 'title' | 'racing' | 'paused' | 'finished' | 'over';
-export type ScreenAction = 'start' | 'pause' | 'resume' | 'toggle-pause' | 'blur' | 'finish' | 'gameover';
+export type ScreenAction = 'start' | 'restart' | 'pause' | 'resume' | 'toggle-pause' | 'blur' | 'finish' | 'gameover';
+export const END_HOLD = 0.8;   // seconds an end screen ignores start and ride again
 export function reduceScreen(screen: Screen, action: ScreenAction, sinceShown?: number): Screen;
+export function startsNewRace(before: Screen, after: Screen, action?: ScreenAction): boolean;
+
+export function blendRide(prev: RideSnapshot, next: RideSnapshot, t: number): RideSnapshot;
+export function boostGlow(current: number, boosting: boolean, dt: number): number;   // 0..1, eased
 
 export interface Records { bestTime: number | null; bestScore: number }
 export function parseRecords(raw: string | null): Records;
@@ -230,20 +254,54 @@ export function engineHz(speed: number, topSpeed: number): number;      // ENGIN
 export function engineLevel(speed: number, topSpeed: number, gas: boolean): number;  // 0..1
 export function chimeHz(lanterns: number): number;
 
-export interface Synth { wake(): void; setMuted(muted: boolean): void; isMuted(): boolean;
-  engine(speed: number, topSpeed: number, gas: boolean, on: boolean): void; play(event: RideEvent): void }
+export interface Synth { wake(): void; readonly muted: boolean; setMuted(muted: boolean): void;
+  engine(speed: number, topSpeed: number, gas: boolean, on: boolean): void; play(sound: Sound): void }
 export function createSynth(): Synth;
 ```
 
-`wake()` is called from the first key, pointer or pad zone press. Until then no `AudioContext` exists.
+`Sound` has the same members as `RideEvent`, so `app.ts` passes each event straight to `play`. `wake()` is
+called from the first key, pointer or pad zone press. Until then no `AudioContext` exists. The engine is two
+saws and a sub square through a low-pass filter; every one-shot is a short tone or a burst of filtered noise.
 
-### phone.ts
+### readouts.ts (pure) and phone.ts
 
 ```ts
+// readouts.ts
 export const RIDE_LAYOUT: PadLayout;
-export interface Phone { pad(): PadInput | null; connected(): boolean; show(patch: DisplayPatch): void; vibrate(pattern: number | number[]): void }
-export function summonPhone(mount: HTMLElement, on: { zone(id: string, phase: string): void; shake(): void; status(status: string): void; failed(): void }): Phone;
+export interface Readouts { place: string; lap: string; speed: number; boost: number; status: string }
+export function statusLine(screen: Screen, snapshot: RideSnapshot): string;
+export function readoutsOf(snapshot: RideSnapshot, screen: Screen): Readouts;
+export function readoutPatch(prev: Readouts | null, next: Readouts): DisplayPatch | null;
+
+// phone.ts: the only file that calls the kit
+export type PhoneEvent = 'connected' | 'reconnecting' | 'closed' | 'failed';
+export interface PhoneHandlers { status(event: PhoneEvent): void; gas(): void; shake(): void }
+export interface Phone { summon(): void; readonly input: PadInput | null; readonly connected: boolean; readonly asking: boolean;
+  show(readouts: Readouts): void; vibrate(pattern: number | number[]): void }
+export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone;
 ```
+
+### overlays.ts, app.ts and the page
+
+- `index.html` holds one canvas, a polite live region, the in-race bar ("Pause P", "Ride again R"), four
+  panels (title, paused, finished, over), the pairing layer `#pairing` and the button "Drive with the
+  keyboard instead". `last-ride.css` styles them from the tokens only. Panels sit on the left over a scrim
+  that fades to clear, so the kart and the road stay in view.
+- `overlays.ts` finds those elements and exposes `show(screen)`, `setResult`, `setOver`, `setSound`,
+  `setPhone`, `setPairing` and `say`. It returns `null` if the page is missing a piece, and `app.ts` then
+  stops with one warning. Buttons give up the focus after a click, so Space and Enter go back to the game.
+- **Pairing flow.** The title offers "Start the race" (keyboard, never touches the kit) and "Summon your
+  phone". Summon calls `connect()` with `mount = #pairing`. The kit draws its pairing screen, its ghost
+  phone and its notices inside that layer. The layer lets pointer events through where it is empty, and the
+  view's own "Drive with the keyboard instead" button sits above it while it is asking. After the phone
+  connects the layer stays up (it holds the ghost phone) and the summon button is hidden.
+- **Ride again.** `restart()` in `app.ts` sends the `restart` action: key R, the in-race bar, the pause
+  screen and both end screens. End screens ignore it for `END_HOLD` seconds.
+- **Keys.** One `keydown` and one `keyup` listener on `window`, in the capture phase. Enter and Space are
+  left alone when a button has the focus or the pairing screen is up. Space spends the boost only while no
+  pad is connected; Shift always does.
+- **The arch.** The bone arch stands 14 m past each lap line (`ARCH_AHEAD`), so on the grid it frames the
+  road ahead instead of sitting on the kart. Floating candles hang between the line and the arch.
 
 ## Data models
 
@@ -251,17 +309,19 @@ export function summonPhone(mount: HTMLElement, on: { zone(id: string, phase: st
 - Stored records: `localStorage['planchette.last-ride.records']` holds `{"bestTime": number | null, "bestScore": number}`.
 - Stored sound choice: `localStorage['planchette.last-ride.muted']` holds `"1"` or `"0"`.
 - View constants (`projection.ts`): `SEGMENT_LENGTH 2 m`, `DRAW_DISTANCE 170 m`, `NEAR 2.5 m`,
-  `KART_DEPTH 5.2 m`, `CAMERA_HEIGHT 1.9 m`, `CAMERA_FOLLOW 0.8`, `CURVE_VISUAL 0.012`, `FOG_START 40 m`,
-  `FOG_FULL 165 m`, horizon at 42 percent of the height.
+  `KART_DEPTH 7.5 m`, `CAMERA_HEIGHT 2.6 m`, `CAMERA_FOLLOW 0.8`, `CURVE_VISUAL 0.01`, `FOG_START 36 m`,
+  `FOG_FULL 165 m`, horizon at 42 percent of the height. Focal length in pixels:
+  `max(0.62 * min(width, 2.1 * height), 0.73 * height)`.
+- Race length (`logic.ts`): `LAP_LENGTH 550 m`, three laps.
 - Palette (`palette.ts`): mirrors `--ink`, `--ink-2`, `--ink-3`, `--bone`, `--bone-dim`, `--ember`,
   `--ember-deep`, `--spectral`, `--blood` from `kit/styles/tokens.css`. Every other colour in the view is
   `mix(tokenA, tokenB, t)` or `alpha(token, a)`.
 
 ### Text sizes and contrast
 
-HUD scale `s = min(width / 1280, height / 720)` clamped to 0.5..2. Label `max(12, round(18 s))` px, value
-`max(12, round(30 s))` px, place badge `round(64 s)` px. Plaques are `--ink` at 0.82 opacity with a 1 px
-`--ink-3` border. Text pairs: `--bone` on `--ink` 15.85:1, `--bone-dim` on `--ink` 7.52:1, `--ember` on
+HUD scale `s = min(width / 1280, height / 720)` clamped to 0.375..2.5. Label `max(12, round(18 s))` px, value
+`max(12, round(30 s))` px, place badge `max(12, round(60 s))` px. Plaques are `--ink` at 0.82 opacity with a 1 px
+`--bone-dim` border at 0.28 opacity. Text pairs: `--bone` on `--ink` 15.85:1, `--bone-dim` on `--ink` 7.52:1, `--ember` on
 `--ink` 7.53:1, `--spectral` on `--ink` 15.91:1 (computed from the tokens). `--blood` on `--ink` is 3.96:1, so
 blood is never used for text.
 
@@ -314,8 +374,10 @@ Each is a fast-check test with `numRuns: 200` or more, in `tests/property/last-r
 - **Property 16: Records.** `parseRecords` never throws for any string. `withFinish` never raises the best
   time and `withScore` never lowers the best score, for any sequence of results. *Validates 4.7, 4.8.*
 - **Property 17: Screens.** For any sequence of actions, the screen is always one of the five; `racing` is
-  entered only by `start` or `resume`; `finished` and `over` are entered only from `racing` or `paused`;
-  and `start` on an end screen shown for less than 0.8 s changes nothing. *Validates 4.2, 4.3, 4.9.*
+  entered only by `start`, `restart`, `resume` or `toggle-pause`; `finished` and `over` are entered only
+  from `racing` or `paused`; `start` on an end screen shown for less than 0.8 s changes nothing; and
+  `restart` leads to `racing` and a new race from every screen but the title, where it changes nothing.
+  *Validates 4.2, 4.3, 4.9, 4.11.*
 - **Property 18: Calm effects.** With reduced motion, `shakeOffset` is exactly zero, `parallax` is exactly
   zero and `skyTraffic` has no moving parts, for any time. Without it, the shake stays within 10 px, the
   parallax offset lies in `0 ≤ offset < tile`, and every bat lies within the unit square. *Validates 1.5, 10.1, 10.3.*
@@ -326,30 +388,36 @@ Each is a fast-check test with `numRuns: 200` or more, in `tests/property/last-r
 - **Property 21: Pad read-outs.** For any two sets of read-outs, the patch holds exactly the ids whose
   values differ, and is `null` when nothing differs. *Validates 6.5.*
 
-Example tests (`tests/unit/last-ride-view*.test.ts`) cover the formats with concrete numbers, the layout at
+Example tests (`tests/unit/last-ride-view.test.ts`) cover the formats with concrete numbers, the layout at
 1280 by 720, the key map, the phone layout object, and the adapter (a new ride has 8 racers, a countdown,
 and steps without throwing).
 
-## Assumptions about code that has not landed
+Drawing smoke tests (`tests/unit/last-ride-view-draw.test.ts`) run the real renderer in Node against a
+stand-in canvas that records nothing but checks every call: every number finite, no negative radius, every
+gradient stop in 0..1, every colour a string a browser can read, no empty bitmap. They draw every screen
+at three sizes with reduced motion on and off, and a whole race from the grid to the results, frame by
+frame. The same file checks `blendRide` (positions lie between the two steps, `t = 1` gives the newer
+snapshot, a new race is never blended), the results table (eight rows, the player once, eight different
+names) and the R key.
 
-- **Race layer (#16).** Only the issue text was available. The stand-in follows it: `createRace(seed)`,
-  `stepRace(state, input, dt)`, a `game` field holding the #6 `GameState`, seven rivals with `z` and `x`,
-  `position` 1..8, `lap`, `laps`, `lapLength`, a countdown, a boost charge in 0..1 with three tiers, a
-  `finished` flag with place and time, and the listed events. Its numbers (lap length, rival pace) are
-  placeholders. The view depends on none of them: it reads the snapshot.
-- **How the boost is asked for.** The issue says a shake spends the boost. The view passes `boost: true`
-  in its `RideInput` for one step; the adapter maps that to whatever the race input calls it.
-- **`connect()` (#4).** Called once at start with `mount` set to the title screen's pairing panel. The view
-  assumes the overlay is drawn inside `mount`. It works either way, because the keyboard never depends on it.
-- **`boost` meter read-out (#5).** Sent as a number in 0..1.
-- **Virtual phone keys (#4).** It uses the arrow keys and Space. The view also listens to the arrow keys;
-  both sources are added and clamped, so pressing Left steers left either way. Space is left to the pad
-  while one is connected.
+## Assumptions about other people's code
+
+- **Race layer (#16).** Used as its README describes; see "The adapter and the snapshot".
+- **`connect()` (#4).** Not on `main` when this was written: it still rejects, so the phone path has only
+  been read, not run. From the code on its branch the view assumes: the pairing screen, the ghost phone and
+  the reconnect notice are all added inside `mount`; the pairing screen has no close button; `Pad.on`
+  returns an unsubscribe function; `pad.status` is `'connected'` when `connect()` resolves.
+- **`boost` meter read-out (#5).** Sent as a number in 0..1, in steps of 0.05.
+- **Ghost phone keys (#4).** It listens for the arrow keys, A and D (tilt), the digit keys (zones, 1 is
+  brake and 2 is gas) and Space (shake). The view also listens to the arrow keys; both sources are added
+  and clamped, so pressing Left steers left either way. Space is left to the pad while one is connected.
 
 ## Error handling
 
-- `connect()` is wrapped in `try` and `.catch`. Failure sets a flag, writes one `[planchette]` warning, and
-  shows "No phone at the table yet. Arrow keys or WASD will drive." on the title screen.
+- `connect()` is wrapped in `try` and `.catch`. Failure writes one `[planchette]` warning, puts the pairing
+  layer away and shows "No phone at the table yet. Arrow keys or WASD will drive." on the title screen.
+- If the race ends with `dnf` and no `gameover` event, the adapter adds the `gameover`, so the end screen
+  always appears.
 - Pad methods (`display`, `vibrate`) are called inside `try`, so a closed pad cannot stop the loop.
 - `localStorage` reads and writes are wrapped; `parseRecords` accepts any string.
 - Web Audio: if `AudioContext` is missing or `resume()` fails, the synth becomes a no-op.
@@ -360,6 +428,9 @@ and steps without throwing).
 
 - Pure files are covered by the properties above and by example tests. No test touches the DOM, the
   network or real timers.
-- Canvas, DOM, audio and `planchette` files are thin and are checked by hand in the browser at 1280 by 720,
-  1440 by 810 and 1920 by 1080, with reduced motion on and off, with the keyboard and with the virtual phone.
+- The renderer and its art are also run in Node by the drawing smoke tests above. That proves a frame
+  cannot throw or pass a bad number to the canvas. It does not prove the picture looks right.
+- Canvas, DOM, audio and `planchette` files are thin and must still be checked by hand in the browser at
+  1280 by 720, 1440 by 810 and 1920 by 1080, with reduced motion on and off, with the keyboard and with the
+  ghost phone (task 11.4).
 - `npx tsc --noEmit` covers every file, tests included.
