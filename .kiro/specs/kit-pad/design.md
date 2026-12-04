@@ -449,3 +449,12 @@ Steer uses the kit's `tiltAngles` and `rightAxis`, shake uses `shakeStep`, all t
 **Property 18: Hero and lanterns.** For any display list, `readoutRoles` has one role per read-out, at most one hero, and the hero is the first read-out and is never `notes` or `image`. For any text, `splitHero` gives back parts that join to the trimmed text; `pipsOf` is null or has `2 ≤ total ≤ 6` and `0 ≤ lit ≤ total`. *Validates: 16.1, 16.2.*
 
 **Property 19: No tap, same hello.** For any event sequence that begins with a `start` that says no tap is needed, no step shows the tap screen, and the first message on each open channel is still one `hello`. *Validates: 13.1, 13.4.*
+
+## Round 2 (issue #38)
+
+- `dress.ts` gains `waitStep(link, attempts): 'knock' | 'again' | 'heard'` (pure). `copy.ts` gains one line per step, written in the voice of the table: "Knocking.", "Knocking again.", "The table hears you."
+- `view.ts`: the wait card's altar holds `.pad-ring` (an SVG circle, `data-step` 1 or 2) around the mark, and a `.pad-card__step` line that `render` updates. When the pad is built for the first time and the link is live, the stage gets `.pad-arrive` ("It moves." on a plaque, `aria-hidden`, the strip already says it for screen readers); a timer removes it after 1600 ms.
+- `.pad-meter` gains `.pad-meter__lick`: a full-height wrapper moved by `translateY(calc((1 - var(--fill, 0)) * 100%))` with a small flame at its top edge.
+- `pad.css`: the ring turns, the cards rise in, the plaque swells and leaves, the flame flickers. All inside the motion block.
+
+**Property 20: Wait step is total.** For any link state and any attempt count (any number), `waitStep` returns one of the three steps; `heard` only when the link is open; `again` only when the link is not open and attempts is 1 or more. *Validates: 17.2.*

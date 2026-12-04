@@ -197,3 +197,27 @@ The owner looked at the pad and said it "looks so basic". Requirements 13 to 16 
 7. THE status strip SHALL show the link as a flame: filled when connected, an outline that gutters while calling back. The words stay, so colour and shape are never the only sign.
 8. THE code, tap, wait, lost and ended screens SHALL share the stage's background (candle glow, engraved board marks, all from tokens, gradients and inline SVG).
 9. WHEN the pad first appears it SHALL play one entrance of at most 400 ms. A new layout or a resize SHALL NOT replay it. Reduced motion gets none.
+
+## Round 2 (issue #38): never frozen, a clear arrival
+
+### Requirement 17: The way in never looks frozen
+
+**User story:** As a player who just scanned the code, I want to see that the page is working, so that I do not scan again.
+
+1. THE wait screen SHALL show a loader: the planchette mark inside a ring, and one status line in our voice under the title.
+2. THE status line and the ring SHALL follow the real steps: knocking (joining the table), knocking again (a retry), the table has heard (link open, layout not yet here). The ring SHALL show one third, one third, and two thirds. No step is invented.
+3. WHERE motion is allowed THE ring SHALL turn (transform only). With reduced motion it is still, and the status line still changes.
+4. THE code, tap, wait, lost and ended screens SHALL each appear with one transition of 200 to 400 ms (opacity and transform only). With reduced motion the change is instant and complete.
+
+### Requirement 18: The moment of connection
+
+**User story:** As a player, I want to see the moment my phone becomes the controller, so that I trust it.
+
+1. WHEN the pad first appears THE page SHALL show "It moves." on a solid plaque over the pad for about 1.5 s, then remove it. It SHALL NOT take touches, and it SHALL NOT show again for a new layout, a resize or a reconnect.
+2. WITH reduced motion THE plaque SHALL appear and leave without animation.
+3. THE plaque SHALL show only when the link is open and the screen has welcomed the phone. The demo screens count: they send a real welcome.
+
+### Requirement 19: Fire in the vial
+
+1. THE meter's fill SHALL carry a flame at its surface that rises with the level (transform only) and flickers where motion is allowed.
+2. AT 0 the flame SHALL NOT show. The level itself stays readable from the fill and the tick marks alone.
