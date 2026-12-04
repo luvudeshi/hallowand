@@ -27,7 +27,7 @@ describe('kit-gestures module boundaries', () => {
 
   it('imports only from types.ts and the three folders (9.3)', () => {
     for (const { file, text } of sources()) {
-      for (const m of code(text).matchAll(/from\s+'([^']+)'/g)) {
+      for (const m of code(text).matchAll(/from\s+['"]([^'"]+)['"]/g)) {
         const spec = m[1] as string;
         expect(spec.startsWith('.'), `${file} imports a package: ${spec}`).toBe(true);
         const target = relative(KIT, resolve(KIT, file, '..', spec));
