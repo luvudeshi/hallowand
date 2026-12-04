@@ -619,3 +619,13 @@ drive.
 4. THE line SHALL live only inside those three panels, so it is not shown during the countdown, the race, the pause panel or the how-to card.
 5. WHEN the full list of controls is open on the title, THE line SHALL be put away with the steps and the note, so the title still fits the screen.
 6. ADDING the line SHALL NOT move the title's or the end screens' buttons off screen at 1280 by 720 or 1440 by 900.
+
+### Requirement 31: First-look words (issue #100)
+
+**User story:** As a first-time player with no phone, I want every word on the HUD and the how-to card to be complete and written the same way, so that nothing looks half drawn or odd.
+
+#### Acceptance criteria
+
+1. WHILE the soul boost is below tier 1 and not boosting, THE Soul boost plaque SHALL show the word "Not ready" in the place of the other boost words ("Tier 1", "Tier 2", "Full", "Boosting"), so the empty pips never stand alone and colour is not the only signal. Below tier 1 a boost cannot be spent, and the charge comes back from drifts and lanterns, so the word is true whether the charge is zero or partly back.
+2. THE word SHALL fit the plaque beside the pips at 18 px or more at every HUD size, and SHALL NOT be cut at 1280 by 720.
+3. THE how-to card and the line under its button SHALL use sentence case for the pedals: "Right thumb holds gas.", "Hold 2 for gas." and "Or hold gas on the phone.", the same as the keyboard card's "Hold W for gas.". The pad's own button labels ("Gas", "Brake") stay as they are.

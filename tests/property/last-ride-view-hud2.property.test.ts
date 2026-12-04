@@ -399,7 +399,7 @@ describe('Last Ride view, round 2: the HUD layout', () => {
         expect(layout.bigPx).toBeGreaterThanOrEqual(56);
         // The number in the dial and the word beside the boost pips fit without shrinking under 18 px.
         expect(fitPx('000', layout.dialPx, (layout.dial.speedR - 12 * layout.scale) * 2, true)).toBeGreaterThanOrEqual(18);
-        for (const word of ['Boosting', 'Full', 'Tier 1', 'Tier 2']) {
+        for (const word of ['Boosting', 'Full', 'Tier 1', 'Tier 2', 'Not ready']) {
           const px = fitPx(word, layout.labelPx, boostWordRoom(layout), false);
           expect(px).toBeGreaterThanOrEqual(18);
           expect(textWidth(word, px, false)).toBeLessThanOrEqual(boostWordRoom(layout) + EPS);

@@ -286,6 +286,58 @@ describe('site: text size at 1280 x 720 (7.3)', () => {
   });
 });
 
+describe('site: the try-it buttons are a row of their own (16.1, 16.2)', () => {
+  // Rules in file order with the min-width they need (0 for none). Keyframes and other at-rules are skipped.
+  const rules = (css: string, min = 0): Array<{ min: number; selector: string; body: string }> => {
+    const out: Array<{ min: number; selector: string; body: string }> = [];
+    let i = 0;
+    while (i < css.length) {
+      const open = css.indexOf('{', i);
+      if (open === -1) break;
+      let depth = 1;
+      let close = open + 1;
+      while (close < css.length && depth > 0) {
+        if (css[close] === '{') depth += 1;
+        if (css[close] === '}') depth -= 1;
+        close += 1;
+      }
+      const head = (css.slice(i, open).split(';').pop() ?? '').trim();
+      const body = css.slice(open + 1, close - 1);
+      const width = /^@media \(min-width: (\d+)px\)$/.exec(head);
+      if (width) out.push(...rules(body, Number(width[1])));
+      else if (head === MOTION_QUERY) out.push(...rules(body, min));
+      else if (!head.startsWith('@')) out.push({ min, selector: head, body });
+      i = close;
+    }
+    return out;
+  };
+
+  /** The last margin-top written for `.try-apps` that applies at this width, in px. */
+  const spaceAbove = (width: number): number => {
+    let px = Number.NaN;
+    for (const rule of rules(siteCss)) {
+      if (rule.min > width) continue;
+      if (!rule.selector.split(',').some((s) => s.trim() === '.try-apps')) continue;
+      const value = /(?:^|;)\s*margin-top:\s*(\d+)px;/.exec(rule.body)?.[1];
+      if (value !== undefined) px = Number(value);
+    }
+    return px;
+  };
+
+  it('puts clearly more space above the row than the 44 px it had', () => {
+    expect(spaceAbove(390)).toBeGreaterThanOrEqual(56);
+    expect(spaceAbove(1280)).toBeGreaterThanOrEqual(72);
+    // From 900 px up the row shares the steps' three columns: the space above beats the 40 px between columns.
+    expect(spaceAbove(1280)).toBeGreaterThan(40 * 1.5);
+  });
+
+  it('keeps the row right after the steps in the markup, with the same three links', () => {
+    const section = html.slice(html.indexOf('<section class="section wrap" id="try"'), html.indexOf('</section>', html.indexOf('id="try"')));
+    expect(section.indexOf('<ol class="steps')).toBeLessThan(section.indexOf('<div class="try-apps'));
+    expect([...section.matchAll(/class="try-go" href="([^"]+)"/g)].map((m) => m[1])).toEqual(['/apps/last-ride/', '/apps/clicker/']);
+  });
+});
+
 describe('site: the page itself', () => {
   const body = html.slice(html.indexOf('<body'));
   const hrefs = [...body.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]);

@@ -446,3 +446,7 @@ Top bar: "Workshop" and "GitHub" at every width; "The apps" and "Code" from 700 
 `section#kiro` comes after `#try`, last before the footer: the heading, one line, then `ul.kiro-tiles` with three `a.kiro-tile` links (a large spectral count in `span.kiro-n[data-count]` and a name), then `a.quiet` "How Kiro was used". The tiles are framed like the code box (ink-2 ground, ink-3 border); hover lights the border spectral, and a press sinks them to 0.99. One column on a phone, three from 700 px up.
 
 The counts are written in the markup. `tests/unit/site-style.test.ts` counts `.kiro/specs/*/`, `.kiro/steering/*.md` and `.kiro/hooks/*.json` and fails when they differ. Today: 17, 6 and 4. When the Workshop spec (`kit-workshop`) lands, specs becomes 18, and the test says so to whoever merges last.
+
+## The try-it row (issue #100)
+
+From 900 px up the three steps and the three app tiles share the same three columns, and only 44 px sat between them, so each tile read as the action for the step above it. `.try-apps` gets more space above it: 56 px on a phone and 80 px from 900 px up. That is about twice the 40 px gap between the columns, so the tiles read as a row of their own. Space only: the page's colours and rules stay as they are.

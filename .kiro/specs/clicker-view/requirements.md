@@ -202,3 +202,10 @@ At 1280 x 720 with the virtual phone shown, the lesson cards sat in the middle o
 15.3 THE line SHALL be 16 px or more, with the text in `--bone-dim` and the link in `--bone`, and the link SHALL have a visible focus ring and be at least 44 px tall.
 15.4 THE line SHALL be part of the start screen only. WHILE a deck is open or being presented, THE line SHALL NOT be on the page: the presenter view does not draw it, and the start screen is removed when a deck opens.
 15.5 ADDING the line SHALL keep the start screen inside 1280 x 720 and 1440 x 900 with no scroll, and SHALL cut nothing off at 390 x 844.
+
+## Requirement 16: The notes help line is true with no phone (issue #100)
+
+**User story:** As a presenter with no phone paired yet, I want the notes panel to say when my notes reach the phone, so that I am not told something that is not happening.
+
+16.1 THE help line under the notes SHALL read "Shown on your phone when one is paired. Saved in this browser only.", which is true with and without a phone.
+16.2 THE help line SHALL stay short: two lines at most in the panel at 1280 x 720, as before, and the panel's buttons SHALL stay clear of the bar.

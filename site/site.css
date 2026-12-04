@@ -744,7 +744,8 @@ h2 {
 .try-apps {
   display: grid;
   gap: 26px;
-  margin-top: 44px;
+  /* Clearly apart from the steps, so a button does not read as the action for the step above it. */
+  margin-top: 56px;
 }
 
 .try-app {
@@ -1469,6 +1470,11 @@ h3 {
   .try-apps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 40px;
+  }
+
+  /* Twice the gap between the columns, so the row reads as its own and not as step 1 to 3's buttons. */
+  .try-apps {
+    margin-top: 80px;
   }
 
   .steps li {

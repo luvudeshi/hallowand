@@ -127,7 +127,7 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
       .map((line) => line.text)
       .join(' ');
     expect(phone).toMatch(/Tilt like a wheel/);
-    expect(phone).toMatch(/Right thumb holds Gas/);
+    expect(phone).toMatch(/Right thumb holds gas/);
     expect(phone).toMatch(/Shake to boost/);
   });
 
@@ -137,10 +137,23 @@ describe('Last Ride view, first minute: the words of the how-to card', () => {
     const ghost = howLines('ghost')
       .map((line) => line.text)
       .join(' ');
-    expect(ghost).toContain(`Hold ${key('gas')} for Gas`);
+    expect(ghost).toContain(`Hold ${key('gas')} for gas`);
     expect(ghost).toMatch(/Arrow keys steer/);
     expect(ghost).toMatch(/Space to boost/);
     expect(goHint('ghost', false)).toContain(`hold ${key('gas')}`);
+  });
+
+  it('writes the pedals in sentence case on every card and hint (#100)', () => {
+    // "Gas" and "Brake" are button names on the pad; mid-sentence on the card they are plain words.
+    for (const controller of CONTROLLERS) {
+      for (const paused of [false, true]) {
+        const card = [...howLines(controller).map((line) => line.text), goHint(controller, paused)].join(' ');
+        // A capital after a word, not after a full stop, is a capital mid-sentence.
+        expect(card).not.toMatch(/[a-z0-9,]\s+(Gas|Brake)\b/);
+      }
+    }
+    expect(goHint('phone', false)).toBe('Or hold gas on the phone to start.');
+    expect(goHint('phone', true)).toBe('Or hold gas on the phone.');
   });
 
   it('names the keys the game listens to', () => {
