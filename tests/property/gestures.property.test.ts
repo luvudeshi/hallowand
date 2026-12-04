@@ -5,6 +5,7 @@ import { upVector, type Vec3 } from '../../kit/src/sensors/up-vector';
 import { calibrate } from '../../kit/src/gestures/calibrate';
 import { tiltStep } from '../../kit/src/gestures/tilt';
 import { freshPointState, pointStep, type PointState } from '../../kit/src/gestures/point';
+import { freshShakeState, shakeStep, type ShakeState } from '../../kit/src/gestures/shake';
 import { wrap180 } from '../../kit/src/filters/angle';
 
 const RUNS = { numRuns: 200 };
@@ -248,6 +249,60 @@ describe('point properties', () => {
           return ev !== null && ev.onScreen === (x >= 0 && x <= 1 && y >= 0 && y <= 1);
         });
       }),
+      RUNS,
+    );
+  });
+});
+
+// ---- shake ----
+
+const shakeTuning: fc.Arbitrary<Tuning> = num(1, 40).map((shakeThreshold) => ({ ...DEFAULT_TUNING, shakeThreshold }));
+
+describe('shake properties', () => {
+  // Property 20 (kit-gestures 6.2, 6.3, 6.6): at most one shake per 400 ms, strength in (0, 1]
+  it('shake events are at least 400 ms apart with strength in (0, 1]', () => {
+    const step = fc.record({ gap: fc.oneof(num(0, 50), num(0, 600)), ax: num(-60, 60), ay: num(-60, 60), az: num(-60, 60) });
+    fc.assert(
+      fc.property(fc.array(step, { minLength: 1, maxLength: 150 }), shakeTuning, num(0, 1e6), (steps, tun, start) => {
+        let state: ShakeState = freshShakeState();
+        let t = start;
+        const fired: Array<{ t: number; strength: number }> = [];
+        for (const { gap, ax, ay, az } of steps) {
+          t += gap;
+          let ev;
+          [state, ev] = shakeStep(state, makeFrame(0, 0, { t, ax, ay, az }), tun);
+          if (ev) fired.push(ev);
+        }
+        return fired.every((e, i) => {
+          const prev = fired[i - 1];
+          return e.strength > 0 && e.strength <= 1 && (prev === undefined || e.t - prev.t >= 400);
+        });
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 21 (kit-gestures 6.5): a frame at or below the threshold changes nothing
+  it('a frame at or below the threshold gives no event and no state change', () => {
+    fc.assert(
+      fc.property(
+        shakeTuning,
+        fc.option(num(0, 1e6), { nil: null }),
+        fc.tuple(num(-1, 1), num(-1, 1), num(-1, 1)),
+        num(0, 1),
+        num(0, 1e6),
+        (tun, lastT, dir, scale, t) => {
+          const norm = Math.hypot(...dir) || 1;
+          const mag = tun.shakeThreshold * scale; // at most the threshold
+          const [ax, ay, az] = dir.map((c) => (c / norm) * mag) as Vec3;
+          const state: ShakeState = { lastT };
+          const f = makeFrame(0, 0, { t, ax, ay, az });
+          // |a| can exceed the threshold by one rounding step; skip those
+          fc.pre(Math.hypot(ax, ay, az) <= tun.shakeThreshold);
+          const [next, ev] = shakeStep(state, f, tun);
+          return ev === null && next === state;
+        },
+      ),
       RUNS,
     );
   });
