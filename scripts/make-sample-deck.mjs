@@ -82,7 +82,7 @@ export async function buildSampleDeck() {
       page.drawRectangle({ x: 0, y: 0, width: WIDTH, height: 6 - i, color: rgb(0, 0, 0), opacity: 0.06 });
       page.drawRectangle({ x: 0, y: HEIGHT - (6 - i), width: WIDTH, height: 6 - i, color: rgb(0, 0, 0), opacity: 0.06 });
     }
-    page.drawText('PLANCHETTE', { x: MARGIN, y: 30, size: 11, font: mono, color: BONE_DIM });
+    page.drawText('HALLOWAND', { x: MARGIN, y: 30, size: 11, font: mono, color: BONE_DIM });
     const count = `${String(number).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
     page.drawText(count, { x: WIDTH - MARGIN - mono.widthOfTextAtSize(count, 11), y: 30, size: 11, font: mono, color: BONE_DIM });
     return page;

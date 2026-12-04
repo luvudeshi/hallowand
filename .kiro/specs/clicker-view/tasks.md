@@ -53,4 +53,4 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 35. A slide frame (`.ck-frame`) holding the slides, the overlay and the target; it ends left of the virtual phone while the phone shows; the stage size and mouse points come from the frame. _Requirements: 14.5_
 - [x] 36. A soft moon with no hard edge. _Requirements: 14.6_
 - [x] 37. Re-break the sample deck's second slide in `scripts/make-sample-deck.mjs` and commit the new `apps/clicker/public/sample-deck.pdf`. _Requirements: 14.7_
-- [ ] 38. Pictures at 1280 x 720: start screen, slides 1 to 6 with the virtual phone, slide 4 with it hidden; measure every card and panel against the drawn slide and its text. _Requirements: 14.2, 14.5_
+- [x] 38. Pictures at 1280 x 720: start screen, slides 1 to 6 with the virtual phone, slide 4 with it hidden; measure every card and panel against the drawn slide and its text. _Requirements: 14.2, 14.5_

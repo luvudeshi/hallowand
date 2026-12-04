@@ -1208,6 +1208,12 @@ body {
   right: 240px;
 }
 
+/* The fitted slide ends 67 px above the bottom; the card sits above its footer line. */
+.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost:not([data-pl-min])) .ck-hint,
+.ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost:not([data-pl-min])) .ck-coach {
+  bottom: 118px;
+}
+
 .ck-stage:has(.ck-pairing:not([hidden]) .pl-ghost) .ck-notes {
   right: auto;
   left: 0;
