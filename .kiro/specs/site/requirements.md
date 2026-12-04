@@ -231,3 +231,14 @@ The owner asked for the kit to lead the page, with the two apps shown as example
 18.5 AT 900 px and up, EVERY section head SHALL stay one column: the heading, then its paragraph under it, at most 38rem wide, 14 px apart, left aligned.
 18.6 THE change SHALL use only tokens, keep every font size at 18 px or more at 1280 px wide, and keep one `.button`.
 
+
+## Requirement 19: The talking board is the hero (issue #120)
+
+Design plan, reviewed against the brief before building. Subject: a kit that makes a phone the planchette for any web page. Vernacular: a Victorian talking board printed on maple, read by candlelight. Palette: the table (`--ink`), maple (mixed from tokens), umber ink, bone for text on the table, ember only for the one button and the flame, spectral only for the planchette's window. Type: Fraunces for everything printed on the board and for headings; IBM Plex Sans for reading. Boldness is spent in one place: the board.
+
+19.1 THE hero SHALL be one `.table` holding the h1 and the seance figure, followed by `.hero-text` (the actions and the note). THE h1 SHALL hold the name, "Hallowand", in a `.maker` span and the claim, "Turn any phone into a motion controller for any web page.", in a `.claim` span. This replaces 17.1 and 17.2.
+19.2 FROM 900 px up, THE name and the claim SHALL be printed on the board, centred in the band between YES and NO and above the letters, in umber, leaning with the board (`SCENE.board.tiltDeg`), the way board makers printed their name. Their place and size come from `PRINT` in `site/hero/board.ts`, in board units, turned into shares of the table's width (container units). THE moon and its stars SHALL go, to make room.
+19.3 THE scene SHALL be wide (920 x 470): the candle and the pumpkin left of the board, the phone right of it, on the same table. THE table SHALL be as wide as the page but short enough that the board and the actions fit the first screen. THE actions and the caption SHALL be centred under the board. BELOW 900 px, THE name and the claim SHALL be set above the board in bone.
+19.4 THE bats SHALL park between the printed name and NO, above every letter.
+19.5 BELOW THE hero, THE page SHALL be quieter: no rule or glow between sections; step numbers set at the size of the step's words, in `--bone-dim`; the app cards without a box (no border, fill or shadow on the card, the picture keeps its corners); the cards' links underlined like the page's other text links.
+19.6 THE change SHALL use only tokens, keep one `.button`, keep every font size at 18 px or more at 1280 px wide (a share of the table's width counts as nothing, so the floor is held by `max()`), and nothing SHALL overlap or scroll sideways at 1440 x 900, 1280 x 720 and 390 x 844.

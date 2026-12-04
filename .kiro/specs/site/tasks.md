@@ -77,3 +77,13 @@ Fewer template tells (issue #118):
 - [x] 48. Update `tests/unit/site-style.test.ts` to describe the new design. _Requirements: 18.1 to 18.6_
 - [x] 49. Run typecheck and tests. _Requirements: 18.6_
 
+
+The talking board is the hero (issue #120):
+
+- [x] 50. Widen the scene to 920 x 470 in `site/hero/seance.ts` (candle and pumpkin left, phone right), move the bats' parks and paths, drop the moon and the stars in `site/hero/render.ts`, move the fog to the new floor. _Requirements: 19.3, 19.4_
+- [x] 51. Add `PRINT` to `site/hero/board.ts`: where the name and the claim are printed, in board units. _Requirements: 19.2_
+- [x] 52. Rebuild the hero markup in `index.html` as one `.table` with the h1 (`.maker`, `.claim`) and the figure, then `.hero-text`. _Requirements: 19.1_
+- [x] 53. Hero CSS in `site/site.css`: the table as a size container; from 900 px the h1 placed on the board in container units and leaning with it; centred actions and caption. _Requirements: 19.2, 19.3, 19.6_
+- [x] 54. Quieter sections: remove the section rules and glows, plain step numbers, card chrome. _Requirements: 19.5_
+- [x] 55. Tests: hero order and printing (`site-style.test.ts`, with `max()` and container units read), the printing's geometry and the bats (`site-hero.test.ts`), step numbers and section rules. _Requirements: 19.1 to 19.6_
+- [x] 56. Run typecheck and tests; screenshots at 1440 x 900, 1280 x 720 and 390 x 844. _Requirements: 19.6_

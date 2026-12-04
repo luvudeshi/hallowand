@@ -164,12 +164,12 @@ export const PHONE = { width: 116, height: 224 } as const;
  * phone's centre, the top of the candle and the foot of the jack-o'-lantern.
  */
 export const SCENE = {
-  width: 640,
-  height: 624,
-  board: { x: 40, y: 24, tiltDeg: -2 },
-  phone: { x: 548, y: 484, scale: 1.06 },
-  candle: { x: 84, y: 478 },
-  pumpkin: { x: 160, y: 584 },
+  width: 920,
+  height: 470,
+  board: { x: 180, y: 20, tiltDeg: -2 },
+  phone: { x: 818, y: 296, scale: 1.06 },
+  candle: { x: 96, y: 312 },
+  pumpkin: { x: 148, y: 452 },
 } as const;
 
 const rad = (deg: number): number => (deg * Math.PI) / 180;
@@ -234,7 +234,7 @@ export const phoneTransform = (pose: Point): string => {
 };
 
 export interface Bat {
-  /** Where it hangs in the still version: by the moon on the board. Picture units. */
+  /** Where it hangs in the still version: between the printed name and NO. Picture units. */
   park: Point;
   /** 1 is about 28 units from wing tip to wing tip. */
   size: number;
@@ -254,30 +254,30 @@ const parkAt = (x: number, y: number): Point => {
 
 /**
  * Three bats. Their loops have different lengths, so they come by now and
- * then and never as a formation. Parked, they sit right of the board's moon,
- * in the band between YES and NO where there is no letter.
+ * then and never as a formation. Parked, they sit between the printed name
+ * and NO, in the band above the letters.
  */
 export const BATS: readonly Bat[] = [
   {
-    park: parkAt(348, 44),
-    size: 1,
-    path: [spot(620, 176), spot(566, 118), spot(498, 82), spot(428, 44), spot(366, 16)],
+    park: parkAt(424, 44),
+    size: 0.7,
+    path: [spot(900, 150), spot(820, 104), spot(720, 70), spot(620, 36), spot(540, 14)],
     durationMs: 17000,
     from: 0.1,
     to: 0.46,
   },
   {
-    park: parkAt(388, 62),
-    size: 0.8,
-    path: [spot(352, 18), spot(430, 54), spot(506, 46), spot(574, 92), spot(622, 146)],
+    park: parkAt(446, 36),
+    size: 0.6,
+    path: [spot(520, 16), spot(610, 48), spot(700, 40), spot(790, 84), spot(900, 140)],
     durationMs: 23000,
     from: 0.38,
     to: 0.68,
   },
   {
-    park: parkAt(424, 42),
-    size: 0.65,
-    path: [spot(626, 64), spot(572, 38), spot(504, 54), spot(444, 28), spot(398, 12)],
+    park: parkAt(432, 62),
+    size: 0.55,
+    path: [spot(900, 60), spot(820, 34), spot(730, 50), spot(640, 26), spot(560, 12)],
     durationMs: 29000,
     from: 0.62,
     to: 0.86,

@@ -214,41 +214,57 @@ pre {
   display: none !important;
 }
 
-/* ---- Hero --------------------------------------------------------------- */
+/* ---- Hero ---------------------------------------------------------------
+   One table, one board. On a wide screen the name and the claim are printed on
+   the board, in the band between YES and NO, the way board makers printed
+   theirs. The numbers are the picture's own units (site/hero/seance.ts SCENE,
+   920 x 470; site/hero/board.ts PRINT), turned into widths of the table. */
 
 .hero {
   display: grid;
-  grid-template-areas: 'title' 'art' 'text';
-  gap: 40px;
-  padding-block: 28px 64px;
+  gap: 28px;
+  padding-block: 20px 72px;
+}
+
+.table {
+  /* Honey maple: ember warmed towards yellow by a little spectral, then lightened with bone. */
+  --maple: color-mix(in srgb, color-mix(in srgb, var(--bone) 42%, color-mix(in srgb, var(--ember) 72%, var(--spectral) 28%)) 94%, var(--ink) 6%);
+  --umber: color-mix(in oklab, var(--ink) 74%, var(--ember-deep) 26%);
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  margin-inline: auto;
 }
 
 .hero-title {
-  grid-area: title;
-  margin: 0;
-  font-size: clamp(2.5rem, 4.4vw, 4.5rem);
-  line-height: 0.98;
-  letter-spacing: -0.03em;
-  font-weight: 560;
+  display: grid;
+  gap: 10px;
+  margin: 0 0 20px;
+  font-size: 1.125rem;
+  letter-spacing: 0;
+}
+
+.maker {
+  font-size: clamp(3.25rem, 15vw, 4.5rem);
+  line-height: 0.9;
+  font-weight: 620;
+  letter-spacing: -0.02em;
   font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
 }
 
-.hero-line {
-  display: block;
+.claim {
+  max-width: 22ch;
+  font-size: 1.375rem;
+  line-height: 1.25;
+  font-weight: 400;
+  font-variation-settings: 'SOFT' 50, 'opsz' 24;
+  color: var(--bone);
 }
 
 .hero-text {
-  grid-area: text;
   display: grid;
-  gap: 18px;
+  gap: 16px;
   justify-items: start;
-}
-
-.hero-text .actions {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 14px;
-  margin-top: 0;
 }
 
 h1 {
@@ -342,16 +358,12 @@ h1 {
 /* ---- Hero picture ------------------------------------------------------- */
 
 .seance {
-  grid-area: art;
   min-width: 0;
-  /* Honey maple: ember warmed towards yellow by a little spectral, then lightened with bone. */
-  --maple: color-mix(in srgb, color-mix(in srgb, var(--bone) 42%, color-mix(in srgb, var(--ember) 72%, var(--spectral) 28%)) 94%, var(--ink) 6%);
-  --umber: color-mix(in oklab, var(--ink) 74%, var(--ember-deep) 26%);
 }
 
 .seance-stage {
   background: radial-gradient(closest-side, color-mix(in oklab, var(--ember) 22%, transparent), transparent);
-  aspect-ratio: 640 / 624;
+  aspect-ratio: 920 / 470;
   width: 100%;
   /* A finger dragged sideways on the picture steers it. Up and down still scrolls the page. */
   touch-action: pan-y;
@@ -403,10 +415,10 @@ h1 {
 }
 
 .readout {
-  font-family: var(--font-mono);
-  font-size: 1.125rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
   font-weight: 500;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.24em;
   color: var(--spectral);
   white-space: pre;
 }
@@ -665,42 +677,7 @@ h1 {
   padding-block: 64px;
 }
 
-/* A hairline that fades out at both ends, in place of a hard rule. */
-.section::before,
-.foot::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background-image: linear-gradient(
-    90deg,
-    transparent,
-    var(--ink-3) 14%,
-    color-mix(in srgb, var(--bone-dim) 55%, var(--ink-3)) 50%,
-    var(--ink-3) 86%,
-    transparent
-  );
-}
-
-/* One pool of light behind what matters in the section. It fades to nothing
-   inside its own box, so it has no edge. */
-.section::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  top: 10%;
-  width: 78%;
-  height: 86%;
-  pointer-events: none;
-  background-image: radial-gradient(closest-side, color-mix(in srgb, var(--ink-3) 58%, transparent), transparent);
-}
-
-.section + .section::after {
-  left: 22%;
-}
+/* No rule and no glow between sections: the space between them is the divider. */
 
 .section-head {
   display: grid;
@@ -739,17 +716,17 @@ h2 {
 .steps li {
   position: relative;
   display: grid;
-  grid-template-columns: 3.25rem minmax(0, 1fr);
-  gap: 6px 18px;
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  gap: 6px 10px;
   align-content: start;
 }
 
+/* The steps are a real sequence, so they keep their numbers, set like the words beside them. */
 .step-n {
-  grid-row: span 2;
   font-family: var(--font-display);
-  font-size: clamp(3.5rem, 5vw, 4.5rem);
-  line-height: 0.86;
-  color: var(--spectral);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  color: var(--bone-dim);
 }
 
 .step-do {
@@ -916,25 +893,15 @@ h2 {
   position: relative;
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--ink-3);
-  border-radius: var(--radius);
-  background-color: var(--ink-2);
-  /* Lit from above, with a faint glow of its own colour on the table under it. */
-  background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink-3) 45%, transparent), transparent 60%);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--bone) 10%, transparent),
-    0 30px 64px -38px color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .card-spectral {
   --accent: var(--spectral);
 }
 
-.card:hover {
-  border-color: var(--accent);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--bone) 14%, transparent),
-    0 34px 72px -34px color-mix(in srgb, var(--accent) 62%, transparent);
+.card:hover .card-pic {
+  outline: 1px solid var(--accent);
+  outline-offset: 0;
 }
 
 .card:active {
@@ -945,9 +912,9 @@ h2 {
 .card-pic {
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  border-bottom: 1px solid var(--ink-3);
+  border-radius: var(--radius);
   background-color: var(--ink);
+  box-shadow: 0 30px 64px -40px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 .card-art,
@@ -965,7 +932,7 @@ h2 {
   display: grid;
   gap: 12px;
   justify-items: start;
-  padding: 22px 22px 26px;
+  padding: 22px 0 0;
 }
 
 h3 {
@@ -1009,23 +976,21 @@ h3 {
   color: var(--bone-dim);
 }
 
-/* The one button-like line of the card. The whole card is still the link. */
+/* What the card does, underlined like the page's other text links. The whole card is still the link. */
 .card-go {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
   min-height: 48px;
-  margin-top: 6px;
-  padding: 0 18px;
-  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  border-radius: var(--radius);
-  color: var(--accent);
+  color: var(--bone);
   font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 7px;
 }
 
 .card:hover .card-go {
-  border-color: var(--accent);
-  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+  text-decoration-color: var(--accent);
 }
 
 .aside {
@@ -1414,27 +1379,58 @@ h3 {
     font-size: 1.125rem;
   }
 
-  .hero {
-    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
-    grid-template-areas: 'title title' 'text art';
-    align-items: start;
-    column-gap: 48px;
-    row-gap: 4px;
-    padding-block: 20px 56px;
+  .table {
+    /* As wide as the page, but short enough that the board and the actions fit on the first screen. */
+    width: min(100%, (100dvh - 16rem) * 920 / 470);
+  }
+
+  /* Printed on the board. The board's top left corner is at (180, 20) and it
+     leans 2 degrees about its centre, which is where the print sits. */
+  .hero-title {
+    position: absolute;
+    z-index: 1;
+    left: 50%;
+    top: calc(64 / 920 * 100cqw);
+    width: calc(520 / 920 * 100cqw);
+    margin: 0;
+    justify-items: center;
+    gap: calc(3 / 920 * 100cqw);
+    text-align: center;
+    color: var(--umber);
+    transform: translateX(-50%) rotate(-2deg);
+    pointer-events: none;
+  }
+
+  .maker {
+    font-size: max(2.75rem, 54 / 920 * 100cqw);
+  }
+
+  .claim {
+    max-width: none;
+    font-size: max(18px, 15 / 920 * 100cqw);
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    color: var(--umber);
   }
 
   .hero-text {
-    align-self: center;
+    justify-items: center;
+    text-align: center;
   }
 
-  .seance {
-    justify-self: end;
-    /* As wide as the column allows, but short enough that the board fits under the headline. */
-    width: min(100%, 46rem, (100dvh - 18rem) * 1.25);
+  .hero-text .actions {
+    justify-content: center;
   }
 
-  .hero-line--end {
-    text-align: right;
+  /* What the planchette spelled, then how to steer it, on one line under the board. */
+  .seance figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: baseline;
+    gap: 4px 20px;
+    margin-top: 4px;
+    text-align: center;
   }
 
   .section {
@@ -1445,8 +1441,7 @@ h3 {
     margin-bottom: 48px;
   }
 
-  /* Three steps side by side, each under its number and a line that runs on
-     towards the next. The row under them keeps the same three columns. */
+  /* Three steps side by side. The row under them keeps the same three columns. */
   .steps,
   .try-apps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1456,36 +1451,6 @@ h3 {
   /* Twice the gap between the columns, so the row reads as its own and not as step 1 to 3's buttons. */
   .try-apps {
     margin-top: 80px;
-  }
-
-  .steps li {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .step-n {
-    grid-row: auto;
-    padding-bottom: 20px;
-    line-height: 0.9;
-  }
-
-  .steps li::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    right: -40px;
-    top: calc(clamp(3.5rem, 5vw, 4.5rem) * 0.9 + 8px);
-    height: 1px;
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--spectral) 70%, transparent), var(--ink-3) 60%);
-  }
-
-  .steps li:last-child::before {
-    right: 0;
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--spectral) 70%, transparent), transparent);
-  }
-
-  .step-more {
-    grid-column: auto;
   }
 
   .try-none {
@@ -1503,25 +1468,6 @@ h3 {
   .steps-stack {
     grid-template-columns: minmax(0, 1fr);
     gap: 26px;
-  }
-
-  .steps-stack li {
-    grid-template-columns: 3.25rem minmax(0, 1fr);
-    gap: 6px 18px;
-  }
-
-  .steps-stack .step-n {
-    grid-row: span 2;
-    padding-bottom: 0;
-    line-height: 0.86;
-  }
-
-  .steps-stack li::before {
-    content: none;
-  }
-
-  .steps-stack .step-more {
-    grid-column: 2;
   }
 
   .code-box {
