@@ -97,7 +97,7 @@ export function formatClock(seconds: number): string;      // 0 -> "00:00", 3725
 export function parseClock(text: string): number | null;   // "62:05" -> 3725
 ```
 
-`elapsedMs` for a running timer is `accumulatedMs + max(0, now - startedAt)`. Pausing banks `max(0, now - startedAt)`. Non-finite `now` is treated as "no time passed". The screen calls `formatClock(elapsedMs(t, Date.now()) / 1000)`; the logic never reads a clock.
+`elapsedMs` for a running timer is `accumulatedMs + max(0, now - startedAt)`. Pausing banks `max(0, now - startedAt)`. A non-finite `now` is ignored by `startTimer` (the timer stays paused) and counts as "no time passed" in `pauseTimer` and `elapsedMs`. The screen calls `formatClock(elapsedMs(t, Date.now()) / 1000)`; the logic never reads a clock.
 
 ### `logic/ink.ts`
 
