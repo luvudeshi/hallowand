@@ -205,3 +205,7 @@ The owner asked for the kit to lead the page, with the two apps shown as example
 14.12 THE words SHALL follow `design.md`: sentence case, no exclamation marks, no em dashes, no marketing words.
 14.13 THE last section before the footer SHALL be `#kiro`, with the heading "Spec first. The Kiro files are in the repo." and one line: "Every feature starts as a spec in the repo's .kiro folder. The steering docs pin the kit's API and the sensor maths. Hooks guard the contract and keep secrets out." IT SHALL say only what is true of the files, and SHALL NOT say who or what tool wrote which part (that is in `docs/kiro.md`).
 14.14 THE section SHALL show three plain tiles in the page's style, each one link into the public repo: "Specs" (`.kiro/specs`), "Steering docs" (`.kiro/steering`) and "Hooks" (`.kiro/hooks`), each with its count, and one text link "How Kiro was used" to `docs/kiro.md`. THE counts SHALL be the number of folders in `.kiro/specs`, of `.md` files in `.kiro/steering` and of `.json` files in `.kiro/hooks`. IF a count on the page differs from the files, THEN a test SHALL fail.
+
+## Requirement 15: The ghost phone is one click away (issue #95)
+
+15.1 IN the hero line "No phone? Borrow a ghost one.", THE words "Borrow a ghost one" SHALL be a link to `/kit/workshop/`, underlined like the page's other text links, with the page's focus ring.

@@ -130,3 +130,14 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 4. WHEN "This repo" is chosen, THE code, the label (`main.ts`) and the three steps SHALL be as before.
 5. Copy SHALL copy the code that is shown. The "Download starter page" part SHALL stay as it is.
 6. THE choice SHALL use the existing segmented control style and tokens. Text SHALL be 16 px or more. Nothing SHALL scroll sideways at 1280 x 720 or 390 x 844, and at 1280 x 720 the Download button SHALL stay in view with the code tab open.
+
+## Requirement 12: First-look fixes (issue #95)
+
+**User story:** As a first-time visitor, I want the preview, the hint and the event list to match the design I chose, so that nothing looks stuck or wrong.
+
+1. EACH text read-out of a preset SHALL have its own short sample value (for example Place "1st", Lap "1/3", Slide "2/6", Time "4:20"), and no sample SHALL be cut off on the preview phone. A read-out the user adds SHALL keep a neutral sample. THE copied code and the starter page SHALL use the same values, from one function.
+2. A picture read-out SHALL show a sample picture on the preview phone, never a label with no value.
+3. WHEN the layout changes, "Last events" SHALL drop every line the new layout cannot send: a motion that is off, or a button that is gone.
+4. THE key hint under the phone SHALL follow the number of buttons: "press 1" for one, "press 1 or 2" for two, "press 1 to N" for more. With no buttons it SHALL have no key part.
+5. THE three columns SHALL keep the same widths on both tabs, so the phone column does not move when the tab changes. At 1280 x 720 the Download button SHALL stay in view with the code tab open.
+6. ON narrow screens (the one-column layout), THE stage SHALL be as tall as the phone needs, with room for its turn, and no taller than before.
