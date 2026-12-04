@@ -1,0 +1,702 @@
+/* Planchette kit UI: the pairing overlay, the reconnecting notice and the ghost phone.
+   Colours and type come only from tokens.css (see .kiro/steering/design.md).
+   Every class starts with pl- and nothing here styles the page itself.
+   Motion is opt-in: only opacity changes unless the user allows motion.
+
+   An app can move the ghost phone out of the way of its own controls. Set any of these
+   on the mount it passed to connect() (or on body when it passed none):
+     --pl-ghost-right, --pl-ghost-bottom   distance from that edge, 20px by default
+     --pl-ghost-left, --pl-ghost-top       auto by default; set the opposite one to auto */
+
+@import './tokens.css';
+@import '@fontsource-variable/fraunces/index.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/* --- layers ---------------------------------------------------------------- */
+
+.pl-mount {
+  position: relative;
+}
+
+.pl-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.pl-layer--page {
+  position: fixed;
+}
+
+.pl-overlay[hidden],
+.pl-toast[hidden],
+.pl-overlay [hidden],
+.pl-ghost [hidden] {
+  display: none;
+}
+
+.pl-overlay :focus-visible,
+.pl-ghost :focus-visible {
+  outline: 3px solid var(--spectral);
+  outline-offset: 3px;
+}
+
+/* --- pairing overlay --------------------------------------------------------- */
+
+.pl-overlay {
+  --pl-lift: 400ms;
+  z-index: 1000;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--bone);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 1.45;
+  /* A candle somewhere left of centre, and the dark closing in at the edges. */
+  background:
+    radial-gradient(46% 52% at 36% 50%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 72%),
+    radial-gradient(95% 85% at 50% 46%, var(--ink-2), var(--ink) 78%);
+  transition: opacity var(--pl-lift) var(--ease);
+}
+
+.pl-overlay *,
+.pl-overlay *::before,
+.pl-overlay *::after {
+  box-sizing: border-box;
+}
+
+.pl-overlay[data-pl-leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Film grain. The noise is drawn once as a tiled picture and never changes. */
+.pl-overlay__grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.pl-pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 26rem);
+  align-items: center;
+  gap: clamp(28px, 5cqw, 76px);
+  max-width: 100%;
+  padding: 24px;
+}
+
+/* The planchette. Its window is a true circle, so the body turns around it and the
+   tip points at the room code while the QR code stays upright. */
+.pl-planchette {
+  display: block;
+  height: min(78cqh, 560px);
+  width: auto;
+  aspect-ratio: 320 / 400;
+  overflow: visible;
+}
+
+.pl-planchette__body {
+  transform-origin: 160px 160px;
+  transform: rotate(-22deg);
+}
+
+.pl-planchette__wood {
+  fill: color-mix(in srgb, var(--ember-deep) 12%, var(--ink-2));
+  stroke: var(--ink-3);
+  stroke-width: 2;
+}
+
+.pl-planchette__inlay {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ember) 60%, transparent);
+  stroke-width: 1.5;
+}
+
+.pl-planchette__peg {
+  fill: var(--ember-deep);
+}
+
+.pl-planchette__rim {
+  fill: var(--ink);
+  stroke: color-mix(in srgb, var(--ember) 70%, var(--ink-3));
+  stroke-width: 2;
+}
+
+.pl-planchette__glass {
+  fill: var(--bone);
+}
+
+.pl-qr__dark {
+  fill: var(--ink);
+}
+
+.pl-planchette__glow-stop {
+  stop-color: var(--spectral);
+}
+
+.pl-planchette__glow,
+.pl-planchette__spirit,
+.pl-planchette__says {
+  opacity: 0;
+}
+
+.pl-planchette__spirit {
+  fill: var(--spectral);
+}
+
+.pl-planchette__says {
+  fill: var(--ink);
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.pl-planchette__glow,
+.pl-planchette__spirit,
+.pl-planchette__says,
+.pl-planchette__glass,
+.pl-qr,
+.pl-pair__words {
+  transition: opacity 320ms var(--ease);
+}
+
+/* Connected: the window fills with spectral light and says so. */
+.pl-overlay[data-pl-state='linked'] .pl-planchette__glow,
+.pl-overlay[data-pl-state='linked'] .pl-planchette__spirit,
+.pl-overlay[data-pl-state='linked'] .pl-planchette__says {
+  opacity: 1;
+}
+
+.pl-overlay[data-pl-state='linked'] .pl-qr,
+.pl-overlay[data-pl-state='linked'] .pl-pair__words {
+  opacity: 0;
+}
+
+/* Gave up: the window goes dark. */
+.pl-overlay[data-pl-state='lost'] .pl-qr {
+  opacity: 0;
+}
+
+.pl-overlay[data-pl-state='lost'] .pl-planchette__glass {
+  opacity: 0.1;
+}
+
+.pl-overlay[data-pl-state='lost'] .pl-pair__code,
+.pl-overlay[data-pl-state='lost'] .pl-pair__hint,
+.pl-overlay[data-pl-state='lost'] .pl-pair__tabs,
+.pl-overlay:not([data-pl-state='lost']) [data-pl-action='rescan'] {
+  display: none;
+}
+
+.pl-pair__say {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 6cqh, 44px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.pl-overlay[data-pl-state='lost'] .pl-pair__say {
+  font-size: clamp(24px, 4.4cqh, 32px);
+  line-height: 1.2;
+}
+
+.pl-pair__code {
+  display: flex;
+  gap: 8px;
+  margin: clamp(18px, 4cqh, 32px) 0 0;
+  font-family: var(--font-mono);
+}
+
+.pl-pair__letter {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 68px;
+  border: 1px solid var(--ink-3);
+  border-bottom: 2px solid var(--ember);
+  border-radius: 10px;
+  background: var(--ink);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.pl-pair__hint {
+  max-width: 24rem;
+  margin: clamp(14px, 3cqh, 22px) 0 0;
+  color: var(--bone-dim);
+  text-wrap: pretty;
+}
+
+.pl-pair__address {
+  color: var(--bone);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.pl-pair__tabs {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--bone);
+  text-underline-offset: 4px;
+}
+
+.pl-pair__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: clamp(18px, 4cqh, 32px);
+}
+
+.pl-btn {
+  min-height: 48px;
+  padding: 12px 20px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  background: var(--ink-2);
+  color: var(--bone);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.pl-btn:hover {
+  border-color: var(--bone-dim);
+}
+
+.pl-btn:active {
+  background: var(--ink-3);
+}
+
+.pl-btn--main {
+  border-color: var(--ember);
+  background: var(--ember);
+  color: var(--ink);
+}
+
+.pl-btn--main:hover {
+  border-color: var(--bone);
+}
+
+.pl-btn--main:active {
+  border-color: var(--ember-deep);
+  background: var(--ember-deep);
+  color: var(--bone);
+}
+
+/* Narrow or upright mounts: stack, and centre the pairing moment. */
+@container (max-width: 760px) {
+  .pl-pair {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 16px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .pl-planchette {
+    height: min(46cqh, 420px);
+  }
+
+  .pl-pair__code,
+  .pl-pair__actions {
+    justify-content: center;
+  }
+
+  .pl-pair__letter {
+    width: 48px;
+    height: 58px;
+    font-size: 34px;
+  }
+}
+
+/* Short mounts, such as a small laptop with the browser's bars showing. */
+@container (max-height: 560px) {
+  .pl-pair__letter {
+    width: 48px;
+    height: 56px;
+    font-size: 34px;
+  }
+}
+
+/* --- reconnecting notice ------------------------------------------------------- */
+
+.pl-toast {
+  position: absolute;
+  z-index: 1001;
+  top: 20px;
+  left: 50%;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(92%, 40rem);
+  padding: 14px 20px;
+  transform: translateX(-50%);
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  background: var(--ink-2);
+  box-shadow: 0 12px 40px color-mix(in srgb, var(--ink) 70%, transparent);
+  color: var(--bone);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 1.4;
+}
+
+.pl-toast--page {
+  position: fixed;
+}
+
+/* --- ghost phone ---------------------------------------------------------------- */
+
+.pl-ghost {
+  --pl-accent: var(--ember);
+  position: absolute;
+  z-index: 900;
+  top: var(--pl-ghost-top, auto);
+  right: var(--pl-ghost-right, 20px);
+  bottom: var(--pl-ghost-bottom, 20px);
+  left: var(--pl-ghost-left, auto);
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  pointer-events: none;
+  color: var(--bone);
+  font-family: var(--font-ui);
+  user-select: none;
+}
+
+.pl-ghost--page {
+  position: fixed;
+}
+
+.pl-ghost[data-pl-theme='spectral'] {
+  --pl-accent: var(--spectral);
+}
+
+.pl-ghost > * {
+  pointer-events: auto;
+}
+
+.pl-ghost *,
+.pl-ghost *::before,
+.pl-ghost *::after {
+  box-sizing: border-box;
+}
+
+/* The hide and show control. Hidden, it is all that stays: a small tab that brings the
+   phone back. The keys go on working while the phone is hidden. */
+.pl-ghost__title {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 1px solid var(--ink-3);
+  border-radius: 8px;
+  background: var(--ink-2);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pl-ghost__title:hover {
+  border-color: var(--bone-dim);
+}
+
+.pl-ghost[data-pl-min] .pl-ghost__phone,
+.pl-ghost[data-pl-min] .pl-ghost__hints {
+  display: none;
+}
+
+.pl-ghost__phone {
+  --pl-lean: 0deg;
+  position: relative;
+  width: 208px;
+  height: 368px;
+  padding: 10px;
+  transform: rotate(var(--pl-lean));
+  border: 2px solid var(--ink-3);
+  border-radius: 30px;
+  background: var(--ink-2);
+  box-shadow:
+    0 18px 50px color-mix(in srgb, var(--ink) 85%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--bone) 8%, transparent);
+}
+
+.pl-ghost[data-pl-orientation='landscape'] .pl-ghost__phone {
+  width: 368px;
+  height: 208px;
+}
+
+/* The buzz: a ring in the accent colour. With motion allowed it also trembles. */
+.pl-ghost__phone::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border: 2px solid var(--pl-accent);
+  border-radius: 34px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pl-ghost__phone[data-pl-buzz]::after {
+  opacity: 1;
+}
+
+.pl-ghost__screen {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 100%;
+  padding: 6px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--ink);
+}
+
+.pl-ghost__bar {
+  color: var(--bone-dim);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pl-ghost__bar:empty,
+.pl-ghost__panel:empty,
+.pl-ghost__hints:empty,
+.pl-ghost__col:empty {
+  display: none;
+}
+
+.pl-ghost__panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-height: 0;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.pl-ghost__read {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pl-ghost__read-label {
+  color: var(--bone-dim);
+}
+
+.pl-ghost__read-value {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pl-ghost__read[data-pl-read='notes'] {
+  flex-basis: 100%;
+}
+
+.pl-ghost__read[data-pl-read='notes'] .pl-ghost__read-value {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.pl-ghost__read[data-pl-read='image'] {
+  align-items: center;
+}
+
+img.pl-ghost__read-value {
+  height: 36px;
+  border: 1px solid var(--ink-3);
+  border-radius: 4px;
+}
+
+.pl-ghost__read[data-pl-read='meter'] .pl-ghost__read-value {
+  position: relative;
+  display: block;
+  width: 64px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--ink-3);
+}
+
+.pl-ghost__read[data-pl-read='meter'] .pl-ghost__read-value::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--pl-share, 0));
+  transform-origin: left;
+  background: var(--pl-accent);
+}
+
+.pl-ghost__cols {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-height: 0;
+}
+
+.pl-ghost__col {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pl-ghost__col--mid {
+  flex: 1.5;
+}
+
+.pl-ghost__centre {
+  display: flex;
+  flex: 1.6;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.pl-ghost__centre .pl-ghost__col--mid {
+  flex: 1;
+}
+
+.pl-ghost__zone {
+  container-type: inline-size;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 2px;
+  border: 1px solid var(--ink-3);
+  border-radius: 10px;
+  background: var(--ink-2);
+  cursor: pointer;
+  touch-action: none;
+}
+
+/* Pressed: the accent colour and a thicker edge, so it does not rest on colour alone. */
+.pl-ghost__zone[data-pl-down] {
+  border-color: var(--pl-accent);
+  background: color-mix(in srgb, var(--pl-accent) 28%, var(--ink-2));
+  box-shadow: inset 0 0 0 2px var(--pl-accent);
+}
+
+/* Zone labels are never under 12 px. A label that is too long for its zone wraps at a
+   space or a hyphen; --pl-chars is the length of its longest piece (see longestPiece). */
+.pl-ghost__label {
+  max-width: 100%;
+  font-family: var(--font-ui);
+  font-size: clamp(12px, calc(100cqi / (var(--pl-chars, 6) * 0.6)), 14px);
+  font-weight: 500;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pl-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--bone-dim);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.pl-ghost__hints {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 16px;
+  max-width: 368px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  background: var(--ink-2);
+  font-size: 18px;
+  line-height: 1.2;
+  list-style: none;
+}
+
+.pl-ghost__hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --- motion, only where it is welcome -------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Nothing animates in: the code and the words must be on screen with the first paint,
+     also in a tab whose animations are not running yet. */
+  .pl-pair {
+    transition: transform var(--pl-lift) var(--ease);
+  }
+
+  /* The overlay lifts away. */
+  .pl-overlay[data-pl-leaving] .pl-pair {
+    transform: translateY(-40px);
+  }
+
+  .pl-ghost__phone {
+    transition: transform 90ms linear;
+  }
+
+  .pl-ghost__phone[data-pl-buzz] {
+    animation: pl-buzz 80ms linear infinite;
+  }
+}
+
+@keyframes pl-buzz {
+  0%,
+  100% {
+    translate: -2px 0;
+  }
+
+  50% {
+    translate: 2px 0;
+  }
+}
