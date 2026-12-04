@@ -447,8 +447,9 @@ describe('MCP settings (kit-setup 7.1, 7.2, 7.4)', () => {
       let ignored = true;
       try {
         execFileSync('git', ['check-ignore', '-q', '--no-index', path], { cwd: ROOT, stdio: 'ignore' });
-      } catch {
-        ignored = false; // exit status 1 means: not ignored
+      } catch (error) {
+        if ((error as { status?: number }).status !== 1) throw error; // 1 means "not ignored"; anything else is a real failure
+        ignored = false;
       }
       expect(ignored, `${path} is ignored by git`).toBe(false);
     }
