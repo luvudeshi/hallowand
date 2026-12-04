@@ -40,4 +40,4 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 - [x] 17. Add `kitModuleUrl` to `starter.ts` and use it for the starter and the code tab. _Requirements: 11.2_
 - [x] 18. Add `codeForm` and the "Any page" and "This repo" copy, with unit tests for both forms and property 7. _Requirements: 11.2 to 11.4_
 - [x] 19. Add the choice to the code bar in `page.ts`, with Copy copying the shown code, and its styles in `workshop.css`. _Requirements: 11.1, 11.5, 11.6_
-- [ ] 20. Paste the "Any page" code from the running Workshop into an empty HTML file, open it from disk, and check pairing and the ghost phone. Pictures at 1280 x 720 and 390 x 844 of both choices. _Requirements: 11_
+- [x] 20. Paste the "Any page" code from the running Workshop into an empty HTML file, open it from disk, and check pairing and the ghost phone. Pictures at 1280 x 720 and 390 x 844 of both choices. _Requirements: 11_
