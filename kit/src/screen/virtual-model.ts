@@ -136,7 +136,12 @@ export function longestPiece(label: string): number {
   return Math.max(1, ...pieces.map((piece) => [...piece].length));
 }
 
+/** The controls the ghost phone has besides the zone numbers. */
+export type GhostControl = 'steer' | 'aim' | 'shake';
+
 export interface GhostKeyHint {
+  /** Which control this teaches. */
+  id: GhostControl;
   /** Key caps to draw. Empty for the mouse. */
   keys: string[];
   does: string;
@@ -145,8 +150,16 @@ export interface GhostKeyHint {
 /** The keys the ghost phone listens to for this layout, besides the zone numbers. */
 export function ghostHints(layout: PadLayout): GhostKeyHint[] {
   const hints: GhostKeyHint[] = [];
-  if (layout.gestures.includes('tilt')) hints.push({ keys: ['←', '→'], does: COPY.hintSteer });
-  if (layout.gestures.includes('point')) hints.push({ keys: [], does: COPY.hintAim });
-  if (layout.gestures.includes('shake')) hints.push({ keys: ['Space'], does: COPY.hintShake });
+  if (layout.gestures.includes('tilt')) hints.push({ id: 'steer', keys: ['←', '→'], does: COPY.hintSteer });
+  if (layout.gestures.includes('point')) hints.push({ id: 'aim', keys: [], does: COPY.hintAim });
+  if (layout.gestures.includes('shake')) hints.push({ id: 'shake', keys: ['Space'], does: COPY.hintShake });
   return hints;
+}
+
+/**
+ * The hints still worth showing on the card under the ghost phone: a hint is dropped
+ * once its control has been used. The phone's own screen keeps every key in view.
+ */
+export function hintsLeft(hints: GhostKeyHint[], used: ReadonlySet<GhostControl>): GhostKeyHint[] {
+  return hints.filter((hint) => !used.has(hint.id));
 }

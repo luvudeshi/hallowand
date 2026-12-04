@@ -1,12 +1,23 @@
 /* Planchette kit UI: the pairing overlay, the reconnecting notice and the ghost phone.
    Colours and type come only from tokens.css (see .kiro/steering/design.md).
    Every class starts with pl- and nothing here styles the page itself.
-   Motion is opt-in: only opacity changes unless the user allows motion.
+
+   Motion is opt-in. Every transition and animation sits in the block at the end, inside
+   prefers-reduced-motion: no-preference, and moves only transform and opacity. With
+   reduced motion each change of state is instant and complete.
 
    An app can move the ghost phone out of the way of its own controls. Set any of these
    on the mount it passed to connect() (or on body when it passed none):
      --pl-ghost-right, --pl-ghost-bottom   distance from that edge, 20px by default
-     --pl-ghost-left, --pl-ghost-top       auto by default; set the opposite one to auto */
+     --pl-ghost-left, --pl-ghost-top       auto by default; set the opposite one to auto
+
+   Contrast, from the 8-bit values in tokens.css (tests/unit/screen-css.test.ts checks them):
+     --bone on --ink-2      14.8:1   notice plaque, buttons, ghost phone
+     --bone on --ink        15.9:1   overlay words, room code
+     --bone-dim on --ink     7.5:1   second lines in the overlay
+     --ink on --bone        15.9:1   QR code, loader line in the window
+     --ink on --spectral    15.9:1   "It moves."
+     --ink on --ember        7.5:1   main button, the mark of the current step */
 
 @import './tokens.css';
 @import '@fontsource-variable/fraunces/index.css';
@@ -43,10 +54,51 @@
   outline-offset: 3px;
 }
 
+/* Read out, not drawn. */
+.pl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- the mark: a small planchette with a ring round its window -------------------- */
+
+.pl-mark {
+  display: block;
+  width: 30px;
+  height: 38px;
+  overflow: visible;
+}
+
+.pl-mark__body {
+  fill: var(--ink);
+  stroke: var(--bone);
+  stroke-width: 18;
+}
+
+.pl-mark__track {
+  fill: var(--ink-2);
+  stroke: var(--ink-3);
+  stroke-width: 2.5;
+}
+
+.pl-mark__arc {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 2.5;
+  stroke-dasharray: 30 70;
+  stroke-linecap: round;
+  transform-origin: 16px 16px;
+}
+
 /* --- pairing overlay --------------------------------------------------------- */
 
 .pl-overlay {
   --pl-lift: 400ms;
+  --pl-now: var(--ember);
   z-index: 1000;
   container-type: size;
   display: grid;
@@ -57,11 +109,15 @@
   font-family: var(--font-ui);
   font-size: 18px;
   line-height: 1.45;
-  /* A candle somewhere left of centre, and the dark closing in at the edges. */
+  /* From the top: the dark closing in at the edges, a candle left of centre, the table. */
   background:
-    radial-gradient(46% 52% at 36% 50%, color-mix(in srgb, var(--ember) 10%, transparent), transparent 72%),
-    radial-gradient(95% 85% at 50% 46%, var(--ink-2), var(--ink) 78%);
-  transition: opacity var(--pl-lift) var(--ease);
+    radial-gradient(115% 105% at 50% 48%, transparent 48%, var(--ink) 100%),
+    radial-gradient(40% 50% at 33% 48%, color-mix(in srgb, var(--ember) 13%, transparent), transparent 76%),
+    radial-gradient(95% 85% at 50% 46%, var(--ink-2), var(--ink) 80%);
+}
+
+.pl-overlay[data-pl-state='linked'] {
+  --pl-now: var(--spectral);
 }
 
 .pl-overlay *,
@@ -75,19 +131,57 @@
   pointer-events: none;
 }
 
+/* Fog: three wide, soft patches of light. They drift only where motion is allowed. */
+.pl-overlay__fog {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pl-overlay__wisp {
+  position: absolute;
+  border-radius: 50%;
+}
+
+.pl-overlay__wisp:nth-child(1) {
+  top: 34%;
+  left: -20%;
+  width: 90%;
+  height: 80%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bone) 8%, transparent), transparent);
+}
+
+.pl-overlay__wisp:nth-child(2) {
+  top: -28%;
+  right: -24%;
+  width: 85%;
+  height: 85%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--ember) 7%, transparent), transparent);
+}
+
+.pl-overlay__wisp:nth-child(3) {
+  top: 48%;
+  left: 36%;
+  width: 80%;
+  height: 70%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--bone) 5%, transparent), transparent);
+}
+
 /* Film grain. The noise is drawn once as a tiled picture and never changes. */
 .pl-overlay__grain {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  opacity: 0.07;
+  opacity: 0.08;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 .pl-pair {
   position: relative;
+  z-index: 1;
   display: grid;
-  grid-template-columns: auto minmax(0, 26rem);
+  grid-template-columns: auto minmax(0, 28rem);
   align-items: center;
   gap: clamp(28px, 5cqw, 76px);
   max-width: 100%;
@@ -104,15 +198,32 @@
   overflow: visible;
 }
 
+.pl-planchette__halo-stop {
+  stop-color: var(--ember);
+}
+
 .pl-planchette__body {
   transform-origin: 160px 160px;
   transform: rotate(-22deg);
 }
 
+.pl-planchette__shadow {
+  fill: var(--ink);
+  opacity: 0.7;
+}
+
+/* Lacquered wood: warm where the candle catches it, nearly black at the tip. */
 .pl-planchette__wood {
-  fill: color-mix(in srgb, var(--ember-deep) 12%, var(--ink-2));
-  stroke: var(--ink-3);
+  stroke: color-mix(in srgb, var(--ember-deep) 30%, var(--ink-3));
   stroke-width: 2;
+}
+
+.pl-planchette__wood-a {
+  stop-color: color-mix(in srgb, var(--ember-deep) 42%, var(--ink-2));
+}
+
+.pl-planchette__wood-b {
+  stop-color: color-mix(in srgb, var(--ember-deep) 8%, var(--ink));
 }
 
 .pl-planchette__inlay {
@@ -145,7 +256,8 @@
 
 .pl-planchette__glow,
 .pl-planchette__spirit,
-.pl-planchette__says {
+.pl-planchette__says,
+.pl-planchette__ripple {
   opacity: 0;
 }
 
@@ -153,44 +265,109 @@
   fill: var(--spectral);
 }
 
+.pl-planchette__ripple {
+  fill: none;
+  stroke: var(--spectral);
+  stroke-width: 3;
+  transform-origin: 160px 160px;
+}
+
 .pl-planchette__says {
   fill: var(--ink);
   font-family: var(--font-display);
-  font-size: 34px;
+  font-size: 38px;
   font-weight: 600;
   letter-spacing: -0.01em;
+  transform-origin: 160px 160px;
 }
 
-.pl-planchette__glow,
-.pl-planchette__spirit,
-.pl-planchette__says,
-.pl-planchette__glass,
-.pl-qr,
-.pl-pair__words {
-  transition: opacity 320ms var(--ease);
+/* The window while the QR code is on its way, when it failed, and when all is quiet. */
+.pl-loader,
+.pl-planchette__fail,
+.pl-planchette__rest {
+  display: none;
 }
 
-/* Connected: the window fills with spectral light and says so. */
+.pl-overlay[data-pl-state='pairing'][data-pl-qr='loading'] .pl-loader,
+.pl-overlay[data-pl-state='pairing'][data-pl-qr='failed'] .pl-planchette__fail,
+.pl-overlay[data-pl-state='lost'] .pl-planchette__rest {
+  display: inline;
+}
+
+.pl-loader__mark .pl-glyph__body {
+  fill: color-mix(in srgb, var(--ink) 84%, var(--bone));
+}
+
+.pl-loader__mark .pl-glyph__window {
+  fill: var(--bone);
+}
+
+.pl-loader__arc {
+  fill: none;
+  stroke: var(--ember);
+  stroke-width: 5;
+  stroke-dasharray: 16 84;
+  stroke-linecap: round;
+  transform-origin: 160px 160px;
+}
+
+.pl-loader__says,
+.pl-planchette__fail {
+  fill: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 19px;
+  font-weight: 500;
+}
+
+.pl-planchette__rest .pl-glyph__body,
+.pl-planchette__rest .pl-glyph__window {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 9;
+}
+
+/* Connected: the window fills with spectral light and says so. Step 1 is ticked. */
 .pl-overlay[data-pl-state='linked'] .pl-planchette__glow,
 .pl-overlay[data-pl-state='linked'] .pl-planchette__spirit,
 .pl-overlay[data-pl-state='linked'] .pl-planchette__says {
   opacity: 1;
 }
 
+.pl-overlay[data-pl-state='linked'] .pl-planchette__body {
+  transform: rotate(-10deg);
+}
+
 .pl-overlay[data-pl-state='linked'] .pl-qr,
-.pl-overlay[data-pl-state='linked'] .pl-pair__words {
+.pl-overlay[data-pl-state='linked'] .pl-pair__say,
+.pl-overlay[data-pl-state='linked'] .pl-pair__code,
+.pl-overlay[data-pl-state='linked'] .pl-pair__hint,
+.pl-overlay[data-pl-state='linked'] .pl-pair__tabs,
+.pl-overlay[data-pl-state='linked'] .pl-pair__actions {
   opacity: 0;
 }
 
-/* Gave up: the window goes dark. */
+/* Gave up: the window goes dark and the planchette lies still. */
 .pl-overlay[data-pl-state='lost'] .pl-qr {
   opacity: 0;
 }
 
 .pl-overlay[data-pl-state='lost'] .pl-planchette__glass {
-  opacity: 0.1;
+  opacity: 0.07;
 }
 
+.pl-overlay[data-pl-state='lost'] .pl-planchette__halo {
+  opacity: 0.35;
+}
+
+.pl-overlay[data-pl-state='lost'] .pl-planchette__body {
+  transform: rotate(-4deg);
+}
+
+.pl-overlay[data-pl-state='lost'] .pl-planchette__rim {
+  stroke: var(--ink-3);
+}
+
+.pl-overlay[data-pl-state='lost'] .pl-steps,
 .pl-overlay[data-pl-state='lost'] .pl-pair__code,
 .pl-overlay[data-pl-state='lost'] .pl-pair__hint,
 .pl-overlay[data-pl-state='lost'] .pl-pair__tabs,
@@ -213,10 +390,69 @@
   line-height: 1.2;
 }
 
+/* Scan, tilt, done. Each step reads as one sentence. The step the person is on has a
+   filled mark and bright, heavier words, so it does not rest on colour alone. */
+.pl-steps {
+  display: grid;
+  gap: 8px;
+  margin: clamp(14px, 3cqh, 24px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pl-step {
+  display: grid;
+  grid-template-columns: 32px auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 10px;
+  color: var(--bone-dim);
+}
+
+.pl-step__mark {
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ink-3);
+  border-radius: 50%;
+  background: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.pl-step__name {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.pl-step[data-pl-step='now'] {
+  color: var(--bone);
+}
+
+.pl-step[data-pl-step='now'] .pl-step__mark {
+  border-color: var(--pl-now);
+  background: var(--pl-now);
+  color: var(--ink);
+}
+
+.pl-step[data-pl-step='now'] .pl-step__name {
+  font-weight: 650;
+}
+
+.pl-step[data-pl-step='done'] .pl-step__mark {
+  border-color: var(--pl-now);
+  color: var(--pl-now);
+}
+
 .pl-pair__code {
   display: flex;
   gap: 8px;
-  margin: clamp(18px, 4cqh, 32px) 0 0;
+  margin: clamp(16px, 3.4cqh, 28px) 0 0;
   font-family: var(--font-mono);
 }
 
@@ -229,6 +465,7 @@
   border-bottom: 2px solid var(--ember);
   border-radius: 10px;
   background: var(--ink);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bone) 7%, transparent);
   font-size: 40px;
   font-weight: 500;
   line-height: 1;
@@ -236,7 +473,7 @@
 
 .pl-pair__hint {
   max-width: 24rem;
-  margin: clamp(14px, 3cqh, 22px) 0 0;
+  margin: clamp(12px, 2.6cqh, 20px) 0 0;
   color: var(--bone-dim);
   text-wrap: pretty;
 }
@@ -258,7 +495,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: clamp(18px, 4cqh, 32px);
+  margin-top: clamp(16px, 3.4cqh, 28px);
 }
 
 .pl-btn {
@@ -277,6 +514,7 @@
 
 .pl-btn:hover {
   border-color: var(--bone-dim);
+  background: color-mix(in srgb, var(--bone) 7%, var(--ink-2));
 }
 
 .pl-btn:active {
@@ -291,6 +529,7 @@
 
 .pl-btn--main:hover {
   border-color: var(--bone);
+  background: var(--ember);
 }
 
 .pl-btn--main:active {
@@ -299,7 +538,8 @@
   color: var(--bone);
 }
 
-/* Narrow or upright mounts: stack, and centre the pairing moment. */
+/* Narrow or upright mounts: stack, and centre the pairing moment. The steps keep only
+   their names, side by side. */
 @container (max-width: 760px) {
   .pl-pair {
     grid-template-columns: minmax(0, 1fr);
@@ -310,7 +550,21 @@
   }
 
   .pl-planchette {
-    height: min(46cqh, 420px);
+    height: min(42cqh, 420px);
+  }
+
+  .pl-steps {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 18px;
+  }
+
+  .pl-step {
+    grid-template-columns: 32px auto;
+  }
+
+  .pl-step__does {
+    display: none;
   }
 
   .pl-pair__code,
@@ -332,19 +586,28 @@
     height: 56px;
     font-size: 34px;
   }
+
+  .pl-steps {
+    gap: 4px;
+  }
 }
 
 /* --- reconnecting notice ------------------------------------------------------- */
 
+/* A solid plaque, so it reads over any scene: --bone on --ink-2 is 14.8:1. */
 .pl-toast {
   position: absolute;
   z-index: 1001;
   top: 20px;
   left: 50%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 14px;
   box-sizing: border-box;
   width: max-content;
-  max-width: min(92%, 40rem);
-  padding: 14px 20px;
+  max-width: min(92%, 44rem);
+  padding: 12px 22px 12px 16px;
   transform: translateX(-50%);
   border: 1px solid var(--ink-3);
   border-radius: var(--radius);
@@ -353,11 +616,23 @@
   color: var(--bone);
   font-family: var(--font-ui);
   font-size: 18px;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .pl-toast--page {
   position: fixed;
+}
+
+.pl-toast__mark {
+  grid-row: 1 / span 2;
+}
+
+.pl-toast__say {
+  font-weight: 500;
+}
+
+.pl-toast__next {
+  grid-column: 2;
 }
 
 /* --- ghost phone ---------------------------------------------------------------- */
@@ -418,6 +693,11 @@
 
 .pl-ghost__title:hover {
   border-color: var(--bone-dim);
+  background: color-mix(in srgb, var(--bone) 7%, var(--ink-2));
+}
+
+.pl-ghost__title:active {
+  background: var(--ink-3);
 }
 
 .pl-ghost[data-pl-min] .pl-ghost__phone,
@@ -425,24 +705,48 @@
   display: none;
 }
 
+/* The body of the phone: a bezel that catches a little light, a speaker slit in the top
+   edge, and a screen that glows in the accent colour. Its outer size never changes. */
 .pl-ghost__phone {
   --pl-lean: 0deg;
   position: relative;
   width: 208px;
   height: 368px;
-  padding: 10px;
+  padding: 18px 9px 11px;
   transform: rotate(var(--pl-lean));
   border: 2px solid var(--ink-3);
   border-radius: 30px;
-  background: var(--ink-2);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--bone) 12%, var(--ink-2)), var(--ink-2) 38%, var(--ink) 100%);
   box-shadow:
     0 18px 50px color-mix(in srgb, var(--ink) 85%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--bone) 8%, transparent);
+    0 0 44px color-mix(in srgb, var(--pl-accent) 12%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--bone) 10%, transparent);
 }
 
 .pl-ghost[data-pl-orientation='landscape'] .pl-ghost__phone {
   width: 368px;
   height: 208px;
+  padding: 9px 11px 9px 18px;
+}
+
+/* The speaker slit. In landscape the top edge of the phone is on the left. */
+.pl-ghost__phone::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: calc(50% - 20px);
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink-3);
+}
+
+.pl-ghost[data-pl-orientation='landscape'] .pl-ghost__phone::before {
+  top: calc(50% - 20px);
+  left: 7px;
+  width: 4px;
+  height: 40px;
 }
 
 /* The buzz: a ring in the accent colour. With motion allowed it also trembles. */
@@ -467,8 +771,10 @@
   height: 100%;
   padding: 6px;
   overflow: hidden;
-  border-radius: 20px;
-  background: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--pl-accent) 22%, var(--ink-3));
+  border-radius: 18px;
+  background: radial-gradient(130% 70% at 50% 0%, color-mix(in srgb, var(--pl-accent) 10%, var(--ink)), var(--ink) 72%);
+  box-shadow: 0 0 18px color-mix(in srgb, var(--pl-accent) 16%, transparent);
 }
 
 .pl-ghost__bar {
@@ -487,6 +793,7 @@
 .pl-ghost__bar:empty,
 .pl-ghost__panel:empty,
 .pl-ghost__hints:empty,
+.pl-ghost__teach:empty,
 .pl-ghost__col:empty {
   display: none;
 }
@@ -604,16 +911,30 @@ img.pl-ghost__read-value {
   padding: 2px;
   border: 1px solid var(--ink-3);
   border-radius: 10px;
-  background: var(--ink-2);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bone) 5%, var(--ink-2)), var(--ink-2));
   cursor: pointer;
   touch-action: none;
 }
 
-/* Pressed: the accent colour and a thicker edge, so it does not rest on colour alone. */
+.pl-ghost__zone:hover {
+  border-color: var(--bone-dim);
+}
+
+/* Pressed: the accent fill, a ring and a glow, at once. Not colour alone: the ring is
+   thicker than the resting edge and the key cap sinks. */
 .pl-ghost__zone[data-pl-down] {
   border-color: var(--pl-accent);
-  background: color-mix(in srgb, var(--pl-accent) 28%, var(--ink-2));
-  box-shadow: inset 0 0 0 2px var(--pl-accent);
+  background: color-mix(in srgb, var(--pl-accent) 30%, var(--ink-2));
+  box-shadow:
+    inset 0 0 0 2px var(--pl-accent),
+    0 0 16px color-mix(in srgb, var(--pl-accent) 55%, transparent);
+}
+
+.pl-ghost__zone[data-pl-down] .pl-kbd,
+.pl-kbd[data-pl-down] {
+  transform: translateY(2px);
+  border-color: var(--pl-accent);
+  background: color-mix(in srgb, var(--pl-accent) 30%, var(--ink));
 }
 
 /* Zone labels are never under 12 px. A label that is too long for its zone wraps at a
@@ -645,6 +966,32 @@ img.pl-ghost__read-value {
   line-height: 1;
 }
 
+.pl-kbd--small {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 4px;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+
+/* The keys besides the zone numbers, on the phone's own screen. */
+.pl-ghost__teach {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 10px;
+  font-size: 13px;
+  line-height: 1.2;
+}
+
+.pl-ghost__teach-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The card under the phone: one hint for each control not used yet. */
 .pl-ghost__hints {
   display: flex;
   flex-wrap: wrap;
@@ -672,13 +1019,84 @@ img.pl-ghost__read-value {
 @media (prefers-reduced-motion: no-preference) {
   /* Nothing animates in: the code and the words must be on screen with the first paint,
      also in a tab whose animations are not running yet. */
+
+  /* The overlay lifts away. */
+  .pl-overlay {
+    transition: opacity var(--pl-lift) var(--ease);
+  }
+
   .pl-pair {
     transition: transform var(--pl-lift) var(--ease);
   }
 
-  /* The overlay lifts away. */
   .pl-overlay[data-pl-leaving] .pl-pair {
-    transform: translateY(-40px);
+    transform: translateY(-44px) scale(1.03);
+  }
+
+  /* Fog drifts, very slowly. */
+  .pl-overlay__wisp:nth-child(1) {
+    animation: pl-drift-a 46s ease-in-out infinite alternate;
+  }
+
+  .pl-overlay__wisp:nth-child(2) {
+    animation: pl-drift-b 58s ease-in-out infinite alternate;
+  }
+
+  .pl-overlay__wisp:nth-child(3) {
+    animation: pl-drift-c 39s ease-in-out infinite alternate;
+  }
+
+  /* The loader waits 300 ms, so a quick load never flashes it. Its arc runs round the rim. */
+  .pl-loader {
+    animation: pl-loader-in 200ms linear 300ms backwards;
+  }
+
+  .pl-loader__arc,
+  .pl-mark__arc {
+    animation: pl-spin 1.5s linear infinite;
+  }
+
+  /* The connect moment: the light and the words are there inside 200 ms. Then the
+     planchette turns once, as if a hand had moved it, and one ring leaves the window. */
+  .pl-planchette__glow,
+  .pl-planchette__spirit,
+  .pl-planchette__says {
+    transition: opacity 120ms linear;
+  }
+
+  .pl-qr,
+  .pl-planchette__glass,
+  .pl-planchette__halo,
+  .pl-pair__say,
+  .pl-pair__code,
+  .pl-pair__hint,
+  .pl-pair__tabs,
+  .pl-pair__actions {
+    transition: opacity 160ms linear;
+  }
+
+  .pl-planchette__body {
+    transition: transform 400ms var(--ease);
+  }
+
+  .pl-overlay[data-pl-state='linked'] .pl-planchette__ripple {
+    animation: pl-ripple 700ms var(--ease) both;
+  }
+
+  .pl-overlay[data-pl-state='linked'] .pl-planchette__says {
+    animation: pl-says 280ms var(--ease) both;
+  }
+
+  /* Everything pressed answers. */
+  .pl-btn,
+  .pl-ghost__title,
+  .pl-kbd {
+    transition: transform 80ms var(--ease);
+  }
+
+  .pl-btn:active,
+  .pl-ghost__title:active {
+    transform: scale(0.97);
   }
 
   .pl-ghost__phone {
@@ -687,6 +1105,54 @@ img.pl-ghost__read-value {
 
   .pl-ghost__phone[data-pl-buzz] {
     animation: pl-buzz 80ms linear infinite;
+  }
+}
+
+@keyframes pl-drift-a {
+  to {
+    transform: translate3d(12%, -8%, 0);
+  }
+}
+
+@keyframes pl-drift-b {
+  to {
+    transform: translate3d(-10%, 9%, 0);
+  }
+}
+
+@keyframes pl-drift-c {
+  to {
+    transform: translate3d(-14%, -6%, 0);
+  }
+}
+
+@keyframes pl-loader-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pl-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pl-ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes pl-says {
+  from {
+    transform: scale(0.9);
   }
 }
 
