@@ -10,6 +10,7 @@ import {
   type OrientationSample,
 } from '../../kit/src/sensors/assemble';
 import type { MotionFrame } from '../../kit/src/types';
+import { needsPermission, requestPermission, type PermissionEnv } from '../../kit/src/sensors/permission';
 import { INITIAL_THROTTLE, throttleStep, type ThrottleState } from '../../kit/src/sensors/throttle';
 
 function expectVec(actual: Vec3, expected: Vec3): void {
@@ -183,5 +184,68 @@ describe('frame assembler', () => {
       expect(none).toBeNull();
       expect(s.seq).toBe(0);
     }
+  });
+});
+
+describe('permission', () => {
+  const answer = (value: string) => ({ requestPermission: () => Promise.resolve(value) });
+
+  it('Android-like: no permission functions, nothing needed, granted', async () => {
+    const env: PermissionEnv = { DeviceOrientationEvent: {}, DeviceMotionEvent: {} };
+    expect(needsPermission(env)).toBe(false);
+    expect(await requestPermission(env)).toBe('granted');
+    expect(needsPermission({})).toBe(false);
+    expect(await requestPermission({})).toBe('granted');
+  });
+
+  it('iOS-like: needs a tap, and both requests are started before either is awaited', async () => {
+    const order: string[] = [];
+    const env: PermissionEnv = {
+      DeviceOrientationEvent: { requestPermission: () => (order.push('orientation'), Promise.resolve('granted')) },
+      DeviceMotionEvent: { requestPermission: () => (order.push('motion'), Promise.resolve('granted')) },
+    };
+    expect(needsPermission(env)).toBe(true);
+    const pending = requestPermission(env);
+    expect(order).toEqual(['orientation', 'motion']); // both called synchronously
+    expect(await pending).toBe('granted');
+  });
+
+  it('is denied when either answer is not granted', async () => {
+    expect(await requestPermission({ DeviceOrientationEvent: answer('granted'), DeviceMotionEvent: answer('denied') })).toBe('denied');
+    expect(await requestPermission({ DeviceOrientationEvent: answer('denied'), DeviceMotionEvent: answer('granted') })).toBe('denied');
+    expect(await requestPermission({ DeviceOrientationEvent: answer('prompt') })).toBe('denied');
+  });
+
+  it('is denied, not rejected, when a request rejects or throws', async () => {
+    const rejects = { requestPermission: () => Promise.reject(new Error('NotAllowedError')) };
+    const throws = {
+      requestPermission: (): Promise<string> => {
+        throw new Error('not in a user gesture');
+      },
+    };
+    expect(await requestPermission({ DeviceOrientationEvent: rejects, DeviceMotionEvent: answer('granted') })).toBe('denied');
+    expect(await requestPermission({ DeviceOrientationEvent: throws })).toBe('denied');
+    expect(await requestPermission({ DeviceOrientationEvent: answer('granted'), DeviceMotionEvent: throws })).toBe('denied');
+  });
+
+  it('works when only one of the two APIs has a permission function', async () => {
+    const env: PermissionEnv = { DeviceOrientationEvent: answer('granted'), DeviceMotionEvent: {} };
+    expect(needsPermission(env)).toBe(true);
+    expect(await requestPermission(env)).toBe('granted');
+  });
+
+  it('keeps `this` when calling the browser method', async () => {
+    const api = {
+      ok: 'granted',
+      requestPermission(this: { ok: string }) {
+        return Promise.resolve(this.ok);
+      },
+    };
+    expect(await requestPermission({ DeviceOrientationEvent: api })).toBe('granted');
+  });
+
+  it('defaults to the global environment, which has no motion APIs in Node', async () => {
+    expect(needsPermission()).toBe(false);
+    expect(await requestPermission()).toBe('granted');
   });
 });

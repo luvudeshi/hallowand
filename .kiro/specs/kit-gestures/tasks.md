@@ -31,7 +31,7 @@ Work in order. After each task: tick it, run `npm run typecheck` and `npm test`,
 
 ## Phone-side glue
 
-- [ ] 19. Add `permission.ts` (`needsPermission`, `requestPermission`) with example tests using fake environments (iOS-like, Android-like, one rejects, one throws synchronously, only one API present). _Requirements: 8.1–8.4_
+- [x] 19. Add `permission.ts` (`needsPermission`, `requestPermission`) with example tests using fake environments (iOS-like, Android-like, one rejects, one throws synchronously, only one API present). _Requirements: 8.1–8.4_
 - [ ] 20. Add `read-motion.ts` (`readMotion`) using the assembler, with `onUnavailable` and full teardown. No automated test (DOM); typecheck only. _Requirements: 8.5–8.13, 9.2_
 
 ## Wrap-up
