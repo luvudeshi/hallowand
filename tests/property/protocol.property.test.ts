@@ -10,6 +10,15 @@ import {
   type DecodeReason,
   type Message,
 } from '../../kit/src/protocol';
+import {
+  ROOM_ALPHABET,
+  ROOM_CODE_LENGTH,
+  isRoomCode,
+  newRoomCode,
+  normaliseRoomCode,
+  pairUrl,
+  peerId,
+} from '../../kit/src/room';
 import type { DisplaySpec, MotionFrame, PadLayout, ZoneSpec } from '../../kit/src/types';
 
 const RUNS = { numRuns: 200 };
@@ -265,6 +274,111 @@ describe('protocol properties: motion ordering', () => {
     fc.assert(
       fc.property(frameArb, fc.double({ noDefaultInfinity: true }), (frame, last) => {
         return !acceptMotion(last, at(frame, Number.NaN)).accept;
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe('room properties', () => {
+  const ALPHABET_RE = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/;
+  const roomCode = fc
+    .array(fc.constantFrom(...ROOM_ALPHABET), { minLength: ROOM_CODE_LENGTH, maxLength: ROOM_CODE_LENGTH })
+    .map((cs) => cs.join(''));
+  const notRoomCode = fc.string({ unit: 'binary', maxLength: 8 }).filter((s) => !ALPHABET_RE.test(s));
+
+  // Property 9 (kit-protocol 6.2, 6.4): newRoomCode is well formed whatever random returns.
+  it('Property 9: newRoomCode always gives 5 characters from the alphabet', () => {
+    const anyDouble = fc.double();
+    fc.assert(
+      fc.property(fc.array(anyDouble, { minLength: 1, maxLength: 5 }), (values) => {
+        let i = 0;
+        const code = newRoomCode(() => values[i++ % values.length]!);
+        return code.length === 5 && [...code].every((ch) => ROOM_ALPHABET.includes(ch));
+      }),
+      RUNS,
+    );
+    fc.assert(
+      fc.property(fc.constant(null), () => ALPHABET_RE.test(newRoomCode())),
+      RUNS,
+    );
+  });
+
+  // Property 9 (kit-protocol 6.2): for r in [0, 1) the character is at index floor(r * 32).
+  it('Property 9: newRoomCode picks the character at floor(r × 32)', () => {
+    fc.assert(
+      fc.property(fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }), (r) => {
+        const code = newRoomCode(() => r);
+        return code === ROOM_ALPHABET.charAt(Math.floor(r * 32)).repeat(5);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 10 (kit-protocol 6.1, 6.5): isRoomCode is exactly "5 characters from the alphabet".
+  it('Property 10: isRoomCode agrees with the alphabet pattern on any string', () => {
+    fc.assert(fc.property(fc.string({ unit: 'binary', maxLength: 8 }), (s) => isRoomCode(s) === ALPHABET_RE.test(s)), RUNS);
+    fc.assert(fc.property(roomCode, (c) => isRoomCode(c)), RUNS);
+    fc.assert(fc.property(notRoomCode, (s) => !isRoomCode(s)), RUNS);
+  });
+
+  // Property 11 (kit-protocol 6.6, 6.7, 6.8): normalising is safe, keeps codes, and fixes case and spacing.
+  it('Property 11: normaliseRoomCode returns null or a room code, and keeps real codes', () => {
+    fc.assert(
+      fc.property(fc.string({ unit: 'binary', maxLength: 10 }), (s) => {
+        const n = normaliseRoomCode(s);
+        return n === null || isRoomCode(n);
+      }),
+      RUNS,
+    );
+    fc.assert(
+      fc.property(roomCode, fc.stringMatching(/^[ \t\r\n]{0,3}$/), fc.stringMatching(/^[ \t\r\n]{0,3}$/), (c, pre, post) => {
+        return normaliseRoomCode(c) === c && normaliseRoomCode(pre + c.toLowerCase() + post) === c;
+      }),
+      RUNS,
+    );
+  });
+
+  it('Property 11: a 0, O, 1 or I anywhere makes the code null', () => {
+    fc.assert(
+      fc.property(roomCode, fc.integer({ min: 0, max: 4 }), fc.constantFrom('0', 'O', 'o', '1', 'I', 'i'), (c, at, bad) => {
+        return normaliseRoomCode(c.slice(0, at) + bad + c.slice(at + 1)) === null;
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 12 (kit-protocol 7.1 to 7.3): the pair URL carries the code; non-codes never reach a URL.
+  it('Property 12: pairUrl carries the code in ?r= and peerId ends with it', () => {
+    const origin = fc
+      .tuple(fc.constantFrom('http', 'https'), fc.domain(), fc.option(fc.integer({ min: 1, max: 65535 }), { nil: undefined }))
+      .map(([scheme, host, port]) => `${scheme}://${host}${port === undefined ? '' : `:${port}`}`);
+    fc.assert(
+      fc.property(origin, fc.integer({ min: 0, max: 3 }), roomCode, (o, slashes, c) => {
+        const url = new URL(pairUrl(o + '/'.repeat(slashes), c));
+        return (
+          url.searchParams.get('r') === c &&
+          url.pathname === '/kit/pad/' &&
+          url.origin === new URL(o).origin &&
+          peerId(c) === `planchette-v1-${c}`
+        );
+      }),
+      RUNS,
+    );
+  });
+
+  it('Property 12: pairUrl and peerId throw RangeError for any non-code', () => {
+    fc.assert(
+      fc.property(notRoomCode, (s) => {
+        for (const f of [() => pairUrl('https://x.test', s), () => peerId(s)]) {
+          try {
+            f();
+            return false;
+          } catch (e) {
+            if (!(e instanceof RangeError)) return false;
+          }
+        }
+        return true;
       }),
       RUNS,
     );
