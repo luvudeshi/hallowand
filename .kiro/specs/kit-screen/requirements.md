@@ -1,0 +1,136 @@
+# Requirements: kit-screen
+
+The screen side of the kit: `connect(options): Promise<Pad>`, the pairing overlay, the reconnect rules and the virtual phone. This is the only thing an app calls.
+
+Sources: `tech.md` (the kit contract, Protocol, Rooms and pairing), `product.md` (principles 1, 3 and 5), `design.md` (pairing overlay, Voice, Accessibility), `sensors.md` (Tilt, Point, Shake), `structure.md` (pure logic is separate from the DOM), the `kit-protocol`, `kit-transport` and `kit-gestures` specs.
+
+Glossary
+
+- **Session**: the pure state machine that turns received text and app calls into events and messages.
+- **Driver**: the code around the session that owns the transport, the timers and the screen UI.
+- **Greeted**: a channel on which a valid `hello` has arrived.
+- **Held zone**: a `hold` zone whose `down` was emitted and whose `up` was not yet.
+- **Ghost phone**: the virtual phone. Its copy name comes from `design.md`.
+- **Wheel pose / remote pose**: the two neutral poses of the ghost phone (upright like a steering wheel; flat like a TV remote).
+
+## Requirement 1: Public entry point
+
+**User story:** As an app developer, I want one function and the contract types, so that I never import kit internals.
+
+1.1 THE module `kit/src/index.ts` SHALL export `connect(options: ConnectOptions): Promise<Pad>` and everything exported by `kit/src/types.ts`, and nothing else.
+1.2 THE `connect` function SHALL return a promise in every case and SHALL NOT throw synchronously.
+1.3 WHEN `options.tuning` is given, THE system SHALL merge it over `DEFAULT_TUNING`.
+1.4 WHERE no `document` exists (tests in Node), THE `connect` function SHALL run without any screen UI.
+1.5 THE screen-side modules SHALL reach the gesture and transport modules through one adapter file, `kit/src/screen/deps.ts`.
+
+## Requirement 2: Room and hosting
+
+**User story:** As a person with a phone, I want the screen to be ready to pair the moment the page opens.
+
+2.1 WHEN `connect` is called, THE system SHALL make a room code with `newRoomCode()` and call `host(room)` on the transport.
+2.2 WHERE `options.transport` is given, THE system SHALL use it. Otherwise it SHALL use the broadcast transport WHEN the page address has `?dev=tabs`, and the peer transport in every other case.
+2.3 IF `host()` rejects with the code `unavailable-id` before any phone has paired, THEN THE system SHALL make a new room code, show it and host again.
+2.4 IF `host()` rejects for any other reason before any phone has paired, THEN THE system SHALL retry on the schedule in 8.3 and, WHEN the schedule gives up, SHALL show the gave-up state in 4.6.
+2.5 THE system SHALL pair one phone at a time. WHEN a newer channel replaces an older one, THE system SHALL close the older one and ignore anything it delivers afterwards.
+
+## Requirement 3: Pairing overlay
+
+**User story:** As a first-time user, I want to see what to scan and what to do if I have no phone, in one glance.
+
+3.1 WHEN `connect` is called in a browser, THE system SHALL draw the pairing overlay inside `options.mount`, or inside `document.body` when no mount is given.
+3.2 THE overlay SHALL show a QR code of `pairUrl(origin, room)` inside a planchette-shaped frame: a rounded teardrop with a circular window.
+3.3 THE overlay SHALL show the room code in the mono font under the frame, and the line "Scan to summon your phone."
+3.4 WHERE `options.virtual` is not `false`, THE overlay SHALL show a button with the text "No phone? Borrow a ghost one."
+3.5 THE QR code SHALL be dark modules on a light ground with a quiet zone of at least 2 modules, and SHALL fit wholly inside the circular window.
+3.6 THE overlay SHALL be usable at 1280x720 and at 1024x600 without scrolling, with text of 18 px or more at 1280x720.
+3.7 Every control in the overlay SHALL be reachable by keyboard and SHALL show a focus ring in `--spectral`.
+3.8 THE overlay styles SHALL use only variables from `kit/styles/tokens.css` for colour and type.
+3.9 WHERE the page address has `?dev=tabs`, THE overlay SHALL also show a link that opens the pad page for this room in a new tab.
+
+## Requirement 4: Connecting and status
+
+**User story:** As an app developer, I want a `Pad` as soon as a phone is there, and honest status after that.
+
+4.1 WHEN a valid `hello` arrives on a channel, THE system SHALL send `welcome` with `PROTOCOL_VERSION`, `options.app` and the current layout, and SHALL then send the remembered display values, if any.
+4.2 WHEN the first `hello` arrives, THE system SHALL resolve the promise with a `Pad` whose `status` is `connected` and whose `kind` is `phone` for a real transport and `virtual` for the ghost phone.
+4.3 WHEN the phone connects, THE overlay SHALL show "It moves.", light the frame's window in `--spectral`, and lift away in 400 ms.
+4.4 WHILE the user prefers reduced motion, THE overlay SHALL cross-fade and SHALL NOT move.
+4.5 WHEN the channel closes while the status is `connected`, THE system SHALL set the status to `reconnecting`, emit `status`, and show "The spirits wandered off. Hold on — calling them back."
+4.6 WHEN reconnecting gives up, THE system SHALL set the status to `closed`, emit `status`, and show "No answer from the other side. Scan again, or use the virtual phone." with a "Scan again" button and, WHERE `options.virtual` is not `false`, the ghost phone button.
+4.7 WHEN a `hello` arrives while the status is `reconnecting` or `closed`, THE system SHALL set the status to `connected` and emit `status` on the same `Pad`.
+4.8 WHEN "Scan again" is pressed, THE system SHALL make a new room code, show the pairing overlay again and host on it.
+4.9 THE `status` event SHALL fire only when the status changes.
+4.10 IF text arrives that `decode` rejects, THEN THE system SHALL ignore it, except that a `hello` with the wrong version SHALL be answered with `bye`.
+4.11 WHILE a channel is not greeted, THE system SHALL ignore `motion`, `zone` and `pong` messages on it.
+
+## Requirement 5: Motion pipeline
+
+**User story:** As an app developer, I want only the gestures I asked for, in documented ranges.
+
+5.1 WHEN a `motion` message arrives on a greeted channel, THE system SHALL pass its frame to `acceptMotion` and SHALL drop the frame when it is not accepted.
+5.2 WHEN a `hello` arrives, THE system SHALL reset the last sequence number to `NO_SEQ`.
+5.3 FOR every accepted frame, THE system SHALL emit `raw` with the frame, then run the recognisers named in `layout.gestures`, in the order tilt, point, shake, and emit each event they return.
+5.4 THE system SHALL NOT run a recogniser that is not named in `layout.gestures`.
+5.5 THE system SHALL calibrate on the first accepted frame after each `hello`, by calling `calibrate(frame, layout)`.
+5.6 Every emitted `tilt` SHALL have `steer` and `pitch` within -1..1, every `point` SHALL have `x` and `y` within 0..1, and every `shake` SHALL have `strength` within 0..1.
+5.7 WHEN `Pad.recenter()` is called and a frame has been accepted, THE system SHALL calibrate against the latest accepted frame. WHEN no frame has been accepted yet, it SHALL calibrate on the next one.
+5.8 WHERE the pad is the ghost phone, `Pad.recenter()` SHALL calibrate against the ghost phone's neutral pose, so that the dot stays under the mouse.
+
+## Requirement 6: Zones
+
+**User story:** As a game developer, I never want a gas pedal stuck on.
+
+6.1 WHEN a `zone` message arrives whose `id` is not in the current layout, THE system SHALL drop it.
+6.2 FOR a `tap` zone, THE system SHALL emit only `tap`. FOR a `hold` zone, THE system SHALL emit only `down` and `up`.
+6.3 FOR a `hold` zone, THE system SHALL emit `down` only when the zone is not held, and `up` only when it is held, so that `down` and `up` alternate.
+6.4 WHEN the channel closes, WHEN the layout is replaced, or WHEN `Pad.close()` is called, THE system SHALL emit `up` for every held zone.
+
+## Requirement 7: Pad methods
+
+**User story:** As an app developer, I want the `Pad` to behave exactly as the contract says.
+
+7.1 WHEN `Pad.on(event, handler)` is called, THE system SHALL call the handler for each later event of that kind, and SHALL return a function that stops those calls.
+7.2 IF a handler throws, THEN THE system SHALL write one `[planchette]` warning and SHALL still call the other handlers.
+7.3 WHEN `Pad.layout(layout)` is called, THE system SHALL use the new layout for recognisers and zones at once, send `layout` when connected, and send it in `welcome` at the next `hello`.
+7.4 WHEN `Pad.layout(layout)` changes the orientation, THE system SHALL calibrate again on the next frame.
+7.5 WHEN `Pad.display(patch)` is called, THE system SHALL remember the values and, when connected, send a `display` message that holds only the values that changed.
+7.6 WHEN `Pad.vibrate(pattern)` is called, THE system SHALL send `vibrate` only when connected and the phone's `hello` said `caps.vibrate` is true. In every other case it SHALL do nothing.
+7.7 IF a vibrate pattern holds a value that is not a finite number of 0 or more, THEN THE system SHALL do nothing.
+7.8 WHEN `Pad.close()` is called, THE system SHALL release held zones (6.4), emit `status` `closed` if the status was not already `closed`, send `bye`, close the channel, stop the ghost phone, remove its UI and clear its timers.
+7.9 After `Pad.close()` has returned, THE system SHALL NOT call any handler again, and every `Pad` method SHALL do nothing.
+7.10 THE `Pad` methods SHALL NOT throw.
+
+## Requirement 8: Reconnect and liveness
+
+**User story:** As a presenter whose phone went to sleep, I want the screen to wait for it, and to tell me when it stops waiting.
+
+8.1 WHEN the status becomes `reconnecting`, THE system SHALL host again on the same room code.
+8.2 THE system SHALL make hosting attempts 1 s, 3 s and 7 s after the drop (waits of 1 s, 2 s, 4 s), and then every 4 s. An attempt is skipped while an earlier `host()` call is still waiting for a phone.
+8.3 WHEN 20 s have passed since the drop with no `hello`, THE system SHALL give up (4.6).
+8.4 WHILE connected, THE system SHALL send `ping` every 2 s.
+8.5 IF three pings in a row go out with no message of any kind received in between, and at least one `pong` was received on this channel earlier, THEN THE system SHALL close the channel and treat it as dropped.
+8.6 All timers SHALL go through an injected clock, so that tests use fake time.
+
+## Requirement 9: Ghost phone
+
+**User story:** As a judge at a desk with no phone, I want to try both apps with the keyboard and the mouse.
+
+9.1 WHEN the ghost phone button is pressed, THE system SHALL start a ghost phone that joins through a loopback transport and speaks the same protocol as a real phone: `hello`, `motion`, `zone`, `pong`.
+9.2 THE ghost phone SHALL be drawn as a small phone in the bottom right corner of the mount, showing the layout's zones and display values.
+9.3 WHERE the layout names `tilt`, the Left and Right arrow keys and the A and D keys SHALL tilt the ghost phone. Holding a key SHALL move the steer angle towards `steerMaxDeg`; letting go SHALL bring it back to 0.
+9.4 WHERE the layout names `point`, the mouse position over the mount SHALL set where the ghost phone aims, so that the `point` event follows the mouse.
+9.5 WHERE the layout names `shake`, the Space key SHALL send one frame whose acceleration is above `shakeThreshold`.
+9.6 THE number keys 1 to 9 SHALL press the zones in layout order. A `hold` zone SHALL send `down` on key down and `up` on key up. A `tap` zone SHALL send `tap` on key down. Key repeat SHALL be ignored.
+9.7 THE ghost phone SHALL label each zone with its key and SHALL list the other keys it listens to, in text of 18 px or more for the keys.
+9.8 THE ghost phone's frames SHALL be consistent: `up` equals `upVector(beta, gamma)`, `seq` rises by 1 per frame, and all fields are finite.
+9.9 WHILE the keyboard focus is in a text field, THE ghost phone SHALL ignore keys.
+9.10 WHEN the ghost phone receives `vibrate`, it SHALL show a short buzz on its drawing. It SHALL report `caps.vibrate` as true.
+9.11 WHEN the window loses focus, THE ghost phone SHALL release every held key and zone.
+
+## Requirement 10: Module rules
+
+10.1 THE modules `session.ts`, `pipeline.ts`, `emitter.ts`, `reconnect.ts`, `virtual-model.ts`, `qr.ts` and `copy.ts` SHALL be pure: no DOM, no timers, no network.
+10.2 THE screen-side code SHALL use no `any` in exported types, no `@ts-ignore`, and no console output except one-line `[planchette]` warnings.
+10.3 Tests SHALL run in Node with no DOM and no network, and SHALL fake every timer.
+10.4 Every property in `design.md` SHALL have a fast-check test with 200 runs or more that names the property and the requirement.
+10.5 All user-facing text SHALL live in `kit/src/screen/copy.ts` and SHALL match the Voice table in `design.md` where the table has a line for that moment.
