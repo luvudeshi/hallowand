@@ -7,6 +7,7 @@ import { createSynth } from '../audio/synth';
 import { blendRide } from './blend';
 import { SHAKE_SECONDS, boostGlow, ease } from './effects';
 import { formatLap, ordinal } from './hud';
+import { finishLoader, setLoaderProgress } from './hud-loader';
 import { NO_KEYS, applyKey, commandFor, easeSteer, mergeInput } from './input';
 import type { Keys } from './input';
 import { ROAD, newRide, roadCurvature, standingsOf, stepRide } from './logic';
@@ -20,11 +21,32 @@ import { RECORDS_KEY, parseRecords, serialiseRecords, withFinish, withScore } fr
 import type { Records } from './records';
 import { makeWorldRenderer } from '../view3d/pick';
 import { makeRenderer } from './renderer';
+import type { Renderer } from './renderer';
 import type { RideEvent, RideSnapshot } from './ride';
 import { END_HOLD, reduceScreen, startsNewRace } from './screens';
 import type { Screen, ScreenAction } from './screens';
+import { NO_PHONE_LINE, NO_SETUP, controllerOf, reduceSetup } from './setup';
+import type { Setup, SetupAction } from './setup';
 
 const READOUT_EVERY = 100; // milliseconds between read-out updates to the phone
+const FONT_WAIT_MS = 1200; // the loader does not wait longer than this for the fonts
+
+/** Run `run` after the browser has painted what is on the page now. */
+function afterPaint(run: () => void): void {
+  window.requestAnimationFrame(() => window.setTimeout(run, 0));
+}
+
+/** Run `run` once the page's own fonts are in, or after a short wait. */
+function whenFontsAreIn(run: () => void): void {
+  let done = false;
+  const once = (): void => {
+    if (done) return;
+    done = true;
+    run();
+  };
+  window.setTimeout(once, FONT_WAIT_MS);
+  if ('fonts' in document) void document.fonts.ready.then(once, once);
+}
 
 function loadRecords(): Records {
   try {
@@ -62,7 +84,8 @@ export function startApp(root: HTMLElement): void {
   let keys: Keys = NO_KEYS;
   let keySteer = 0;
   let boostAsked = false;
-  let pairing: 'closed' | 'asking' | 'live' = 'closed';
+  // The first minute: the controller step and the "How to drive" card, over the screens.
+  let setup: Setup = NO_SETUP;
 
   // Things that only the picture needs.
   let carry = 0;
@@ -79,26 +102,27 @@ export function startApp(root: HTMLElement): void {
   const synth = createSynth();
 
   const overlays = makeOverlays(root, {
-    start: () => act('start'),
+    choose,
+    go,
+    change,
+    keysInstead,
     resume: () => act('resume'),
     pause: () => act('pause'),
     restart,
     toggleSound,
-    summon,
-    keysInstead: () => setPairing('closed'),
   });
   if (!overlays) {
     console.warn('[planchette] Last Ride: the page is missing its canvas or screens, so the game cannot start.');
     return;
   }
   const ui = overlays;
-  const renderer = makeWorldRenderer(ui.canvas, makeRenderer); // 3D, or the flat world as the fallback
+  let renderer: Renderer | null = null; // made in raiseWorld, once the loader is on screen
 
   const phone = makePhone(ui.pairing, {
     status: onPhone,
     gas: () => {
       synth.wake();
-      if (screen !== 'racing') act(screen === 'paused' ? 'resume' : 'start');
+      if (screen !== 'racing' && setup.step !== 'choose') go();
     },
     shake: () => {
       boostAsked = true;
@@ -107,43 +131,77 @@ export function startApp(root: HTMLElement): void {
 
   // ---------- screens ----------
 
-  function setPairing(mode: 'closed' | 'asking' | 'live'): void {
-    pairing = mode;
-    ui.setPairing(mode);
-    if (mode !== 'asking') ui.show(screen); // hand the focus back to the screen
+  function applySetup(action: SetupAction, note?: string): void {
+    setup = reduceSetup(setup, action);
+    ui.setSetup(setup, note);
   }
 
-  function summon(): void {
+  /** The title's main button: the controller step, or the how-to card for a pad that is already here. */
+  function choose(): void {
     synth.wake();
-    if (phone.connected) return;
-    setPairing('asking');
-    ui.setPhone('asking');
+    const kind = phone.kind;
+    if (kind) {
+      applySetup({ type: 'open', paired: controllerOf(kind) });
+      return;
+    }
+    applySetup({ type: 'open' });
+    ui.setPairing(true);
     phone.summon();
+  }
+
+  /** "Change controller": let go of the pad and ask again. */
+  function change(): void {
+    synth.wake();
+    if (screen === 'racing') return;
+    phone.release();
+    ui.setPhone(false);
+    applySetup({ type: 'change' });
+    ui.setPairing(true);
+    phone.summon();
+  }
+
+  /** "Drive with the keyboard instead": the kit's overlay is put away. It keeps waiting for a phone. */
+  function keysInstead(): void {
+    synth.wake();
+    applySetup({ type: 'keys' });
+    ui.setPairing(phone.connected);
+  }
+
+  /** The how-to card's main button, Enter, or Gas on a pad: start the race, or carry on. */
+  function go(): void {
+    synth.wake();
+    act(screen === 'paused' ? 'resume' : 'start');
   }
 
   function onPhone(event: PhoneEvent): void {
     switch (event) {
-      case 'connected':
-        setPairing('live');
-        ui.setPhone('connected');
-        ui.say('Phone connected. Hold gas to start.');
+      case 'connected': {
+        const kind = phone.kind ?? 'phone';
+        ui.setPairing(true); // the ghost phone and the kit's notices live in that layer
+        ui.setPhone(kind === 'phone'); // the ghost phone is driven with keys, so the hints stay about keys
+        applySetup({ type: 'pad', kind });
+        const what = kind === 'virtual' ? 'Ghost phone ready.' : 'Phone connected.';
+        ui.say(screen === 'racing' ? what : `${what} ${screen === 'paused' ? 'Hold gas to carry on.' : 'Hold gas to start.'}`);
         break;
+      }
       case 'reconnecting':
         // The kit shows its own notice. Hold the race so nobody crashes blind.
         act('pause');
         break;
       case 'closed':
         // The kit puts its own screen up with "Scan again", which revives the same pad.
-        // Our "Drive with the keyboard instead" button sits above it.
+        // Our "Drive with the keyboard instead" button sits with its buttons.
         act('pause');
-        setPairing('asking');
-        ui.setPhone('lost');
-        ui.say('The phone has gone quiet. Scan again, or drive with the arrow keys or WASD.');
+        ui.setPhone(false);
+        applySetup({ type: 'lost' });
+        ui.setPairing(true);
+        ui.say('The phone has gone quiet. Scan again, or drive with the keyboard instead.');
         break;
       case 'failed':
-        setPairing('closed');
-        ui.setPhone('failed');
-        ui.say('No phone at the table yet. Arrow keys or WASD will drive.');
+        ui.setPairing(false);
+        ui.setPhone(false);
+        applySetup({ type: 'failed' }, NO_PHONE_LINE);
+        ui.say('No phone at the table just now. Arrow keys or WASD will drive.');
         break;
     }
   }
@@ -171,6 +229,8 @@ export function startApp(root: HTMLElement): void {
     keySteer = 0;
     boostAsked = false;
     if (fresh) beginRace();
+    // A race that starts or carries on closes the first-minute layer, however it was asked for.
+    if (screen === 'racing' && setup.step !== 'none') applySetup({ type: 'go' });
     ui.show(screen);
     if (screen === 'paused') ui.say('Paused. The road will wait.');
   }
@@ -253,7 +313,9 @@ export function startApp(root: HTMLElement): void {
     if (!command) return;
     // Enter and Space on a button belong to that button. The pairing overlay keeps its own keys too.
     const pressing = command === 'start' || command === 'boost-space';
-    if (pressing && (onControl(event.target) || pairing === 'asking')) return;
+    if (pressing && onControl(event.target)) return;
+    // The controller step is the kit's: only the sound key gets past it.
+    if (setup.step === 'choose' && command !== 'mute') return;
     if (down) synth.wake();
 
     keys = applyKey(keys, event.code, down);
@@ -269,7 +331,9 @@ export function startApp(root: HTMLElement): void {
         act('toggle-pause');
         break;
       case 'start':
-        act(screen === 'paused' ? 'resume' : 'start');
+        // On the title Enter does what the main button does. Anywhere else it starts or carries on.
+        if (screen === 'title' && setup.step === 'none') choose();
+        else go();
         break;
       case 'restart':
         restart();
@@ -296,6 +360,7 @@ export function startApp(root: HTMLElement): void {
 
   let fitted = '';
   function fit(): void {
+    if (!renderer) return;
     const box = ui.canvas.getBoundingClientRect();
     const ratio = window.devicePixelRatio || 1;
     const key = `${Math.round(box.width)}x${Math.round(box.height)}@${ratio}`;
@@ -305,7 +370,6 @@ export function startApp(root: HTMLElement): void {
   }
   if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(ui.canvas);
   window.addEventListener('resize', fit); // also fires when the pixel ratio changes with zoom
-  fit();
 
   // ---------- the loop ----------
 
@@ -340,7 +404,7 @@ export function startApp(root: HTMLElement): void {
     slide = ease(slide, moving && snapshot.drifting ? snapshot.driftDir : 0, 8, seconds);
     if (moving) scroll += roadCurvature(snapshot.seed, snapshot.distance) * snapshot.speed * seconds * 14;
 
-    renderer.draw({
+    renderer?.draw({
       snapshot,
       screen,
       time: now / 1000,
@@ -363,9 +427,33 @@ export function startApp(root: HTMLElement): void {
     window.requestAnimationFrame(frame);
   }
 
+  // ---------- raising the world ----------
+
+  // The loader moves in three honest steps: before the world is built, once it is built,
+  // and once its first frame is drawn. Each step is painted before the next piece of work.
+  function raiseWorld(): void {
+    try {
+      renderer = makeWorldRenderer(ui.canvas, makeRenderer); // 3D, or the flat world as the fallback
+      fit();
+    } catch {
+      console.warn('[planchette] Last Ride: the road could not be drawn on this browser.');
+      finishLoader();
+      return;
+    }
+    setLoaderProgress(0.5); // "Raising the headstones."
+    afterPaint(() => {
+      last = performance.now();
+      frame(last); // the first frame, and the loop from here on
+      setLoaderProgress(0.85); // "Waking the riders."
+      whenFontsAreIn(finishLoader);
+    });
+  }
+
   ui.setSound(!synth.muted);
-  ui.setPhone('none');
-  ui.setPairing('closed');
+  ui.setPhone(false);
+  ui.setPairing(false);
+  ui.setSetup(setup);
   ui.show(screen);
-  window.requestAnimationFrame(frame);
+  setLoaderProgress(0.15); // "Lighting the candles."
+  afterPaint(raiseWorld);
 }
