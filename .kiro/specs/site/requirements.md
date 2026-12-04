@@ -209,3 +209,8 @@ The owner asked for the kit to lead the page, with the two apps shown as example
 ## Requirement 15: The ghost phone is one click away (issue #95)
 
 15.1 IN the hero line "No phone? Borrow a ghost one.", THE words "Borrow a ghost one" SHALL be a link to `/kit/workshop/`, underlined like the page's other text links, with the page's focus ring.
+
+## Requirement 16: The try-it buttons read as their own row (issue #100)
+
+16.1 IN `section#try`, THE row with "Play Last Ride", "Present with Clicker" and "No phone to hand?" SHALL stand apart from the three numbered steps above it, so "Present with Clicker" does not read as the action for step 2. THE space above the row SHALL be larger than before (44 px): 72 px or more from 900 px up, where the steps and the row share three columns, and 56 px or more below that.
+16.2 THE change SHALL use spacing only: no new colour, rule or box. AT 1280 x 720 and 390 x 844 nothing SHALL overlap, be cut off or scroll sideways.

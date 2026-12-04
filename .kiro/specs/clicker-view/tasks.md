@@ -60,3 +60,8 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 39. `view/kit-line.ts` (the words and the link, pure) and the line in `start-screen.ts` under the "No phone?" line; `.ck-kit` styles in `clicker.css`. _Requirements: 15.1 to 15.3_
 - [x] 40. Tests in `tests/unit/clicker-view-kit.test.ts`: the link's href and text, the start screen uses it, the presenter view and its helpers do not, and the CSS size and colours. _Requirements: 15.1, 15.3, 15.4_
 - [x] 41. Pictures before and after of the start screen at 1280 x 720, 1440 x 900 and 390 x 844; check nothing scrolls, wraps badly or is cut. _Requirements: 15.5_
+
+## First-look words (issue #100)
+
+- [ ] 42. `view/notes-copy.ts` with `NOTES_HELP`, used by the notes panel in `presenter.ts`; tests in `tests/unit/clicker-view-notes-copy.test.ts`. _Requirements: 16.1_
+- [ ] 43. Pictures before and after of the notes panel with no phone at 1280 x 720; count the help line's rows and check the buttons stay clear of the bar. _Requirements: 16.2_

@@ -457,3 +457,8 @@ One line, written in `index.html` three times, so no script is needed and nothin
 - The title already hides its steps and note when the full list of controls is open; the line joins that rule.
 - `?start=wheel` names the Workshop's racing wheel preset (issue #81). Until that lands the Workshop opens on its default.
 - Found in the pictures: with the line, the finished card with eight rows was 745 px tall at 1280 x 720 and the panel scrolled, cutting the heading. Three changes bring it back under 720 px. Inside the line the link is inline, with 10.5 px padding above and below, so the tap target stays 44 px tall but the line adds only two text rows. In a card the line sits 0.75rem closer to the links. The end panel's block padding is 1.5vh, not 3vh. The card is centred, so this only shows when the card is nearly as tall as the window.
+
+## First-look words (issue #100, requirement 31)
+
+- `boostWord()` in `draw-hud.ts` returns "Not ready" when the tier is 0 and the kart is not boosting. The race (`race/boost.ts`) spends a boost only from tier 1, and refills the charge from drifts and lanterns. So "Empty" would be wrong while the charge is partly back, and "Charging" would be wrong on a straight with no drift. "Not ready" is true in every case and says why Space does nothing. The word is drawn by the same code as the other boost words, so it gets the same size fitting (`fitPx` into `boostWordRoom`).
+- The how-to lines and `goHint()` in `setup.ts` write "gas" in lower case mid-sentence. The pad labels in `readouts.ts` (`RIDE_LAYOUT`) keep "Gas" and "Brake", because those are button names on the phone. No line on the card names Brake.

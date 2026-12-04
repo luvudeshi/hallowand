@@ -449,3 +449,7 @@ export const KIT_LINE_HREF = '/kit/workshop/?start=remote';
 - `.ck-kit` is 1rem in `--bone-dim`; `.ck-kit-link` is `--bone`, underlined like `.ck-button-quiet`, at least 44 px tall, with the spectral focus ring.
 - The start screen is removed (`screen.remove()`) when a deck opens, so the line is never on the page while presenting. `presenter.ts` does not import `kit-line.ts`; a test checks that.
 - `?start=remote` names the Workshop's slide remote preset (issue #81). Until that lands the Workshop opens on its default.
+
+## The notes help line (issue #100)
+
+The words move into a small pure module, `view/notes-copy.ts` (`NOTES_HELP`), so a test can read them without a DOM, the same way as `kit-line.ts`. `presenter.ts` uses the constant. The text does not change with the phone state: one sentence that is true in both states is simpler than a line that has to keep in step with pairing.

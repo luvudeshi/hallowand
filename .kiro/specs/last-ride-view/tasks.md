@@ -123,3 +123,7 @@
   - [x] 19.2 `last-ride.css`: `.ride__kit` at 16 px or more in `--bone-dim`, put away with the steps when the full list of controls is open. _Requirements: 30.3, 30.5_
   - [x] 19.3 Tests in `tests/unit/last-ride-view-kit.test.ts`: the three links (href and text), the line only inside the three panels and never in the bar, coach, how-to or pause panel, and the CSS sizes. _Requirements: 30.1 to 30.5_
   - [x] 19.4 Pictures before and after at 1280x720 and 1440x900: the title and the finished panel. _Requirements: 30.6_
+- [ ] 20. First-look words (issue #100)
+  - [ ] 20.1 `draw-hud.ts`: `boostWord()` says "Not ready" below tier 1; unit test in `tests/unit/last-ride-view-hud2.test.ts` and the fit check in `tests/property/last-ride-view-hud2.property.test.ts`. _Requirements: 31.1, 31.2_
+  - [ ] 20.2 `setup.ts`: "gas" in lower case in the phone and ghost phone lines and in `goHint()`; tests in `tests/unit/last-ride-view-setup.test.ts`. _Requirements: 31.3_
+  - [ ] 20.3 Pictures before and after at 1280 x 720: the HUD with an empty boost in a real keyboard race, and the how-to card for the phone and the ghost phone. _Requirements: 31.2, 31.3_
