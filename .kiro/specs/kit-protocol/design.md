@@ -138,7 +138,7 @@ Each property is a fast-check test with at least 200 runs, in `tests/property/pr
 
 **Property 10: `isRoomCode` matches its definition.** For every string `s`, `isRoomCode(s)` equals `/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{5}$/.test(s)`; every `newRoomCode` result satisfies it. Validates 6.5, 6.1.
 
-**Property 11: Normalising is safe and idempotent.** For every string `s`, `normaliseRoomCode(s)` is `null` or a room code; for every room code `c`, `normaliseRoomCode(c) === c`, and `normaliseRoomCode(' ' + c.toLowerCase() + '\n') === c`; for every string containing `0`, `O`, `1` or `I` after upper-casing, the result is `null`. Validates 6.6 to 6.8.
+**Property 11: Normalising is safe and idempotent.** For every string `s`, `normaliseRoomCode(s)` is `null` or a room code; for every room code `c`, `normaliseRoomCode(c) === c`, and `normaliseRoomCode(' ' + c.toLowerCase() + '\n') === c`; for every string containing `0`, `O`, `1` or `I` after upper-casing, the result is `null`; and a non-null result only ever comes from ASCII input of the same length, including inputs built from `ß`, `ſ`, `ı` and `ﬁ`. Validates 6.6 to 6.8.
 
 **Property 12: Pairing identifiers carry the code.** For every room code `c` and origin `o` of the form `https://host[:port]` with any number of trailing slashes, `new URL(pairUrl(o, c)).searchParams.get('r') === c`, the path is `/kit/pad/`, and `peerId(c)` ends with `-` plus `c`. For every string that is not a room code, both functions throw `RangeError`. Validates 7.1 to 7.3.
 

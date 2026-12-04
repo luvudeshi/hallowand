@@ -339,6 +339,18 @@ describe('room properties', () => {
     );
   });
 
+  // Property 11 (kit-protocol 6.8): case mapping never lets non-ASCII input become a code.
+  it('Property 11: a non-null result comes only from ASCII input of the same length', () => {
+    const tricky = fc.array(fc.constantFrom(...'abcdeßſıİﬁ23 K'), { maxLength: 7 }).map((cs) => cs.join(''));
+    fc.assert(
+      fc.property(fc.oneof(tricky, fc.string({ unit: 'binary', maxLength: 8 })), (s) => {
+        const n = normaliseRoomCode(s);
+        return n === null || /^[A-Za-z2-9]{5}$/.test(s.trim());
+      }),
+      RUNS,
+    );
+  });
+
   it('Property 11: a 0, O, 1 or I anywhere makes the code null', () => {
     fc.assert(
       fc.property(roomCode, fc.integer({ min: 0, max: 4 }), fc.constantFrom('0', 'O', 'o', '1', 'I', 'i'), (c, at, bad) => {
