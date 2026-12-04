@@ -482,7 +482,7 @@ h2 {
 }
 
 .section-head code {
-  font-size: 0.95em;
+  font-size: 1em;
   color: var(--spectral);
 }
 
@@ -942,10 +942,11 @@ h3 {
     padding: 22px 26px 26px;
   }
 
+  /* 18 px, like every other line of text at this width (7.3). */
   .card-kind,
   .meta,
   .code-bar {
-    font-size: 1rem;
+    font-size: 1.125rem;
   }
 }
 

@@ -59,7 +59,7 @@ Section headers use one pattern: the `h2` on the left and its paragraph on the r
 | 1280 x 720 | hero two columns (text a little wider than the art); cards side by side | 18 px | about 56 px | 18 px |
 | 1920 x 1080 | same, content column capped at 1200 px and centred | 19 px | 68 px | 18 px |
 
-The hero is `min-height: calc(100dvh - top bar)` from 900 px up, so the first screen is the hero and nothing else (1.6). Links and buttons are at least 48 px tall. Mono labels (folder names, gesture lists) are 16 px, `--bone-dim`, never smaller (6.5, 7.3).
+The hero is `min-height: calc(100dvh - top bar)` from 900 px up, so the first screen is the hero and nothing else (1.6). Links and buttons are at least 48 px tall. From 900 px up nothing is under 18 px: the mono labels ("Play", "Work", gesture lists, folder names, the file name on the code box) are 18 px, and code inside a sentence is the size of the sentence (7.3). Below 900 px the mono labels are 16 px. `tests/unit/site-style.test.ts` reads every `font-size` in `site.css`, works out what it comes to at 1280 px, and fails on anything under 18 px.
 
 ### Colour pairs (6.4)
 

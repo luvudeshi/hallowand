@@ -16,3 +16,10 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 11. Unit tests `tests/unit/site-style.test.ts`: no colour outside tokens, every `var()` has a token, contrast floors, motion rules, copy rules, required links. _Requirements: 1.4, 1.5, 3.2, 5.1 to 5.3, 6.1, 6.4, 6.6, 2.9, 2.10_
 - [x] 12. Final check: `npx tsc --noEmit` and the site tests green; only owned files changed; no `any`, `@ts-ignore` or console output. _Requirements: 9.1 to 9.4_
 - [ ] 13. Look at the running page at 390 x 844, 1280 x 720 and 1920 x 1080, with and without reduced motion, and by keyboard; fix what is seen. _Requirements: 1.6, 7.1 to 7.4, 8.1, 8.2_
+
+Polish round, after the first look at the running page:
+
+- [x] 14. Text size: card labels, gesture lists, folder names, the code box file name and code inside a sentence are 18 px from 900 px up. The style test works out every `font-size` at 1280 px and fails under 18 px. _Requirements: 7.3_
+- [ ] 15. A larger phone in the hero that still covers no letter or digit at any tilt, with a taller picture to make room. Property 8. _Requirements: 2.14_
+- [ ] 16. Halloween dressing in the hero: a jack-o'-lantern by the candle, three bats, a cobweb on the board frame, low fog. Still when motion is reduced. _Requirements: 10.1 to 10.5, 2.9, 2.10_
+- [ ] 17. Halloween dressing on the rest of the page: the Last Ride picture as a race, a ghost doodle on the Clicker slide, three small candles in the footer, one more dry line by the cards. _Requirements: 10.6 to 10.9, 6.6_

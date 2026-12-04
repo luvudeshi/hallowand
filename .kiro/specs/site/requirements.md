@@ -93,7 +93,7 @@ Glossary
 
 7.1 WHEN the page is 390 px wide, THE page SHALL lay its parts in one column and SHALL NOT scroll sideways.
 7.2 WHEN the page is 1280 px or 1920 px wide, THE hero SHALL show the text on the left and the illustration on the right.
-7.3 WHEN the page is 1280 px wide and 720 px tall, EVERY heading, paragraph, link and line of code SHALL be 18 px or larger, except folder names and gesture lists in mono, which SHALL be 16 px or larger.
+7.3 WHEN the page is 1280 px wide and 720 px tall, EVERY heading, paragraph, link, label and piece of code SHALL be 18 px or larger. This includes the card labels, the gesture lists, the folder names and code inside a sentence.
 7.4 WHEN the page is 390 px wide, body text SHALL be 17 px or larger and every link or button SHALL be at least 44 px tall.
 7.5 THE page SHALL keep its content within 1200 px and SHALL centre that column on wider screens.
 

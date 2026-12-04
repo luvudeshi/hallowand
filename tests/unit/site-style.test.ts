@@ -140,6 +140,103 @@ describe('site: motion (2.9, 2.10)', () => {
   });
 });
 
+describe('site: text size at 1280 x 720 (7.3)', () => {
+  const WIDTH = 1280;
+  const ROOT_PX = 16;
+  const FLOOR_PX = 18;
+
+  interface Rule {
+    media: string | null;
+    selector: string;
+    body: string;
+  }
+
+  // Style rules in file order, each with the media query it sits in. Keyframes are skipped.
+  const rulesOf = (css: string, media: string | null = null): Rule[] => {
+    const out: Rule[] = [];
+    let i = 0;
+    while (i < css.length) {
+      const open = css.indexOf('{', i);
+      if (open === -1) break;
+      let depth = 1;
+      let close = open + 1;
+      while (close < css.length && depth > 0) {
+        if (css[close] === '{') depth += 1;
+        if (css[close] === '}') depth -= 1;
+        close += 1;
+      }
+      const head = (css.slice(i, open).split(';').pop() ?? '').trim();
+      const body = css.slice(open + 1, close - 1);
+      if (head.startsWith('@media')) out.push(...rulesOf(body, head));
+      else if (!head.startsWith('@')) out.push({ media, selector: head, body });
+      i = close;
+    }
+    return out;
+  };
+
+  const applies = (media: string | null): boolean => {
+    if (media === null || media === MOTION_QUERY) return true;
+    const min = /^@media \(min-width: (\d+)px\)$/.exec(media);
+    if (!min) throw new Error(`unknown media query: ${media}`);
+    return Number(min[1]) <= WIDTH;
+  };
+
+  const toPx = (value: string, parentPx: number): number => {
+    const clamp = /^clamp\(([^,]+),([^,]+),([^)]+)\)$/.exec(value);
+    if (clamp) {
+      const [lo, mid, hi] = [clamp[1], clamp[2], clamp[3]].map((part) => toPx((part ?? '').trim(), parentPx)) as [number, number, number];
+      return Math.min(hi, Math.max(lo, mid));
+    }
+    const unit = /^([\d.]+)(rem|em|px|vw)$/.exec(value);
+    if (!unit) throw new Error(`cannot read font-size: ${value}`);
+    const n = Number(unit[1]);
+    if (unit[2] === 'rem') return n * ROOT_PX;
+    if (unit[2] === 'em') return n * parentPx;
+    if (unit[2] === 'vw') return (n * WIDTH) / 100;
+    return n;
+  };
+
+  // The last font-size that reaches each selector at this width, as written.
+  const written = new Map<string, string>();
+  for (const rule of rulesOf(siteCss)) {
+    if (!applies(rule.media)) continue;
+    const value = /(?:^|;)\s*font-size:\s*([^;]+);/.exec(rule.body)?.[1]?.trim();
+    if (value === undefined) continue;
+    for (const selector of rule.selector.split(',')) written.set(selector.trim(), value);
+  }
+  const bodyPx = toPx(written.get('body') ?? '', ROOT_PX);
+  // Text inside the hero picture is in the picture's own units and scales with it, so it is left out.
+  const sizes = [...written]
+    .filter(([selector]) => !selector.startsWith('.seance .s-'))
+    .map(([selector, value]): [string, number] => [selector, toPx(value, bodyPx)]);
+
+  it('sets body text to 18 px', () => {
+    expect(bodyPx).toBe(18);
+  });
+
+  it('finds the labels and code it must hold to the floor', () => {
+    const selectors = sizes.map(([selector]) => selector);
+    for (const selector of ['.card-kind', '.meta', '.code-bar', '.code-box', '.section-head code', '.readout', 'h1', 'h2', 'h3']) {
+      expect(selectors).toContain(selector);
+    }
+  });
+
+  it('has no text under 18 px: labels, gesture lists, folder names and inline code included', () => {
+    const small = sizes.filter(([, px]) => px < FLOOR_PX).map(([selector, px]) => `${selector}: ${px}px`);
+    expect(small).toEqual([]);
+  });
+
+  it('reads sizes the way a browser would', () => {
+    expect(toPx('1rem', 18)).toBe(16);
+    expect(toPx('0.95em', 18)).toBeCloseTo(17.1, 5);
+    expect(toPx('clamp(2.5rem, 4.4vw, 4.25rem)', 18)).toBeCloseTo(56.32, 5);
+    expect(rulesOf('@media (min-width: 900px) { .a, .b { font-size: 1rem; } } .c { color: inherit; }')).toEqual([
+      { media: '@media (min-width: 900px)', selector: '.a, .b', body: ' font-size: 1rem; ' },
+      { media: null, selector: '.c', body: ' color: inherit; ' },
+    ]);
+  });
+});
+
 describe('site: the page itself', () => {
   const body = html.slice(html.indexOf('<body'));
   const hrefs = [...body.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map((m) => m[1]);
