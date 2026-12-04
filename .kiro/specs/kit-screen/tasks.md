@@ -49,3 +49,9 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 
 - [x] 14. Point `deps.ts` at the real `kit/src/gestures` and `kit/src/transport` and run every screen test against them. Done as part of task 1: the stand-ins written while those issues were open were deleted before the first commit. _Requirements: 1.5, 2.2_
 - [x] 15. Final check: `npx tsc --noEmit` and the screen tests green; every property has a test with 200 runs or more; no `any` in exported types, no `@ts-ignore`, no `console.log`; no colour outside `tokens.css`; only owned files changed. _Requirements: 10.1 to 10.5_
+
+## After the first browser run
+
+- [x] 16. `connect()` again on a mount whose pad gave up closes that pad first (`retireGaveUp`). Tests in `tests/unit/screen-connect.test.ts`, with a second `connect()` after `close()`. _Requirements: 4.12, 7.8_
+- [x] 17. Ghost phone: position from `--pl-ghost-right`, `--pl-ghost-bottom`, `--pl-ghost-left`, `--pl-ghost-top`; the hide control leaves a "Show the ghost phone" tab; zone labels 12 px or more, wrapping at a space or a hyphen (`longestPiece`, tested in `tests/unit/screen-virtual.test.ts`). _Requirements: 9.12, 9.13, 9.14_
+- [x] 18. Overlay: no arrival animation, so the room code and the words are in the first paint; the QR module is fetched when the overlay is built. No automated test (DOM). _Requirements: 3.10_

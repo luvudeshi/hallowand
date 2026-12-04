@@ -17,6 +17,7 @@ import {
   ghostSent,
   ghostStep,
   keyForZone,
+  longestPiece,
   neutralGhostFrame,
   zoneForKey,
   type GhostInput,
@@ -81,10 +82,11 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
   const root = el('div', `pl-ghost ${layerClass(mount) === 'pl-layer' ? '' : 'pl-ghost--page'}`.trim());
   root.setAttribute('role', 'group');
   root.setAttribute('aria-label', COPY.ghostTitle);
-  const title = el('button', 'pl-ghost__title', COPY.ghostTitle);
+  // The button says what it does. With the phone hidden it is the tab that brings it back.
+  const title = el('button', 'pl-ghost__title', COPY.ghostHide);
   title.type = 'button';
+  title.dataset.plAction = 'ghost-toggle';
   title.setAttribute('aria-expanded', 'true');
-  title.setAttribute('aria-label', COPY.ghostHide);
   const phone = el('div', 'pl-ghost__phone');
   const screen = el('div', 'pl-ghost__screen');
   phone.append(screen);
@@ -97,7 +99,7 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
     if (hide) root.dataset.plMin = '';
     else delete root.dataset.plMin;
     title.setAttribute('aria-expanded', String(!hide));
-    title.setAttribute('aria-label', hide ? COPY.ghostShow : COPY.ghostHide);
+    title.textContent = hide ? COPY.ghostShow : COPY.ghostHide;
   });
 
   function zoneNode(zone: ZoneSpec, index: number): HTMLElement {
@@ -111,8 +113,8 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
       node.append(cap);
     }
     const label = el('span', 'pl-ghost__label', zone.label);
-    // kit.css shrinks long labels to fit the zone instead of breaking a word.
-    label.style.setProperty('--pl-chars', String(Math.max(1, [...zone.label].length)));
+    // kit.css sizes the label from its longest piece and never goes under 12 px.
+    label.style.setProperty('--pl-chars', String(longestPiece(zone.label)));
     node.append(label);
     node.addEventListener('pointerdown', (event) => {
       event.preventDefault();

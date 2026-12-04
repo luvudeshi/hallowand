@@ -52,10 +52,24 @@ export function layerClass(mount: HTMLElement): string {
 }
 
 type QrModule = typeof import('qrcode');
+type QrLoaded = QrModule & { default?: QrModule };
+
+let qrLoading: Promise<QrLoaded> | null = null;
+
+/** Fetch the QR drawing code once. Asked for as soon as an overlay is built. */
+function loadQr(): Promise<QrLoaded> {
+  if (!qrLoading) {
+    qrLoading = import('qrcode');
+    qrLoading.catch(() => {
+      qrLoading = null; // try again with the next room
+    });
+  }
+  return qrLoading;
+}
 
 async function qrFor(url: string): Promise<{ d: string; span: number } | null> {
   try {
-    const mod: QrModule & { default?: QrModule } = await import('qrcode');
+    const mod = await loadQr();
     const create = mod.create ?? mod.default?.create;
     if (!create) return null;
     const code = create(url, { errorCorrectionLevel: 'M' });
@@ -140,6 +154,8 @@ export function createOverlay(mount: HTMLElement): ScreenUi {
   toast.hidden = true;
 
   mount.append(root, toast);
+  // The words and the room code never wait for this. The QR code fills in when it is ready.
+  void loadQr().catch(() => {});
 
   // --- states ----------------------------------------------------------------
 

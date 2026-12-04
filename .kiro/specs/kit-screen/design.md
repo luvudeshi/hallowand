@@ -310,7 +310,7 @@ All strings are in `copy.ts`. Lines from the Voice table in `design.md` are used
 | Dropped | The spirits wandered off. Hold on — calling them back. |
 | Gave up | No answer from the other side. Scan again, or use the virtual phone. |
 
-Lines the table does not have, written in the same voice: "Scan again" (button), "No camera? Open {host}/kit/pad/ and type the code." (under the code; room codes also hold the digits 2 to 9, so "five letters" would be wrong here), "Open the phone page in a new tab" (`?dev=tabs` link), "Ghost phone" (title on the ghost phone), and the key hints "steer", "shake", "Mouse aims".
+Lines the table does not have, written in the same voice: "Scan again" (button), "No camera? Open {host}/kit/pad/ and type the code." (under the code; room codes also hold the digits 2 to 9, so "five letters" would be wrong here), "Open the phone page in a new tab" (`?dev=tabs` link), "Ghost phone" (the ghost phone's accessible name), "Hide the ghost phone" and "Show the ghost phone" (its hide and show control), and the key hints "steer", "shake", "Mouse aims".
 
 ## Data models
 
@@ -388,6 +388,11 @@ Each is isolated in `deps.ts`. Transports (#2) and gestures (#3) reached `origin
 - **No pitch keys.** Neither app reads `tilt.pitch`. The ghost phone always sends pitch 0 in the wheel pose.
 - **Calibrating on the first frame** after every `hello`, and on the next frame when `recenter()` comes before any frame. A real phone is often still upright in portrait or lying flat at that moment, and for landscape that can fix the steer axis the wrong way round. So an app with a landscape tilt layout must call `pad.recenter()` when the player is in the play pose. The ghost phone never has this problem (see virtual-model.ts).
 - **`connect()` without a page** (tests, server-side import) uses a UI that draws nothing and a ghost phone with no keys, so importing `planchette` never needs a DOM.
+- **The same mount again.** `screen/index.ts` remembers the newest `Pad` per mount in a `WeakMap`. When `connect()` is called on a mount whose earlier pad gave up, `retireGaveUp` closes that pad first. Clicker drops its pad on `closed` and calls `connect()` again from its own button; without this the old "No answer from the other side" overlay would stay behind the new one.
+- **Moving the ghost phone.** `.pl-ghost` reads `--pl-ghost-right` and `--pl-ghost-bottom` (20 px by default) and `--pl-ghost-left` and `--pl-ghost-top` (`auto` by default). Custom properties inherit, so an app sets them on its mount, with no change to the contract. In Clicker at 1280x720 the default corner covered the app's own bottom bar.
+- **Hide and show.** The button above the ghost phone reads "Hide the ghost phone". Pressed, the phone and the key list go and the button, now "Show the ghost phone", stays as a small tab. The keys and the mouse keep driving the app.
+- **Zone labels.** In the UI font, 12 to 14 px, sized from the longest piece that cannot wrap (`longestPiece`, in virtual-model.ts). They wrap at a space or after a hyphen. The first version shrank them to 10 px in mono capitals, which was too small.
+- **No arrival animation.** The overlay and the ghost phone used to fade in with an animation that started at opacity 0. In a tab whose animations are not running yet (a background tab, a pane that has not painted) that left only the dim layer on screen for seconds. Now the words and the room code are in the first paint. The `qrcode` module is asked for when the overlay is built and kept for later rooms; the QR code fills in when it arrives.
 - **Fonts.** `kit.css` imports `tokens.css` and the three `@fontsource` packages itself, so the overlay looks right in an app that forgot them.
 
 ## Testing strategy

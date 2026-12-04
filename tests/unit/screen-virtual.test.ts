@@ -15,6 +15,7 @@ import {
   ghostSent,
   ghostStep,
   keyForZone,
+  longestPiece,
   neutralGhostFrame,
   zoneForKey,
   type GhostInput,
@@ -151,6 +152,19 @@ describe('ghost phone model: shake and keys', () => {
     expect(ghostHints(RIDE_LAYOUT)).toEqual([{ keys: ['←', '→'], does: 'steer' }]);
     expect(ghostHints(CLICKER_LAYOUT)).toEqual([{ keys: [], does: 'Mouse aims' }]);
     expect(ghostHints({ ...RIDE_LAYOUT, gestures: ['shake'] })).toEqual([{ keys: ['Space'], does: 'shake' }]);
+  });
+
+  it('measures a zone label by its longest piece: it may wrap at a space and after a hyphen', () => {
+    expect(longestPiece('Spotlight')).toBe(9);
+    expect(longestPiece('Re-centre')).toBe(6);
+    expect(longestPiece('Next slide')).toBe(5);
+    expect(longestPiece('Gas')).toBe(3);
+    expect(longestPiece('')).toBe(1);
+    expect(longestPiece('  ')).toBe(1);
+    // Every zone label of both apps has a piece that fits its zone at 12 px or more.
+    for (const zone of [...RIDE_LAYOUT.zones, ...CLICKER_LAYOUT.zones]) {
+      expect(longestPiece(zone.label)).toBeLessThanOrEqual(9);
+    }
   });
 
   it('survives numbers that are not numbers', () => {

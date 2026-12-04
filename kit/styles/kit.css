@@ -1,7 +1,12 @@
 /* Planchette kit UI: the pairing overlay, the reconnecting notice and the ghost phone.
    Colours and type come only from tokens.css (see .kiro/steering/design.md).
    Every class starts with pl- and nothing here styles the page itself.
-   Motion is opt-in: only opacity changes unless the user allows motion. */
+   Motion is opt-in: only opacity changes unless the user allows motion.
+
+   An app can move the ghost phone out of the way of its own controls. Set any of these
+   on the mount it passed to connect() (or on body when it passed none):
+     --pl-ghost-right, --pl-ghost-bottom   distance from that edge, 20px by default
+     --pl-ghost-left, --pl-ghost-top       auto by default; set the opposite one to auto */
 
 @import './tokens.css';
 @import '@fontsource-variable/fraunces/index.css';
@@ -361,8 +366,10 @@
   --pl-accent: var(--ember);
   position: absolute;
   z-index: 900;
-  right: 20px;
-  bottom: 20px;
+  top: var(--pl-ghost-top, auto);
+  right: var(--pl-ghost-right, 20px);
+  bottom: var(--pl-ghost-bottom, 20px);
+  left: var(--pl-ghost-left, auto);
   display: grid;
   justify-items: end;
   gap: 10px;
@@ -390,17 +397,22 @@
   box-sizing: border-box;
 }
 
+/* The hide and show control. Hidden, it is all that stays: a small tab that brings the
+   phone back. The keys go on working while the phone is hidden. */
 .pl-ghost__title {
+  min-height: 32px;
   padding: 6px 12px;
   border: 1px solid var(--ink-3);
   border-radius: 8px;
   background: var(--ink-2);
   color: var(--bone);
   font-family: var(--font-mono);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -453,7 +465,7 @@
   flex-direction: column;
   gap: 6px;
   height: 100%;
-  padding: 8px;
+  padding: 6px;
   overflow: hidden;
   border-radius: 20px;
   background: var(--ink);
@@ -550,7 +562,7 @@ img.pl-ghost__read-value {
 .pl-ghost__cols {
   display: flex;
   flex: 1;
-  gap: 6px;
+  gap: 4px;
   min-height: 0;
 }
 
@@ -584,11 +596,12 @@ img.pl-ghost__read-value {
   container-type: inline-size;
   display: grid;
   flex: 1;
-  place-content: center;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
   justify-items: center;
-  gap: 5px;
+  gap: 4px;
   min-height: 0;
-  padding: 3px;
+  padding: 2px;
   border: 1px solid var(--ink-3);
   border-radius: 10px;
   background: var(--ink-2);
@@ -603,15 +616,16 @@ img.pl-ghost__read-value {
   box-shadow: inset 0 0 0 2px var(--pl-accent);
 }
 
-/* Long labels shrink to fit. They never break in the middle of a word. */
+/* Zone labels are never under 12 px. A label that is too long for its zone wraps at a
+   space or a hyphen; --pl-chars is the length of its longest piece (see longestPiece). */
 .pl-ghost__label {
-  font-family: var(--font-mono);
-  font-size: clamp(10px, calc(100cqi / (var(--pl-chars, 6) * 0.68)), 13px);
+  max-width: 100%;
+  font-family: var(--font-ui);
+  font-size: clamp(12px, calc(100cqi / (var(--pl-chars, 6) * 0.6)), 14px);
   font-weight: 500;
-  letter-spacing: 0.04em;
-  line-height: 1.1;
-  text-transform: uppercase;
-  white-space: nowrap;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .pl-kbd {
@@ -656,18 +670,15 @@ img.pl-ghost__read-value {
 /* --- motion, only where it is welcome -------------------------------------------- */
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Nothing animates in: the code and the words must be on screen with the first paint,
+     also in a tab whose animations are not running yet. */
   .pl-pair {
     transition: transform var(--pl-lift) var(--ease);
-    animation: pl-arrive 400ms var(--ease) backwards;
   }
 
   /* The overlay lifts away. */
   .pl-overlay[data-pl-leaving] .pl-pair {
     transform: translateY(-40px);
-  }
-
-  .pl-ghost {
-    animation: pl-arrive 320ms var(--ease) backwards;
   }
 
   .pl-ghost__phone {
@@ -676,13 +687,6 @@ img.pl-ghost__read-value {
 
   .pl-ghost__phone[data-pl-buzz] {
     animation: pl-buzz 80ms linear infinite;
-  }
-}
-
-@keyframes pl-arrive {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
   }
 }
 

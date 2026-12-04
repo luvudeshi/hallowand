@@ -46,6 +46,7 @@ Glossary
 3.7 Every control in the overlay SHALL be reachable by keyboard and SHALL show a focus ring in `--spectral`.
 3.8 THE overlay styles SHALL use only variables from `kit/styles/tokens.css` for colour and type.
 3.9 WHERE the page address has `?dev=tabs`, THE overlay SHALL also show a link that opens the pad page for this room in a new tab.
+3.10 THE room code and the words SHALL be on screen with the overlay's first paint. They SHALL NOT wait for the QR code or for an animation. The QR code SHALL fill in when it is ready.
 
 ## Requirement 4: Connecting and status
 
@@ -62,6 +63,7 @@ Glossary
 4.9 THE `status` event SHALL fire only when the status changes.
 4.10 IF text arrives that `decode` rejects, THEN THE system SHALL ignore it, except that a `hello` with the wrong version SHALL be answered with `bye`.
 4.11 WHILE a channel is not greeted, THE system SHALL ignore `motion`, `zone` and `pong` messages on it.
+4.12 WHEN `connect` is called again on a mount whose earlier `Pad` has given up (status `closed`), THE system SHALL close that earlier `Pad` and remove its overlay before drawing the new one. An earlier `Pad` that is connected or reconnecting SHALL be left alone.
 
 ## Requirement 5: Motion pipeline
 
@@ -126,6 +128,9 @@ Glossary
 9.9 WHILE the keyboard focus is in a text field, THE ghost phone SHALL ignore keys.
 9.10 WHEN the ghost phone receives `vibrate`, it SHALL show a short buzz on its drawing. It SHALL report `caps.vibrate` as true.
 9.11 WHEN the window loses focus, THE ghost phone SHALL release every held key and zone.
+9.12 THE app SHALL be able to move the ghost phone with the CSS custom properties `--pl-ghost-right`, `--pl-ghost-bottom`, `--pl-ghost-left` and `--pl-ghost-top` on the mount. With none set it sits 20 px from the right and bottom edges.
+9.13 THE ghost phone SHALL have a "Hide the ghost phone" control. Hidden, only a small tab that says "Show the ghost phone" SHALL stay, and the keys SHALL go on working.
+9.14 No text on the ghost phone SHALL be smaller than 12 px. A zone label too long for its zone SHALL wrap at a space or a hyphen.
 
 ## Requirement 10: Module rules
 

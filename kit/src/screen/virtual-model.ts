@@ -127,6 +127,15 @@ export function keyForZone(layout: PadLayout, index: number): string | null {
   return index >= 0 && index < 9 && index < layout.zones.length ? String(index + 1) : null;
 }
 
+/**
+ * The length of the longest piece of a zone label that cannot wrap. A label may wrap at
+ * a space and after a hyphen. kit.css sizes the label from this, never under 12 px.
+ */
+export function longestPiece(label: string): number {
+  const pieces = label.replace(/-/g, '- ').split(/\s+/);
+  return Math.max(1, ...pieces.map((piece) => [...piece].length));
+}
+
 export interface GhostKeyHint {
   /** Key caps to draw. Empty for the mouse. */
   keys: string[];
