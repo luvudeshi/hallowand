@@ -19,7 +19,8 @@ const STRAIGHT: HintWorld = { bend: 0, bendAhead: 0, phone: false };
 const base = newRide(7).snapshot;
 
 function at(time: number, part: Partial<RideSnapshot> = {}): RideSnapshot {
-  return { ...base, countdown: 0, time, distance: 400, speed: 20, maxSpeed: 22, position: 5, ...part };
+  // A race starts with a small boost ready; these examples start from an empty meter.
+  return { ...base, countdown: 0, time, distance: 400, speed: 20, maxSpeed: 22, position: 5, boostTier: 0, boostCharge: 0, ...part };
 }
 
 /** Sentence case, no shouting, no blame. */
