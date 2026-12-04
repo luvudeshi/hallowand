@@ -1,0 +1,43 @@
+# Last Ride race: tasks
+
+Work in order. Tick a task when its code and tests are in and `npx tsc --noEmit` and the narrow tests are green. Design: `design.md`. Requirements: `requirements.md`.
+
+- [x] 1. Public types and entry points (pushed first, so the view can code against them)
+  - `types.ts` with every public type in `design.md`. `constants.ts`. `wrapped.ts`, the one adapter to `../logic`. `index.ts` exporting `createRace` and `stepRace`.
+  - `rng.ts` and `roster.ts`: the seven rivals, their names, the seeded grid and pace profiles.
+  - `race.ts`: `createRace` in full, `stepRace` with input clean-up and the countdown.
+  - _Requirements: 1.1, 1.2, 1.5, 1.6, 2.1, 2.2, 2.3, 2.4, 2.5, 3.6, 4.1, 4.2, 4.3, 14.1, 14.2, 14.3, 14.4_
+- [x] 2. Standings
+  - `standings.ts`: `isAhead`, `withPlaces`, `standings`.
+  - _Requirements: 7.1, 7.2, 7.3_
+- [x] 3. Drift, charge and soul boost
+  - `boost.ts`: `tierOf`, `wantsDrift`, drift start and end, charge from drift time, spending on release and on shake, the boost timer.
+  - _Requirements: 10.1, 10.2, 10.3, 10.5, 10.6, 11.1, 11.2, 11.3, 11.4_
+- [x] 4. Rivals
+  - `rivals.ts`: `rubberBand`, `targetSpeed`, `chooseLane`, `stepRival` (speed, `z`, lateral move, road clamp, finish time).
+  - _Requirements: 5.1, 5.2, 5.3, 5.4, 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
+- [x] 5. The racing step
+  - `wrapped.ts`: `stepGame` with sub-steps. `race.ts`: the data flow of `design.md` (pace, wrapped step, lantern charge, hit, rivals, bumps, places, overtakes, laps, finish, dnf, frozen end).
+  - _Requirements: 1.3, 1.4, 3.1, 3.2, 3.3, 3.4, 3.5, 7.4, 8.1, 8.2, 8.3, 8.4, 8.5, 9.1, 9.2, 10.4, 10.7, 11.5, 12.1, 12.2, 12.3, 13.1, 13.2, 13.3_
+  - [x] 5.1 `autopilot.ts`: the scripted driver, `steady` and `bold`.
+    - _Requirements: 14.5_
+- [x] 6. Example tests
+  - [x] 6.1 `tests/unit/last-ride-race.test.ts`: created state and grid, config clamping, countdown events, laps and finish on a short race, dnf, frozen end, a bump, a rival finishing.
+    - _Requirements: 1.1, 1.2, 2.3, 2.4, 2.5, 5.4, 8.3, 8.4, 8.5, 9.1, 12.1, 12.2_
+  - [x] 6.2 `tests/unit/last-ride-race-boost.test.ts`: drift through three tiers, boost on release, shake, kept charge below tier 1, lantern charge, a hit losing the charge, sub-stepped boost and `displaySpeed`.
+    - _Requirements: 3.2, 3.5, 10.1, 10.2, 10.3, 10.4, 10.7, 11.1, 11.2, 11.3, 11.4_
+  - [x] 6.3 `tests/unit/last-ride-race-rivals.test.ts`: roster, rubber band numbers, lane choice round the player and round a hazard, whole races with a scripted driver (boosting driver can win, a parked kart comes last).
+    - _Requirements: 4.1, 4.2, 4.3, 5.2, 5.3, 6.2, 6.3, 6.6_
+- [x] 7. Property tests in `tests/property/last-ride-race.property.test.ts`, 200 runs each
+  - [x] 7.1 Property 1 (determinism) and Property 2 (purity). _Requirements: 1.3, 1.4_
+  - [x] 7.2 Property 3 (hostile values). _Requirements: 1.2, 1.5_
+  - [x] 7.3 Property 4 (position) and Property 13 (places). _Requirements: 7.1, 7.2, 7.3_
+  - [x] 7.4 Property 5 (rivals stay on the road). _Requirements: 4.1, 5.1, 6.6_
+  - [x] 7.5 Property 6 (charge). _Requirements: 10.3, 10.4, 10.5, 10.6_
+  - [x] 7.6 Property 7 (the wrapped game only moves forward). _Requirements: 3.4, 12.3_
+  - [x] 7.7 Property 8 (laps) and Property 9 (the end is final). _Requirements: 8.1, 8.2, 8.4, 8.5, 9.1_
+  - [x] 7.8 Property 10 (countdown) and Property 11 (pace). _Requirements: 2.1, 2.2, 2.4, 3.2, 3.5, 11.4_
+  - [x] 7.9 Property 12 (event bookkeeping). _Requirements: 3.3, 7.4, 8.3, 13.1, 13.3_
+  - [x] 7.10 Property 14 (rubber band). _Requirements: 5.2, 5.3_
+- [x] 8. `README.md` for the folder: what it is, how the view calls it, what each field means.
+  - _Requirements: 14.3_

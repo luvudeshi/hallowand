@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "new-gesture",
+      "description": "When a gesture file is created, add a property-test stub and a kit/README.md line (unless another issue owns those files).",
+      "trigger": "PostFileCreate",
+      "matcher": "(^|/)kit/src/gestures/[^/]+\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new gesture recogniser file was just created in kit/src/gestures/. Do the following, then stop.\n\n1. Take <name> from the file name (kebab-case, without .ts). If the file is index.ts, do nothing.\n2. Find the properties this recogniser must satisfy: the 'Required properties' for it in .kiro/steering/sensors.md and the 'Correctness properties' in the spec your issue follows (.kiro/specs/<feature>/design.md).\n3. Create tests/property/<name>.property.test.ts. For each property add an it.todo('Property <n> (<spec> <requirement>): <statement>') and, above the todos, one commented fast-check skeleton that shows the expected shape: fc.assert(fc.property(...), { numRuns: 200 }) with a comment that names the property and cites the requirement. Do not write a passing placeholder assertion. Import nothing that does not exist yet.\n4. Add exactly one line to the gesture list in kit/README.md: the gesture name, one sentence on what it does, and the event it emits. If the file has no gesture list yet, add a short 'Gestures' list.\n5. Ownership comes first (AGENTS.md section 3, rule 5). If the issue you have claimed does not own tests/property/<name>.property.test.ts or kit/README.md, do not create or edit that file. Instead write the exact content as a comment for the issue that owns it, and say so in your reply.\n6. Run npm run typecheck and npm test. Tell the user which files you created or changed, and which you left alone."
+      }
+    }
+  ]
+}
