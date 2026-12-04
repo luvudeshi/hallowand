@@ -443,3 +443,150 @@ names) and the R key.
   1280 by 720, 1440 by 810 and 1920 by 1080, with reduced motion on and off, with the keyboard and with the
   ghost phone (task 11.4).
 - `npx tsc --noEmit` covers every file, tests included.
+
+## Two players (issue #53, parts 2 and 3)
+
+### Overview
+
+`?players=2` hands the page to `view/duel/start.ts` instead of the one-player app. The one-player files are
+read, never changed: the 3D world (`view3d/renderer3d.ts`) is built twice, once per half, and the countdown
+and formats come from `view/draw-hud.ts` and `view/hud.ts`. Everything new is in `view/duel/`.
+
+```
+app.ts ── wantsTwoPlayers(location.search)? ──► duel/start.ts  startDuel(root)
+                                                  │
+         ┌───────────── pairing.ts (two columns, two connect() calls, keys) ─────────────┐
+         │                                                                                │
+   flow.ts (pure: pairing ▸ racing ▸ paused ▸ results)        keys.ts (pure: code ▸ seat, command)
+         │                                                                                │
+   stepDuel(duel, [in0, in1], STEP) ── adapter.ts (pure: seatView ▸ RideSnapshot, events, table)
+         │                                │                                    │
+   half.ts × 2 (3D world + compact HUD)   sounds.ts (pure: what to play once)   results in start.ts
+         │
+   hud.ts (pure layout) + draw.ts (canvas)
+```
+
+### Why the one-player HUD is not reused as it is
+
+At 640 by 720 `layoutHud` scales by 0.5, so its labels drop to 12 px, under the 18 px floor. And
+`draw-hud.ts` keeps one module-level memory (`watch`) for the place pop and the hint cards, so drawing it
+twice a frame for two seats would make each seat reset the other. So each half draws a compact HUD of its
+own (`duel/draw.ts`), laid out by `duel/hud.ts`. The 3D world still draws its own HUD on the canvas it is
+given; each half gives it a canvas that is never put on the page, and lays its own HUD canvas over the
+world. `drawCountdown` keeps no memory, so the shared countdown uses it once on a third canvas across
+the whole screen.
+
+### Components and interfaces
+
+```ts
+// duel/mode.ts (pure)
+export function wantsTwoPlayers(search: string): boolean;          // players=2
+export function onePlayerHref(pathname: string, search: string): string; // drops players, keeps the rest
+
+// duel/keys.ts (pure)
+export type SeatCommand = 'left' | 'right' | 'gas' | 'brake' | 'boost';
+export interface SeatKey { readonly seat: Seat; readonly command: SeatCommand }
+export function seatKeyFor(code: string): SeatKey | null;
+export type SeatKeys = readonly [Keys, Keys];                       // Keys from view/input.ts
+export function applySeatKey(keys: SeatKeys, code: string, down: boolean): SeatKeys;
+
+// duel/layout.ts (pure)
+export interface Rect { x: number; y: number; w: number; h: number }
+export const DIVIDER_PX = 4;
+export function splitHalves(width: number, height: number): readonly [Rect, Rect];
+
+// duel/hud.ts (pure)
+export interface DuelHudLayout { scale; labelPx; valuePx; bigPx; pad; radius; place: Box; lap: Box;
+  candles: Box[]; boost: Box; pips: Box[]; wait: Box }
+export function layoutDuelHud(view: Viewport, lives?: number): DuelHudLayout;
+export function waitLines(snapshot: RideSnapshot, other: string): readonly [string, string] | null;
+
+// duel/flow.ts (pure)
+export type Controller = 'none' | 'asking' | 'keys' | 'phone' | 'failed';
+export type DuelScreen = 'pairing' | 'racing' | 'paused' | 'results';
+export interface DuelFlow { screen: DuelScreen; controllers: readonly [Controller, Controller]; shownAt: number }
+export type FlowAction =
+  | { type: 'keys'; seat: Seat } | { type: 'summon'; seat: Seat }
+  | { type: 'phone'; seat: Seat; status: 'connected' | 'reconnecting' | 'closed' | 'failed' }
+  | { type: 'start' } | { type: 'pause' } | { type: 'resume' } | { type: 'over' } | { type: 'again' };
+export function isReady(c: Controller): boolean;                     // keys or phone
+export function canStart(flow: DuelFlow): boolean;
+export function reduceFlow(flow: DuelFlow, action: FlowAction, now: number): DuelFlow;
+
+// duel/sounds.ts (pure)
+export function duelSounds(seat0: readonly RideEvent[], seat1: readonly RideEvent[]): RideEvent[];
+
+// duel/adapter.ts (pure): the only duel file that reads the race's own types
+export function snapshotOfRace(state: RaceState, steer: number): RideSnapshot; // same as view/logic.ts
+export function eventsOfRace(state: RaceState): RideEvent[];                    // same as view/logic.ts
+export function seatSnapshot(duel: DuelState, seat: Seat, steer: number): RideSnapshot;
+export function seatEvents(duel: DuelState, seat: Seat): RideEvent[];
+export interface DuelRow { place: number; name: string; seat: Seat | null; time: number | null }
+export function duelTable(duel: DuelState): DuelRow[];
+export function leaderLine(duel: DuelState): string;
+
+// DOM and canvas, not tested in Node
+// duel/draw.ts    drawDuelHud(c, view, layout, snapshot, name, other, hit, flicker)
+// duel/half.ts    makeHalf(parent, seat): { resize(w, h, ratio); draw(frame, hud) }
+// duel/pairing.ts makePairing(root, handlers): two columns, connect() per seat
+// duel/start.ts   startDuel(root): the loop, keys, pause, results
+```
+
+`adapter.ts` repeats the few lines of `view/logic.ts` that turn a `RaceState` into a `RideSnapshot` and its
+events, because that file keeps them private and belongs to another issue. Property T1 holds the copy to
+the original, so a change there that is not made here fails a test.
+
+### The loop
+
+One `requestAnimationFrame` loop. While racing it steps the duel in fixed `STEP`s (`view/loop.ts`), with
+each seat's input made from its own keys (eased with `easeSteer`) plus its own pad, if any
+(`mergeInput`). Each step's events go to each half (flash, shake, live region) and, merged by
+`duelSounds`, to one synth. Each half is drawn with its own `Frame` (its own lean, slide, hit, boost glow),
+blended between steps with `blendRide`. The countdown canvas is drawn from seat 0's snapshot.
+
+### Pairing
+
+Each column is a mount for `connect({ app: 'Last Ride', layout: RIDE_LAYOUT, mount, virtual: false })`.
+The kit draws its overlay inside that mount, so each seat gets its own room code and QR. The kit's README
+says version 1 pairs one phone at a time; the kit keeps no page-wide state for a pad (the overlay, the
+transport and the pad are made per call), so two calls with two mounts are expected to work. If they do
+not, the keys stay offered for both seats and the kit is not changed.
+
+### Correctness properties (two players)
+
+Fast-check, `numRuns: 200` or more, in `tests/property/last-ride-duel-view*.property.test.ts`.
+
+- **Property T1: The adapter copy matches.** For any seed and any inputs, `snapshotOfRace` and
+  `eventsOfRace` on a one-player race give the same snapshot and events as `newRide` and `stepRide` in
+  `view/logic.ts`. *Validates 23.2, 26.2.*
+- **Property T2: Keys never mix.** For any sequence of key presses and releases, seat 0's keys change only
+  for W, A, S, D and Space, and seat 1's only for the arrows and Enter; no code maps to both seats.
+  *Validates 22.3.*
+- **Property T3: The halves fill the width.** For any window size, the two halves and the divider do not
+  overlap, lie inside the window, have the full height, and add up to the full width. *Validates 23.1.*
+- **Property T4: The compact HUD fits.** For any half from 480 by 540 up to 1920 by 1440, every plaque lies
+  inside the half, no two plaques overlap, the centre of the half is clear, and every text size is 18 px
+  or more. *Validates 23.3.*
+- **Property T5: Ready and start.** For any sequence of flow actions, the race starts only when both seats
+  are ready; a seat's controller changes only by an action naming that seat; results are reached only by
+  `over` while racing; `again` within 0.8 s of the results does nothing. *Validates 22.4, 22.5, 24.3, 24.4.*
+- **Property T6: Sounds once.** For any two lists of events, the sounds to play hold no event type twice,
+  hold every type found in either list, and hold the countdown and go at most once. *Validates 25.1.*
+- **Property T7: One table.** For any duel stepped with any inputs, `duelTable` has 8 rows with places
+  1 to 8, each seat exactly once. *Validates 24.1.*
+
+### Error handling
+
+- Each `connect()` is wrapped in `try` and `.catch`; a failure marks only that seat and leaves its keys.
+- If WebGL cannot start for a half, that half draws the flat road (`view/renderer.ts`) with the title's
+  camera and the compact HUD over it.
+- A phone that closes or reconnects pauses the race for both; the kit shows its own notice in the column.
+
+### Testing strategy
+
+- Pure files (`mode`, `keys`, `layout`, `hud`, `flow`, `sounds`, `adapter`) have example tests in
+  `tests/unit/last-ride-duel-view.test.ts` and the properties above.
+- DOM, canvas, WebGL and `connect()` are checked by hand in a browser at 1280 by 720: title, "Two players",
+  pairing with both on the keys, countdown, both halves racing, one seat stopping, the table, "Race
+  again", "One player", and one phone tab for Player 1. Frame rate is measured with the WebGL renderer
+  string named.

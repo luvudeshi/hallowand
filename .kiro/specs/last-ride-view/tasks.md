@@ -85,3 +85,27 @@
   - [ ] 14.2 Looked at in a browser at 1280 by 720 and 1920 by 1080: title, countdown, race with a full boost, a hint card, pause, results. _Requirements: 15.3, 16.7_
     - Seen so far: title, countdown and the drift hint card at 1280 by 720; race, pause, results and loader at both sizes. Results and loader were put up by hand, not by finishing a race.
     - Still to see: a full boost with its glow, the boost, brake and pass cards, title and countdown at 1920 by 1080, a real finish, candles out.
+
+## Two players (issue #53, parts 2 and 3)
+
+Numbered from 30 so they do not collide with other rounds of this spec.
+
+- [ ] 30. Pure logic for two players, in `apps/last-ride/src/view/duel/`
+  - [ ] 30.1 `adapter.ts`: `snapshotOfRace`, `eventsOfRace`, `seatSnapshot`, `seatEvents`, `duelTable`, `leaderLine`. Property T1 (the copy matches `view/logic.ts`) and Property T7 (one table of 8, each seat once). _Requirements: 23.2, 24.1, 24.2, 26.2_
+  - [ ] 30.2 `keys.ts`: `seatKeyFor`, `applySeatKey`. Property T2 (keys never mix). _Requirements: 22.3_
+  - [ ] 30.3 `layout.ts`: `splitHalves`. Property T3 (the halves fill the width). _Requirements: 23.1_
+  - [ ] 30.4 `hud.ts`: `layoutDuelHud`, `waitLines`. Property T4 (the compact HUD fits at 18 px or more). _Requirements: 23.3, 23.6_
+  - [ ] 30.5 `flow.ts`: `reduceFlow`, `canStart`. Property T5 (ready and start). _Requirements: 22.4, 22.5, 24.3, 24.4, 25.3_
+  - [ ] 30.6 `sounds.ts`: `duelSounds`. Property T6 (sounds once). _Requirements: 25.1_
+  - [ ] 30.7 `mode.ts`: `wantsTwoPlayers`, `onePlayerHref`. Example tests. _Requirements: 21.2, 21.3_
+
+- [ ] 31. Screens for two
+  - [ ] 31.1 `draw.ts` and `half.ts`: one half, a 3D world and a compact HUD, flash and shake on its own seat's hits, the wait plaque. _Requirements: 23.2, 23.3, 23.4, 23.6_
+  - [ ] 31.2 `pairing.ts`: two columns, a `connect()` per seat with its own mount, keys per seat, "Ready". _Requirements: 22.1, 22.2, 22.4, 22.5, 22.6, 22.7_
+  - [ ] 31.3 `start.ts` and `duel.css`: the loop, shared countdown, pause, results table, "Race again", "One player", one synth. _Requirements: 23.5, 24.1, 24.2, 24.4, 25.1, 25.2, 25.3_
+  - [ ] 31.4 `view/app.ts`: one branch at start-up; `index.html`: the "Two players" link on the title. _Requirements: 21.1, 21.2, 26.1_
+
+- [ ] 32. Checks for two
+  - [ ] 32.1 `npx tsc --noEmit` and `npx vitest run tests/unit/last-ride tests/property/last-ride` pass. _Requirements: 26.3_
+  - [ ] 32.2 Looked at in a browser at 1280 by 720: title, "Two players", pairing on the keys, countdown, both halves racing, one seat stopping, the table, "Race again", "One player", a phone tab for Player 1. _Requirements: 21, 22, 23, 24_
+  - [ ] 32.3 Frame rate at 1280 by 720 while racing, with the WebGL renderer named. _Requirements: 25.4_

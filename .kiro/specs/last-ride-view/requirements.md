@@ -460,3 +460,114 @@ not have to read a list before the race.
 3. WHEN a panel opens THE SYSTEM SHALL bring it in over 280 ms.
 4. THE SYSTEM SHALL keep the phone read-outs `place`, `lap`, `speed`, `boost` and `status` with the same
    ids and formats as round 1.
+
+## Two players: split screen and pairing for two (issue #53, parts 2 and 3)
+
+Two people race on one screen, split left and right, each with their own phone or their own keys. One player
+stays the default. The race rules for two (`createDuel`, `stepDuel`, `seatView`, `duelStandings`) are in
+`apps/last-ride/src/race/` (spec `last-ride-race`, requirement 16). The view for two lives in new files under
+`apps/last-ride/src/view/duel/`; the one-player view is unchanged apart from one start-up branch and one
+link on the title.
+
+Words used below:
+
+- **two-player mode**: the page was opened with `?players=2`.
+- **a seat**: seat 0 is "Player 1" (left half), seat 1 is "Player 2" (right half).
+- **a half**: one side of the split screen, with its own 3D world and its own HUD.
+- **ready**: a seat has a controller: its keys were chosen, or its phone is connected.
+
+### Requirement 21: Choosing two players
+
+**User story:** As two people at one screen, we want one clear way to start a race for two, so that one
+player stays the plain default.
+
+#### Acceptance criteria
+
+1. THE title SHALL offer one quiet "Two players" link that opens the page with `?players=2`. It SHALL NOT be
+   the main button.
+2. WHEN the page is opened with `?players=2` THE SYSTEM SHALL start the two-player view instead of the
+   one-player view. WHEN `players` is missing or has any other value THE SYSTEM SHALL start the one-player
+   view as today.
+3. THE two-player screens SHALL offer a quiet "One player" link that opens the page without `players`,
+   keeping every other part of the address.
+
+### Requirement 22: Pairing for two
+
+**User story:** As two players, we each want our own code and QR, or our own keys, so that each of us has a
+wheel before the race starts.
+
+#### Acceptance criteria
+
+1. THE pairing screen SHALL show two columns, "Player 1" and "Player 2", each with its own "Summon your
+   phone" button, its own "Use the keys" button, and the keys for that seat written out.
+2. WHEN a seat's "Summon your phone" is pressed THE SYSTEM SHALL call `connect()` from `planchette` with a
+   mount inside that seat's column, so each seat has its own room code and QR.
+3. THE keys SHALL be: Player 1 on W A S D with Space to boost; Player 2 on the arrow keys with Enter to
+   boost. No key SHALL drive both seats.
+4. WHEN a seat's phone connects, or its keys are chosen, THAT column SHALL say "Ready" with a mark and a
+   word, not colour alone.
+5. WHILE either seat is not ready THE "Start the race" button SHALL be disabled and the screen SHALL say
+   who is missing. WHEN both seats are ready THE button, or Enter, SHALL start the race.
+6. IF `connect()` fails for a seat THEN THAT column SHALL say "No phone at the table yet. Use the keys." and
+   keep its keys button.
+7. THE pairing screen SHALL NOT offer the ghost phone, because the ghost phone takes the arrow keys and
+   A and D for itself.
+
+### Requirement 23: The split screen
+
+**User story:** As two players, we each want our own view of the road, so that each of us can drive.
+
+#### Acceptance criteria
+
+1. WHILE racing THE screen SHALL be split into two halves side by side with a thin divider between them.
+   The halves and the divider SHALL fill the width exactly and never overlap, for any window size.
+2. EACH half SHALL draw its own world from `seatView(duel, seat)`, following its own seat's kart. The other
+   human SHALL appear in it as one more kart.
+3. EACH half SHALL show a compact HUD: the player's name, place of 8, lap, candles and the soul boost (pips
+   and a word). At 1280 by 720 no HUD text SHALL be under 18 px and no two HUD plaques SHALL overlap.
+4. EACH half SHALL flash and shake on its own seat's hits only.
+5. THE countdown SHALL be shared: one countdown drawn once across the middle of the screen.
+6. WHEN one seat stops (finished, or its last candle out) THAT half SHALL show its result on a plaque
+   ("Finished 3rd." or "The candles are out.") and "Waiting for Player 2." (or 1), while the other half
+   races on.
+
+### Requirement 24: Results for two
+
+**User story:** As two players, we want one table at the end, so that we can see who won.
+
+#### Acceptance criteria
+
+1. WHEN both seats have stopped THE SYSTEM SHALL show one results table from `duelStandings`: every kart in
+   place order with its time, both humans marked with an outline and their name.
+2. THE results SHALL say in one line which of the two came first, and offer "Race again" as the main button
+   and "One player" as a quiet link.
+3. THE results SHALL ignore "Race again" for 0.8 s after they open, so a key held from the race cannot skip
+   them.
+4. WHEN "Race again" is pressed THE SYSTEM SHALL start a new race with the same two controllers.
+
+### Requirement 25: Sound, pause and speed for two
+
+**User story:** As two players, we want sound that makes sense and a race that keeps its pace.
+
+#### Acceptance criteria
+
+1. THE countdown and "go" sounds SHALL play once, not once per seat. Within one step an event type SHALL be
+   played at most once, whichever seat it came from.
+2. THE engine note SHALL follow the faster of the two karts.
+3. WHEN the page loses focus, or P or Esc is pressed, THE race SHALL pause for both. "Carry on", P or Esc
+   SHALL carry on.
+4. THE frame rate at 1280 by 720 SHALL be measured with the WebGL renderer named. IF it is under 45 THEN
+   each half's quality SHALL be lowered through the 3D world's own quality steps.
+
+### Requirement 26: Boundaries for two
+
+**User story:** As the people building the one-player view, we want the two-player view kept to its own
+folder, so that our work does not collide.
+
+#### Acceptance criteria
+
+1. THE two-player view SHALL live in `apps/last-ride/src/view/duel/`. Outside it only `view/app.ts` (one
+   branch at start-up) and `index.html` (one link on the title) SHALL change.
+2. THE two-player view SHALL import the race only through `apps/last-ride/src/race/index.ts` and the kit only
+   through `planchette`, and SHALL NOT change the kit, the race or the 3D world.
+3. Pure files in `view/duel/` SHALL NOT touch the DOM, so they run in Node.
