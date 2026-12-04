@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { standinZoneKit as kit } from '../../kit/src/pad/kit-adapter';
+import { zoneKit as kit } from '../../kit/src/pad/kit-adapter';
 import {
   FIRST_JOIN_DELAYS_MS,
   RETRY_DELAYS_MS,

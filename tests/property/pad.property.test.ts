@@ -3,7 +3,7 @@ import fc from 'fast-check';
 import { applyPatch, meterFraction, safeImageSrc } from '../../kit/src/pad/display';
 import type { Insets, Rect, Rotation, Side, Size } from '../../kit/src/pad/geometry';
 import { SIDE_THRESHOLD, contains, nextSide, rotateInsets, rotationFor, stageSize, toStage, toViewport } from '../../kit/src/pad/geometry';
-import { standinZoneKit, zoneKit, zoneKitSource, type ZoneKit, type ZoneTouch } from '../../kit/src/pad/kit-adapter';
+import { zoneKit as kit, type ZoneTouch } from '../../kit/src/pad/kit-adapter';
 import { MIN_ZONE, cleanInsets, cleanSize, hitTest, planLayout } from '../../kit/src/pad/plan';
 import { readQuery } from '../../kit/src/pad/query';
 import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from '../../kit/src/pad/sample-layouts';
@@ -356,12 +356,8 @@ describe('zone helper properties', () => {
     fc.record({ phase: fc.constantFrom('up' as const, 'cancel' as const), pointer, dt: fc.nat(300) }),
   );
 
-  // The same checks run on the real helper from issue #3 as soon as it is in the build.
-  const kits: Array<[string, ZoneKit]> = [['stand-in', standinZoneKit]];
-  if (zoneKitSource === 'kit') kits.push(['kit', zoneKit]);
-
-  // Property 14 (kit-pad 5.2): the zone helper keeps its promises.
-  it.each(kits)('Property 14 (%s): taps and holds never mix, and holds balance after a cancel for every pointer', (_name, kit) => {
+  // Property 14 (kit-pad 5.2): the zone helper keeps the promises the pad relies on.
+  it('Property 14: taps and holds never mix, and holds balance after a cancel for every pointer', () => {
     fc.assert(
       fc.property(fc.array(touchArb, { maxLength: 40 }), (steps) => {
         let state = kit.emptyZoneState();

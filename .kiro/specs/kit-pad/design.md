@@ -28,8 +28,6 @@ kit/src/pad/
   reducer.ts                PadModel, PadEvent, PadEffect, reduce            (pure)
   sample-layouts.ts         the Last Ride and Clicker reference layouts      (pure)
   kit-adapter.ts            the one file that touches code from #2 and #3
-  standin/zones.ts          stand-in for kit/src/gestures/zones.ts           (pure)
-  standin/sensors.ts        stand-in for kit/src/sensors (permission, readMotion)
   demo.ts                   in-page stand-in screen for ?demo=
   view.ts                   DOM rendering
   main.ts                   wiring: events in, effects out
@@ -249,33 +247,25 @@ Pointers: `down` maps the point with `toStage`, runs `hitTest`, and if a zone is
 ### kit-adapter.ts (the only touch point with other issues)
 
 ```ts
-export type ZoneTouch =
-  | { phase: 'down'; pointer: number; zone: string; t: number }
-  | { phase: 'move'; pointer: number; inside: boolean; t: number }
-  | { phase: 'up' | 'cancel'; pointer: number; t: number };
-export type ZoneStateLike = object;
+export type { ZoneTouch } from '../gestures/zones';
+export type ZoneStateLike = ZoneState;                 // the helper's own state; the pad never looks inside
 export interface ZoneKit {
   emptyZoneState(): ZoneStateLike;
   zoneStep(state: ZoneStateLike, touch: ZoneTouch, zones: readonly ZoneSpec[]): [ZoneStateLike, PadEvents['zone'][]];
 }
-export interface SensorKit {
-  needsPermission(): boolean;
-  requestPermission(): Promise<'granted' | 'denied'>;
-  readMotion(onFrame: (frame: MotionFrame) => void, options?: { onUnavailable?: () => void }): () => void;
-}
-export const zoneKit: ZoneKit;                         // gestures/zones.ts when present, else the stand-in
-export const zoneKitSource: 'kit' | 'stand-in';
-export function loadSensors(): Promise<SensorKit>;     // sensors/index.ts when present, else the stand-in
+export const zoneKit: ZoneKit;                         // emptyZoneState and zoneStep from gestures/zones.ts
+export { needsPermission, requestPermission, readMotion } from '../sensors';
+export { loopbackPair } from '../transport';           // for the ?demo= screen
 export type TransportFactory = (options?: { joinTimeoutMs?: number }) => Transport;
-export function loadTransportFactory(dev: 'tabs' | null): Promise<TransportFactory>;   // a new transport per join
+export function transportFactory(dev: 'tabs' | null): TransportFactory;   // a new transport per join
 export function errorCode(error: unknown): string;     // TransportError.code, or 'failed'
 ```
 
-The adapter finds the other issues' files with `import.meta.glob`, which gives an empty result when a file is not there yet. So this branch builds and type-checks on its own, and picks up the real modules with no edit the moment they are on `main`. Each export it needs is checked with `typeof … === 'function'`; a missing one falls back to the stand-in and logs one `[planchette]` warning.
+Plain imports. While #2 and #3 were still in review the adapter looked the files up with `import.meta.glob` and fell back to stand-ins in `kit/src/pad/standin/`. Both are on `main` now, so the look-ups and the stand-ins are gone (task 13). The reducer still takes the zone helper as an argument, which keeps it a function of its inputs only.
 
 ## What the pad relies on in code from other issues
 
-Read from `origin/task/2-transport` at 7f04c47 (pull request #18, with its cross-team review) and `origin/task/3-gestures` at 7b11937 (pull request #21) on 4 December. Neither is on `main` yet, so nothing here has run against the real modules.
+Read from `main` after #18 (transports) and #21 (sensors, gestures) were merged on 4 December, and from the cross-team review on #18. The pad's reducer tests and Property 14 run against the real zone helper. The transports and `readMotion` are only type-checked from the pad's side: using them needs a browser.
 
 1. `kit/src/transport/index.ts` exports `peerTransport(options)` and `broadcastTransport(options)`; both take `joinTimeoutMs`. `join()` rejects with a `TransportError` that has a string `code`.
 2. A closed transport stays closed, so the pad makes a new transport for every join.
@@ -325,7 +315,7 @@ Each is a fast-check test with `numRuns ≥ 200` in `tests/property/pad*.propert
 
 **Property 13: The URL reader is total.** For any string, `readQuery` does not throw, and `room` is null or passes `isRoomCode`. *Validates: 1.6.*
 
-**Property 14: The stand-in zone helper keeps its promises.** For any touch sequence on any zones: `tap` zones never give `down` or `up`, `hold` zones never give `tap`, and after a `cancel` for every tracked pointer the `down` and `up` counts match. The same test runs against the real helper once it is present. *Validates: 5.2.*
+**Property 14: The zone helper keeps the promises the pad relies on.** For any touch sequence on any zones: `tap` zones never give `down` or `up`, `hold` zones never give `tap`, and after a `cancel` for every tracked pointer the `down` and `up` counts match. It runs on `kit/src/gestures/zones.ts` through the adapter. *Validates: 5.2.*
 
 ## Error handling
 
@@ -341,14 +331,13 @@ Each is a fast-check test with `numRuns ≥ 200` in `tests/property/pad*.propert
 | Permission denied, or no orientation data | Taps still work; the "keeps its secrets" notice shows; `caps.motion` is false if known before `hello`. |
 | No `navigator.vibrate`, no `navigator.wakeLock` | Skipped silently. |
 | A `display` image that is not a `data:image/` URL | No picture. |
-| Transport or sensor module missing from the build | Stand-in, one `[planchette]` warning. |
 
 ## Testing strategy
 
-- Example tests in `tests/unit/pad*.test.ts`: the two reference layouts at real phone sizes (exact columns), each row of the reducer table, each copy line against the voice table, `readQuery` cases, read-out helpers, the stand-in zone helper.
+- Example tests in `tests/unit/pad*.test.ts`: the two reference layouts at real phone sizes (exact columns), each row of the reducer table, each copy line against the voice table, `readQuery` cases, read-out helpers, the zone helper as the pad uses it.
 - Property tests as listed.
 - `tests/unit/pad-css.test.ts` reads `kit/styles/pad.css` and `tokens.css` as text: no colour literal, every `var(--x)` has a token, only `opacity` and `transform` are transitioned or animated, and the contrast of each text pair is computed from the token values (11.1, 11.4, 11.5).
-- Not automated: `view.ts`, `main.ts`, `demo.ts`, the sensor stand-in. They need a browser and a real phone. `?demo=last-ride` and `?demo=clicker` make them easy to look at.
+- Not automated: `view.ts`, `main.ts`, `demo.ts`. They need a browser and a real phone. `?demo=last-ride` and `?demo=clicker` make them easy to look at.
 
 ## Copy that is not in the voice table
 

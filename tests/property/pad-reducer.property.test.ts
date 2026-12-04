@@ -1,16 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { standinZoneKit, zoneKit, zoneKitSource, type ZoneKit } from '../../kit/src/pad/kit-adapter';
+import { zoneKit as kit } from '../../kit/src/pad/kit-adapter';
 import { initialModel, reduce, safePattern, type PadEffect, type PadEvent, type PadModel } from '../../kit/src/pad/reducer';
 import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from '../../kit/src/pad/sample-layouts';
 import { PROTOCOL_VERSION, decode, encode, type Message } from '../../kit/src/protocol';
 import type { DisplaySpec, MotionFrame, PadLayout, ZoneSpec } from '../../kit/src/types';
 
 const RUNS = { numRuns: 300 };
-
-// The same properties run on the real zone helper from issue #3 once it is in the build.
-const kits: Array<[string, ZoneKit]> = [['stand-in', standinZoneKit]];
-if (zoneKitSource === 'kit') kits.push(['kit', zoneKit]);
 
 // ---------------------------------------------------------------------------
 // Generators
@@ -156,7 +152,7 @@ interface Step {
   effects: PadEffect[];
 }
 
-function play(events: PadEvent[], kit: ZoneKit): Step[] {
+function play(events: PadEvent[]): Step[] {
   let model = initialModel();
   const steps: Step[] = [];
   for (const event of events) {
@@ -169,12 +165,12 @@ function play(events: PadEvent[], kit: ZoneKit): Step[] {
 
 const sendsOf = (step: Step) => step.effects.flatMap((e) => (e.type === 'send' ? [e] : []));
 
-describe.each(kits)('pad reducer properties (%s zone helper)', (_name, kit) => {
+describe('pad reducer properties', () => {
   // Property 7 (kit-pad 9.1, 9.6): the reducer never throws.
   it('Property 7: never throws, keeps a plan exactly when it has a layout, and tracks only real zones', () => {
     fc.assert(
       fc.property(sequenceArb, (events) => {
-        for (const { after } of play(events, kit)) {
+        for (const { after } of play(events)) {
           expect(after.plan !== null).toBe(after.layout !== null);
           expect(after.plan?.zones.length ?? 0).toBe(after.layout?.zones.length ?? 0);
           for (const tracked of Object.values(after.pointers)) {
@@ -196,7 +192,7 @@ describe.each(kits)('pad reducer properties (%s zone helper)', (_name, kit) => {
   it('Property 8: motion is sent only for a layout with a gesture, unreliably; everything else is reliable', () => {
     fc.assert(
       fc.property(sequenceArb, (events) => {
-        for (const step of play(events, kit)) {
+        for (const step of play(events)) {
           for (const send of sendsOf(step)) {
             if (send.msg.k === 'motion') {
               expect(send.reliable).toBe(false);
@@ -220,7 +216,7 @@ describe.each(kits)('pad reducer properties (%s zone helper)', (_name, kit) => {
     fc.assert(
       fc.property(sequenceArb, (events) => {
         let channel: string[] | null = null;
-        for (const step of play(events, kit)) {
+        for (const step of play(events)) {
           if (step.after.link === 'open' && step.before.link !== 'open') channel = [];
           const kinds = sendsOf(step).map((send) => send.msg.k);
           if (kinds.length > 0) {
@@ -248,7 +244,7 @@ describe.each(kits)('pad reducer properties (%s zone helper)', (_name, kit) => {
   it('Property 10: on a channel, down and up alternate per zone, and hiding the page leaves nothing held', () => {
     fc.assert(
       fc.property(sequenceArb, (events) => {
-        const steps = play([...events, { type: 'hidden', t: 60001 }], kit);
+        const steps = play([...events, { type: 'hidden', t: 60001 }]);
         let held = new Map<string, number>();
         for (const step of steps) {
           if (step.after.link === 'open' && step.before.link !== 'open') held = new Map();

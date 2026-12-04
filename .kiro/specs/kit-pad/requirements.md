@@ -142,7 +142,7 @@ Sources: `.kiro/steering/tech.md` (contract, protocol), `sensors.md` (points 1, 
 
 ## Requirement 12: Boundaries and quality
 
-1. Everything except `main.ts`, `view.ts`, `demo.ts` and the sensor stand-in SHALL run in Node with no DOM.
+1. Everything except `main.ts`, `view.ts` and `demo.ts` SHALL run in Node with no DOM.
 2. Every use of code owned by another issue (transports, sensors, zone helper) SHALL go through `kit/src/pad/kit-adapter.ts`.
 3. THE code SHALL use no `any`, no `@ts-ignore` and no console output other than one-line `[planchette]` warnings.
 4. Every property in `design.md` SHALL have a fast-check test with at least 200 runs that names the property and the requirement.

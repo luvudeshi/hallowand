@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { COPY } from '../../kit/src/pad/copy';
 import { applyPatch, displayLabel, keepValues, meterFraction, readoutText, safeImageSrc } from '../../kit/src/pad/display';
 import { nextSide, rotateInsets, rotationFor, stageSize, toStage, toViewport } from '../../kit/src/pad/geometry';
-import { standinZoneKit, type ZoneTouch } from '../../kit/src/pad/kit-adapter';
+import { zoneKit, type ZoneTouch } from '../../kit/src/pad/kit-adapter';
 import { MIN_ZONE, STRIP_H, hitTest, planLayout } from '../../kit/src/pad/plan';
 import { readQuery } from '../../kit/src/pad/query';
 import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from '../../kit/src/pad/sample-layouts';
@@ -271,16 +271,17 @@ describe('read-outs (kit-pad 6.2 to 6.4, 6.6)', () => {
   });
 });
 
-describe('stand-in zone helper (kit-pad 5.2, to kit-gestures requirement 7)', () => {
+// What the pad relies on from kit/src/gestures/zones.ts, checked through the adapter.
+describe('zone helper as the pad uses it (kit-pad 5.2)', () => {
   const zones: ZoneSpec[] = [
     { id: 'gas', label: 'Gas', area: 'right', mode: 'hold' },
     { id: 'next', label: 'Next', area: 'left', mode: 'tap' },
   ];
   const run = (touches: ZoneTouch[]): PadEvents['zone'][] => {
-    let state = standinZoneKit.emptyZoneState();
+    let state = zoneKit.emptyZoneState();
     const out: PadEvents['zone'][] = [];
     for (const touch of touches) {
-      const [next, events] = standinZoneKit.zoneStep(state, touch, zones);
+      const [next, events] = zoneKit.zoneStep(state, touch, zones);
       state = next;
       out.push(...events);
     }
