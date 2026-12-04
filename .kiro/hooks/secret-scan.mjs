@@ -45,7 +45,8 @@ export const RULES = Object.freeze([
   {
     id: 'google-api-key',
     description: 'Google API key',
-    pattern: /\bAIza[0-9A-Za-z_-]{35}\b/g,
+    // A key may end in "-", which has no \b after it, so end the match with a lookahead instead.
+    pattern: /\bAIza[0-9A-Za-z_-]{35}(?![0-9A-Za-z_-])/g,
   },
   {
     id: 'context7-key',

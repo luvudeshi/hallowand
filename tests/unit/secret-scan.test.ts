@@ -41,6 +41,15 @@ describe('secret-scan: rules', () => {
   }
 });
 
+describe('secret-scan: key edges', () => {
+  it('finds a Google key that ends in "-" at the end of a line (regression: no \b after "-")', () => {
+    const key = 'AI' + 'za' + 'a'.repeat(34) + '-';
+    expect(scanText(key).map((f) => f.rule)).toEqual(['google-api-key']);
+    expect(scanText(`k=${key}`).map((f) => f.rule)).toContain('google-api-key');
+  });
+
+});
+
 describe('secret-scan: what is not a secret', () => {
   const quiet: Array<[string, string]> = [
     ['an environment reference', 'const k = { apiKey: "${CONTEXT7_API_KEY}" }'],
