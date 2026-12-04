@@ -395,6 +395,41 @@ Each is isolated in `deps.ts`. Transports (#2) and gestures (#3) reached `origin
 - **No arrival animation.** The overlay and the ghost phone used to fade in with an animation that started at opacity 0. In a tab whose animations are not running yet (a background tab, a pane that has not painted) that left only the dim layer on screen for seconds. Now the words and the room code are in the first paint. The `qrcode` module is asked for when the overlay is built and kept for later rooms; the QR code fills in when it arrives.
 - **Fonts.** `kit.css` imports `tokens.css` and the three `@fontsource` packages itself, so the overlay looks right in an app that forgot them.
 
+## Round 2: look and feel (issue #45)
+
+The owner's words, 4 December 2026: "improve all the ui a lot". The tone in `design.md` stays. Nothing in the public API, the class names, the `data-pl-*` attributes or the `--pl-ghost-*` properties changes; round 2 only adds.
+
+**Design read.** A pairing moment for a first-time person with three minutes, in a candle-lit seance-table language, leaning toward quiet stage lighting. First reflex rejected: a neon "connected" pulse on glass cards. Second reflex rejected: party-shop props (bats, drips, pumpkins). What is left: a lacquered planchette lying in candle light, fog that barely moves, and one flash of spectral light when the phone answers. Dials: variance 6, motion 5, density 3.
+
+**New pieces (all additive).**
+
+| Piece | Where | What it is |
+|---|---|---|
+| `steps.ts` | pure | `stepStates(state)` gives done, now or next for scan, tilt, done; `stepMark` gives the number or a tick |
+| `.pl-steps`, `.pl-step[data-pl-step]` | overlay | the three steps; each reads as one sentence ("Scan the code with your phone's camera.") |
+| `data-pl-qr` on `.pl-overlay` | overlay | `loading`, `ready` or `failed`: what the window shows while the state is `pairing` |
+| `.pl-loader` | window | the mark, an arc that runs round the rim, "Setting the table." |
+| `.pl-planchette__fail` | window | "No code to scan. Type the room code." |
+| `.pl-planchette__rest` | window | the mark, faint, in the dark window of the gave-up state |
+| `.pl-planchette__halo`, `__shadow`, wood gradient | frame | warm light under the planchette, its shadow, lacquer |
+| `.pl-planchette__ripple` | frame | one ring that leaves the window when the phone joins |
+| `.pl-overlay__fog`, `.pl-overlay__wisp` | overlay | three wide soft patches of light that drift over 39 to 58 s |
+| `.pl-mark` (`planchetteMark()`) | notice | the planchette as a small mark with a turning arc: the kit's sign for "working on it" |
+| `.pl-toast__say`, `.pl-toast__next` | notice | the Voice line, then "Keep the phone page open." |
+| `.pl-ghost__teach`, `[data-pl-teach]`, `[data-pl-steer]` | ghost phone | the steer, shake and mouse controls on the phone's own screen; a steer cap lights while held |
+| `hintsLeft()`, `[data-pl-hint]` | ghost phone | the card under the phone drops a hint once its control is used |
+| `.pl-sr` | overlay | a status line a screen reader hears when the phone joins |
+
+**The connect moment, in order.** At 0 ms `data-pl-state` becomes `linked`. The spectral light and "It moves." fade in over 120 ms, so both are fully there before 200 ms. The QR code and the words that no longer matter fade out in 160 ms; the steps stay, with step 1 ticked and step 2 current, in `--spectral`. The planchette turns 12 degrees in 400 ms and one ring leaves the window in 700 ms. After the hold (900 ms for a phone, 350 ms for the ghost phone) the overlay lifts: opacity to 0 and the pair up 44 px, 400 ms. With reduced motion every one of these is a single instant change.
+
+**Motion rules.** Every `transition` and `animation` is in one block at the end of `kit.css`, inside `prefers-reduced-motion: no-preference`. Only transform and opacity move. Nothing but the loader starts unseen and waits for an animation: a tab whose animations are not running must still show the code and the words. `tests/unit/screen-css.test.ts` checks all three from the file.
+
+**Contrast.** Computed from the 8-bit token values and written at the top of `kit.css`; the same test recomputes them. The notice plaque is `--bone` on `--ink-2`, 14.8:1, both lines.
+
+**What "the room opens" means here.** `host()` resolves only when a phone connects, so the screen cannot tell when the broker has the room. The loader covers the one wait the screen can see: the QR drawing code arriving. The room code and the words never wait.
+
+**Not done in round 2.** No new token was needed. The status the apps show about the phone (for example the Clicker's own text in its bar) is theirs; the kit's one status piece is the reconnecting notice.
+
 ## Testing strategy
 
 - `tests/unit/screen-session.test.ts`: the table above, one example per row.

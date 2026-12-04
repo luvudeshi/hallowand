@@ -402,7 +402,7 @@
 
 .pl-step {
   display: grid;
-  grid-template-columns: 32px auto minmax(0, 1fr);
+  grid-template-columns: 32px 3.8rem minmax(0, 1fr);
   align-items: baseline;
   column-gap: 10px;
   color: var(--bone-dim);
