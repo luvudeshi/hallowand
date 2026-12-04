@@ -19,7 +19,7 @@ function svg(name: string, attrs: Attrs = {}, children: Array<SVGElement | strin
 // The planchette, drawn around the centre of its window: a teardrop with the
 // point up, and a round hole (fill-rule evenodd) so the letter shows through.
 const R = BOARD.windowRadius;
-const PLANCHETTE_BODY = 'M0 -78 C14 -52 46 -22 46 8 A46 46 0 0 1 -46 8 C-46 -22 -14 -52 0 -78 Z';
+const PLANCHETTE_BODY = 'M0 -68 C12 -45 40 -19 40 7 A40 40 0 0 1 -40 7 C-40 -19 -12 -45 0 -68 Z';
 const PLANCHETTE_HOLE = `M${R} 0 A${R} ${R} 0 1 0 ${-R} 0 A${R} ${R} 0 1 0 ${R} 0 Z`;
 
 const poseAttr = (pose: Pose): string => `translate(${pose.x} ${pose.y}) rotate(${pose.rotate})`;
@@ -76,10 +76,10 @@ function board(planchette: SVGElement): SVGElement {
 function planchette(pose: Pose): SVGElement {
   return svg('g', { class: 'planchette', transform: poseAttr(pose) }, [
     svg('path', { class: 's-shadow', d: PLANCHETTE_BODY, transform: 'translate(5 9)' }),
-    svg('circle', { cy: 4, r: 88, fill: 'url(#seance-spirit)' }),
+    svg('circle', { cy: 4, r: 78, fill: 'url(#seance-spirit)' }),
     svg('path', { class: 's-planchette', d: `${PLANCHETTE_BODY} ${PLANCHETTE_HOLE}` }),
     svg('circle', { class: 's-window', r: R }),
-    svg('circle', { class: 's-pin', cx: 0, cy: -60, r: 2.2 }),
+    svg('circle', { class: 's-pin', cx: 0, cy: -52, r: 2 }),
   ]);
 }
 
@@ -116,7 +116,7 @@ function phone(pose: Pose): SVGElement {
     svg('path', { class: 's-phone-level', d: 'M-26 46 H26' }),
     svg('circle', { class: 's-phone-dot', cx: 0, cy: 46, r: 4 }),
   ]);
-  return svg('g', { class: 'phone', transform: `translate(${SCENE.phone.x} ${SCENE.phone.y + lift}) rotate(${rotate})` }, [body]);
+  return svg('g', { class: 'phone', transform: `translate(${SCENE.phone.x} ${(SCENE.phone.y + lift).toFixed(2)}) rotate(${rotate.toFixed(2)})` }, [body]);
 }
 
 function fillReadout(readout: HTMLElement): void {
