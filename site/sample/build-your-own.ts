@@ -1,4 +1,4 @@
-import { connect } from 'planchette';
+import { connect } from 'hallowand';
 
 const pad = await connect({
   app: 'Tilted page',

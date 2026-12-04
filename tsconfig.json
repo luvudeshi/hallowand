@@ -14,7 +14,8 @@
     "resolveJsonModule": true,
     "types": ["vite/client"],
     "paths": {
-      "planchette": ["./kit/src/index.ts"]
+      "planchette": ["./kit/src/index.ts"],
+      "hallowand": ["./kit/src/index.ts"]
     }
   },
   "include": ["kit/**/*.ts", "apps/**/*.ts", "site/**/*.ts", "tests/**/*.ts", "vite.config.ts", "vitest.config.ts"]
