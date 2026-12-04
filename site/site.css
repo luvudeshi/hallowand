@@ -218,14 +218,37 @@ pre {
 
 .hero {
   display: grid;
+  grid-template-areas: 'title' 'art' 'text';
   gap: 40px;
   padding-block: 28px 64px;
 }
 
+.hero-title {
+  grid-area: title;
+  margin: 0;
+  font-size: clamp(2.5rem, 4.4vw, 4.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  font-weight: 560;
+  font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 144;
+}
+
+.hero-line {
+  display: block;
+}
+
 .hero-text {
+  grid-area: text;
   display: grid;
-  gap: 22px;
+  gap: 18px;
   justify-items: start;
+}
+
+.hero-text .actions {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 0;
 }
 
 h1 {
@@ -234,12 +257,6 @@ h1 {
   letter-spacing: -0.015em;
   /* The soft and wonky axes, used here and nowhere else. */
   font-variation-settings: 'SOFT' 60, 'WONK' 1;
-}
-
-.lede {
-  max-width: 34rem;
-  font-size: 1.1875rem;
-  line-height: 1.5;
 }
 
 .actions {
@@ -325,10 +342,15 @@ h1 {
 /* ---- Hero picture ------------------------------------------------------- */
 
 .seance {
+  grid-area: art;
   min-width: 0;
+  /* Honey maple: ember warmed towards yellow by a little spectral, then lightened with bone. */
+  --maple: color-mix(in srgb, color-mix(in srgb, var(--bone) 42%, color-mix(in srgb, var(--ember) 72%, var(--spectral) 28%)) 94%, var(--ink) 6%);
+  --umber: color-mix(in oklab, var(--ink) 74%, var(--ember-deep) 26%);
 }
 
 .seance-stage {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--ember) 22%, transparent), transparent);
   aspect-ratio: 640 / 624;
   width: 100%;
   /* A finger dragged sideways on the picture steers it. Up and down still scrolls the page. */
@@ -453,22 +475,22 @@ h1 {
 }
 
 .seance .s-board {
-  fill: var(--ink-2);
-  stroke: var(--ink-3);
+  fill: var(--maple);
+  stroke: var(--umber);
   stroke-width: 2;
 }
 
 .seance .s-rule {
   fill: none;
-  stroke: var(--bone-dim);
+  stroke: var(--umber);
   stroke-width: 1;
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 .seance .s-letter {
   font-family: var(--font-display);
   font-size: 25px;
-  fill: var(--bone);
+  fill: var(--umber);
   text-anchor: middle;
 }
 
@@ -476,18 +498,18 @@ h1 {
   font-family: var(--font-display);
   font-size: 21px;
   letter-spacing: 0.14em;
-  fill: var(--bone-dim);
+  fill: var(--umber);
 }
 
 .seance .s-digit {
-  font-family: var(--font-mono);
+  font-family: var(--font-display);
   font-size: 16px;
-  fill: var(--bone-dim);
+  fill: var(--umber);
   text-anchor: middle;
 }
 
 .seance .s-ornament {
-  fill: var(--bone-dim);
+  fill: var(--umber);
   opacity: 0.8;
 }
 
@@ -497,8 +519,8 @@ h1 {
 }
 
 .seance .s-planchette {
-  fill: var(--ink-3);
-  stroke: var(--bone);
+  fill: var(--ink-2);
+  stroke: color-mix(in oklab, var(--bone) 50%, transparent);
   stroke-width: 1.5;
   stroke-linejoin: round;
   fill-rule: evenodd;
@@ -682,7 +704,8 @@ h1 {
 
 .section-head {
   display: grid;
-  gap: 18px;
+  justify-items: start;
+  gap: 14px;
   margin-bottom: 36px;
 }
 
@@ -871,43 +894,10 @@ h2 {
 }
 
 /* ---- Spec first, Kiro files in the repo ----------------------------------------
-   Three plain tiles, each a link into the repo's .kiro folder. */
+   One plain sentence; each count is a link into the repo's .kiro folder. */
 
-.kiro-tiles {
-  display: grid;
-  gap: 16px;
-}
-
-.kiro-tile {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  min-height: 88px;
-  padding: 18px 24px;
-  border: 1px solid var(--ink-3);
-  border-radius: var(--radius);
-  background-color: var(--ink-2);
-  text-decoration: none;
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bone) 10%, transparent);
-}
-
-.kiro-tile:hover {
-  border-color: var(--spectral);
-}
-
-.kiro-tile:active {
-  transform: scale(0.99);
-}
-
-.kiro-n {
-  font-family: var(--font-display);
-  font-size: clamp(2.5rem, 4vw, 3.25rem);
-  line-height: 1;
-  color: var(--spectral);
-}
-
-.kiro-name {
-  font-weight: 500;
+.kiro-line {
+  max-width: 38rem;
 }
 
 .kiro-more {
@@ -978,12 +968,6 @@ h2 {
   padding: 22px 22px 26px;
 }
 
-.card-kind {
-  font-family: var(--font-mono);
-  font-size: 1rem;
-  color: var(--bone-dim);
-}
-
 h3 {
   font-size: clamp(1.875rem, 2.6vw, 2.375rem);
   line-height: 1.1;
@@ -1015,11 +999,13 @@ h3 {
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 4px 18px;
   margin-top: 4px;
-  font-family: var(--font-mono);
+  font-family: var(--font-ui);
   font-size: 1rem;
 }
 
 .meta dt {
+  font-family: var(--font-ui);
+  text-transform: none;
   color: var(--bone-dim);
 }
 
@@ -1040,15 +1026,6 @@ h3 {
 .card:hover .card-go {
   border-color: var(--accent);
   background-color: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-
-.arrow {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .aside {
@@ -1171,7 +1148,7 @@ h3 {
 }
 
 .v-bat-far {
-  fill: var(--bone-dim);
+  fill: var(--umber);
   opacity: 0.8;
 }
 
@@ -1428,10 +1405,6 @@ h3 {
     grid-column: 1 / -1;
   }
 
-  .kiro-tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-  }
 }
 
 @media (min-width: 900px) {
@@ -1442,15 +1415,26 @@ h3 {
   }
 
   .hero {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
-    align-items: center;
-    gap: 48px;
-    min-height: calc(100dvh - var(--top));
-    padding-block: 12px 44px;
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
+    grid-template-areas: 'title title' 'text art';
+    align-items: start;
+    column-gap: 48px;
+    row-gap: 4px;
+    padding-block: 20px 56px;
   }
 
-  .lede {
-    font-size: 1.3125rem;
+  .hero-text {
+    align-self: center;
+  }
+
+  .seance {
+    justify-self: end;
+    /* As wide as the column allows, but short enough that the board fits under the headline. */
+    width: min(100%, 46rem, (100dvh - 18rem) * 1.25);
+  }
+
+  .hero-line--end {
+    text-align: right;
   }
 
   .section {
@@ -1458,9 +1442,6 @@ h3 {
   }
 
   .section-head {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: end;
-    gap: 48px;
     margin-bottom: 48px;
   }
 
@@ -1549,7 +1530,6 @@ h3 {
   }
 
   /* 18 px, like every other line of text at this width (7.3). */
-  .card-kind,
   .meta,
   .code-bar,
   .shot-bar {
@@ -1594,8 +1574,7 @@ h3 {
   .motion-button,
   .try-go,
   .card,
-  .shot,
-  .kiro-tile {
+  .shot {
     transition: transform 240ms var(--ease);
   }
 
@@ -1622,8 +1601,7 @@ h3 {
   }
 
   .card:active,
-  .shot:active,
-  .kiro-tile:active {
+  .shot:active {
     transform: scale(0.99);
     transition: transform 80ms var(--ease);
   }
@@ -1720,15 +1698,6 @@ h3 {
 
   .haze-b {
     animation: site-haze 61000ms ease-in-out infinite alternate-reverse;
-  }
-
-  .arrow {
-    transition: transform 320ms var(--ease);
-  }
-
-  .card:hover .arrow,
-  .try-go:hover .arrow {
-    transform: translateX(6px);
   }
 
   @keyframes site-flicker {

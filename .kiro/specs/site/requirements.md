@@ -214,3 +214,20 @@ The owner asked for the kit to lead the page, with the two apps shown as example
 
 16.1 IN `section#try`, THE row with "Play Last Ride", "Present with Clicker" and "No phone to hand?" SHALL stand apart from the three numbered steps above it, so "Present with Clicker" does not read as the action for step 2. THE space above the row SHALL be larger than before (44 px): 72 px or more from 900 px up, where the steps and the row share three columns, and 56 px or more below that.
 16.2 THE change SHALL use spacing only: no new colour, rule or box. AT 1280 x 720 and 390 x 844 nothing SHALL overlap, be cut off or scroll sideways.
+
+## Requirement 17: The hero is a staggered headline over a maple talking board (issue #118)
+
+17.1 THE hero SHALL hold, in this order, one h1 "Turn any phone into a motion controller for any web page." set as two block lines (the second right-aligned from 900 px up), a `.hero-text` block (the buttons and the note, unchanged, with the actions stacked so "Build a controller" comes first), and the seance picture. THE hero SHALL hold no lede and no list of facts.
+17.2 FROM 900 px up, THE headline SHALL span the top row, with the text block and the picture below it in two columns (1 : 2.2), the text block bottom-aligned. BELOW 900 px, THE order on screen SHALL be headline, picture, text.
+17.3 THE spirit board SHALL be drawn as a lit maple board: a maple face and umber marks, both mixed from tokens with `color-mix`, digits in the display face, a dark planchette, and one soft ember glow behind the board.
+17.4 THE change SHALL use only tokens from `tokens.css`, keep every font size at 18 px or more at 1280 px wide, add no ember background (12.1), and leave the motion rules and the other sections as they were.
+
+## Requirement 18: Fewer template tells below the hero (issue #118)
+
+18.1 NO link SHALL carry an arrow, drawn or typed. Links keep their words only. The `.arrow` rules, in the motion block too, SHALL go.
+18.2 THE app cards SHALL have no eyebrow label ("Play", "Work").
+18.3 IN the app cards' details list, THE terms (Gestures, Folder) SHALL be set in the UI face, in sentence case, in `--bone-dim`. THE folder value SHALL be in a `code` element.
+18.4 THE `#kiro` section SHALL replace its three tiles with one plain sentence: "The .kiro folder in the repo holds 19 specs, 6 steering docs and 4 hooks." Each count and its noun SHALL be a link to the same repo folder as before, and the numbers SHALL stay the real counts (14.14). This replaces the tiles of 14.14.
+18.5 AT 900 px and up, EVERY section head SHALL stay one column: the heading, then its paragraph under it, at most 38rem wide, 14 px apart, left aligned.
+18.6 THE change SHALL use only tokens, keep every font size at 18 px or more at 1280 px wide, and keep one `.button`.
+

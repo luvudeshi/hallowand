@@ -63,3 +63,17 @@ First-look spacing (issue #100):
 
 - [x] 41. More space above `.try-apps` in `site/site.css`, and the test in `tests/unit/site-style.test.ts`. _Requirements: 16.1, 16.2_
 - [x] 42. Pictures before and after of `section#try` at 1280 x 720 and 390 x 844. _Requirements: 16.1, 16.2_
+
+Hero lockup (issue #118):
+
+- [x] 43. Replace the hero markup in `index.html` with the staggered h1, `.hero-text` and the figure; replace the `.lockup` and `.facts` rules in `site/site.css` with the `.hero-title` grid layout. _Requirements: 17.1, 17.2, 17.4_
+- [x] 44. Update the hero tests in `tests/unit/site-style.test.ts` (headline first, no facts or lede). _Requirements: 17.1, 17.2_
+- [x] 45. Re-colour the spirit board as a maple board with umber marks and a glow behind it in `site/site.css`. _Requirements: 17.3, 17.4_
+- [x] 46. Run typecheck and tests. _Requirements: 17.4_
+
+Fewer template tells (issue #118):
+
+- [x] 47. Remove the arrows, the card eyebrows and the Kiro tiles from `index.html` and `site/site.css`; one-column section heads; UI-face terms in the card details. _Requirements: 18.1 to 18.5_
+- [x] 48. Update `tests/unit/site-style.test.ts` to describe the new design. _Requirements: 18.1 to 18.6_
+- [x] 49. Run typecheck and tests. _Requirements: 18.6_
+
