@@ -17,29 +17,28 @@
         <button id="bar-again" class="ride__btn ride__btn--hud" type="button">Ride again <kbd>R</kbd></button>
       </div>
 
+      <aside id="coach" class="ride__coach" aria-label="How to drive" hidden>
+        <ol id="coach-lines" class="ride__how-lines"></ol>
+      </aside>
+
       <section id="title" class="ride__panel ride__panel--title" aria-labelledby="title-name">
         <div class="ride__col">
           <h1 id="title-name" class="ride__name">Last Ride</h1>
-          <p class="ride__lead">Eight coffin karts. Three laps of a haunted road. One of them is yours.</p>
+          <p class="ride__lead">You are Kiro, the ghost in the coffin kart. Three laps.</p>
+          <ol class="ride__steps" aria-label="How it goes">
+            <li><b>Scan</b> the code with your phone.</li>
+            <li><b>Hold</b> it sideways, like a wheel.</li>
+            <li><b>Race.</b> Tilt to steer.</li>
+          </ol>
           <div class="ride__actions">
-            <button id="start" class="ride__btn ride__btn--main" type="button">Start the race</button>
+            <button id="choose" class="ride__btn ride__btn--main" type="button">Choose your controller</button>
           </div>
-          <div class="ride__actions ride__actions--quiet">
-            <button id="summon" class="ride__btn ride__btn--quiet" type="button">Summon your phone</button>
-            <button id="sound" class="ride__btn ride__btn--quiet" type="button" aria-pressed="true">Sound on</button>
-          </div>
-          <p id="phone-note" class="ride__note" hidden></p>
-          <p id="phone-line" class="ride__how" hidden>
-            Your phone is the wheel. Hold it sideways and tilt to steer. Right thumb is gas, left thumb is brake. Shake to spend the soul boost.
-          </p>
+          <p class="ride__note">No phone? Borrow a ghost one, or use the keyboard.</p>
           <div id="keys" class="ride__keys">
-            <ul class="ride__strip" aria-label="Keys">
-              <li><kbd>A</kbd><kbd>D</kbd> steer</li>
-              <li><kbd>W</kbd> gas</li>
-              <li><kbd>S</kbd> brake</li>
-              <li><kbd>Space</kbd> boost</li>
-            </ul>
-            <button id="keys-toggle" class="ride__btn ride__btn--link" type="button" aria-expanded="false" aria-controls="keys-all">All controls</button>
+            <div class="ride__actions ride__actions--quiet">
+              <button id="sound" class="ride__btn ride__btn--quiet" type="button" aria-pressed="true">Sound on</button>
+              <button id="keys-toggle" class="ride__btn ride__btn--link" type="button" aria-expanded="false" aria-controls="keys-all">All controls</button>
+            </div>
             <dl id="keys-all" class="ride__all" hidden>
               <div>
                 <dt><kbd>Arrows</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt>
@@ -47,11 +46,11 @@
               </div>
               <div>
                 <dt>Hold a hard turn</dt>
-                <dd>Drift, and fill the soul boost.</dd>
+                <dd>Drift. It fills the boost.</dd>
               </div>
               <div>
                 <dt><kbd>Space</kbd> or <kbd>Shift</kbd></dt>
-                <dd>Spend the soul boost.</dd>
+                <dd>Spend the boost.</dd>
               </div>
               <div>
                 <dt><kbd>Enter</kbd></dt>
@@ -69,8 +68,30 @@
                 <dt><kbd>M</kbd></dt>
                 <dd>Sound on or off.</dd>
               </div>
+              <div>
+                <dt><kbd>C</kbd></dt>
+                <dd>View: closer, or back.</dd>
+              </div>
+              <div>
+                <dt><kbd>V</kbd></dt>
+                <dd>Night look: the next one.</dd>
+              </div>
             </dl>
           </div>
+        </div>
+      </section>
+
+      <section id="howto" class="ride__panel ride__panel--end" aria-labelledby="howto-name" hidden>
+        <div class="ride__card ride__card--how">
+          <h2 id="howto-name" class="ride__head">How to drive</h2>
+          <p id="howto-with" class="ride__lead"></p>
+          <p id="howto-note" class="ride__note" hidden></p>
+          <ol id="howto-lines" class="ride__how-lines"></ol>
+          <div class="ride__actions">
+            <button id="start" class="ride__btn ride__btn--main" type="button">Start the race</button>
+            <button id="howto-change" class="ride__btn ride__btn--quiet" type="button">Change controller</button>
+          </div>
+          <p id="howto-hint" class="ride__note"></p>
         </div>
       </section>
 
@@ -94,7 +115,12 @@
           <ol id="finished-table" class="ride__table" aria-label="Results"></ol>
           <div class="ride__actions">
             <button id="finished-again" class="ride__btn ride__btn--main" type="button">Ride again</button>
+            <button id="finished-change" class="ride__btn ride__btn--quiet" type="button">Change controller</button>
           </div>
+          <p class="ride__links">
+            <a class="ride__link" href="/apps/clicker/">Try Clicker next</a>
+            <a class="ride__link" href="/">Home</a>
+          </p>
         </div>
       </section>
 
@@ -104,11 +130,17 @@
           <p id="over-line" class="ride__lead"></p>
           <div class="ride__actions">
             <button id="over-again" class="ride__btn ride__btn--main" type="button">Ride again</button>
+            <button id="over-change" class="ride__btn ride__btn--quiet" type="button">Change controller</button>
           </div>
+          <p class="ride__links">
+            <a class="ride__link" href="/apps/clicker/">Try Clicker next</a>
+            <a class="ride__link" href="/">Home</a>
+          </p>
         </div>
       </section>
 
       <div id="pairing" class="ride__pairing"></div>
+      <p id="choose-line" class="ride__choose-line" hidden>Choose your controller: a phone, a ghost phone, or the keyboard.</p>
       <button id="keys-instead" class="ride__btn ride__skip" type="button" hidden>Drive with the keyboard instead</button>
 
       <div id="loader" class="ride__loader" role="progressbar" aria-label="Getting the road ready" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">

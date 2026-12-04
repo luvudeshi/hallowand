@@ -172,8 +172,9 @@ body {
   background: color-mix(in srgb, var(--ink) 62%, transparent);
 }
 
-/* The end screens darken the left side only, so the kart stays in view. */
+/* The end screens and the how-to card darken the left side only, so the kart stays in view. */
 .ride__panel--end {
+  padding-block: clamp(0.75rem, 3vh, 4.5rem);
   background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 80%, transparent) 0%, color-mix(in srgb, var(--ink) 40%, transparent) 46%, transparent 70%);
 }
 
@@ -196,6 +197,15 @@ body {
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--ink) 94%, transparent);
   box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 70%, transparent);
+}
+
+/* The how-to card holds three lines of a sentence each, so it is a little wider. */
+.ride__card--how {
+  width: min(32rem, 100%);
+}
+
+.ride__card--how .ride__lead {
+  max-width: none;
 }
 
 .ride__name,
@@ -265,13 +275,188 @@ body {
   gap: 0.5rem;
 }
 
-/* --- the keys, as a strip ----------------------------------------------------- */
+/* --- the first minute ---------------------------------------------------------- */
+
+/* Scan, hold, race: three numbered steps under the title. */
+.ride__steps {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: ride-step;
+  color: var(--bone);
+}
+
+.ride__steps li {
+  position: relative;
+  min-height: 1.7rem;
+  padding-left: 2.4rem;
+  counter-increment: ride-step;
+}
+
+.ride__steps li::before {
+  content: counter(ride-step);
+  position: absolute;
+  top: -0.05rem;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 55%, transparent);
+  border-radius: 50%;
+  background: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.ride__steps b {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* "How to drive": a drawing and one sentence, three times at most. */
+.ride__how-lines {
+  display: grid;
+  gap: 0.7rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ride__how-line {
+  display: grid;
+  grid-template-columns: 3.2rem 1fr;
+  gap: 0.9rem;
+  align-items: center;
+  color: var(--bone);
+  font-size: 1.05rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+
+.ride__ico {
+  width: 3.2rem;
+  height: 3.2rem;
+  padding: 0.2rem;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
+  border-radius: 10px;
+  background: var(--ink-2);
+}
+
+.ride__ico-line,
+.ride__ico-dim,
+.ride__ico-fill-line {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ride__ico-dim {
+  stroke: var(--bone-dim);
+}
+
+.ride__ico-fill-line {
+  stroke: var(--ember);
+  stroke-width: 2.4;
+}
+
+.ride__ico-fill {
+  fill: var(--ember);
+}
+
+.ride__ico-text {
+  fill: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* The same three lines over the countdown, larger and with no button: choosing a
+   controller starts the race, and this card is read while the numbers count down. */
+.ride__coach {
+  position: absolute;
+  bottom: clamp(0.75rem, 3vh, 1.75rem);
+  left: clamp(0.75rem, 1.9vw, 1.75rem);
+  z-index: 12;
+  padding: 1rem 1.5rem 1rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 94%, transparent);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 70%, transparent);
+  pointer-events: none;
+}
+
+.ride__coach .ride__how-lines {
+  gap: 0.6rem;
+}
+
+.ride__coach .ride__how-line {
+  grid-template-columns: 3.6rem auto;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.ride__coach .ride__ico {
+  width: 3.6rem;
+  height: 3.6rem;
+}
+
+/* On its way out. With motion asked for it fades; without, it is simply gone. */
+.ride__coach[data-leaving] {
+  opacity: 0;
+}
+
+/* Where to go after a race. */
+.ride__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.4rem;
+  margin: 0;
+}
+
+.ride__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--bone-dim) 70%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+.ride__link:hover {
+  text-decoration-color: var(--bone);
+}
+
+.ride__link:focus-visible {
+  border-radius: 4px;
+  outline: 3px solid var(--spectral);
+  outline-offset: 3px;
+}
+
+/* --- the keys ------------------------------------------------------------------ */
 
 .ride__keys {
   display: grid;
   justify-items: start;
   gap: 0.4rem;
-  margin-top: 0.4rem;
+  width: 100%;
+}
+
+.ride__keys .ride__actions {
+  align-items: center;
+}
+
+.ride__keys .ride__btn--link {
+  margin-left: 0;
 }
 
 .ride__strip {
@@ -294,13 +479,19 @@ body {
 
 .ride__all {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.1rem;
   width: 100%;
   margin: 0;
-  padding: 0.8rem 1rem;
+  padding: 0.6rem 1rem;
   border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--ink) 94%, transparent);
+}
+
+/* The whole list is read in place of the three steps, so the title still fits the screen. */
+.ride__col:has(.ride__all:not([hidden])) .ride__steps,
+.ride__col:has(.ride__all:not([hidden])) .ride__note {
+  display: none;
 }
 
 .ride__all > div {
@@ -449,7 +640,7 @@ body {
   color: var(--bone);
 }
 
-/* The player's row: an outline and a lighter ground, as well as the word "You". */
+/* The player's row: an outline and a lighter ground, as well as the name. */
 .ride__row[aria-current='true'] {
   background: var(--ink-3);
   outline: 2px solid var(--spectral);
@@ -475,12 +666,39 @@ body {
   pointer-events: auto;
 }
 
+/* The controller step is the kit's overlay with two things of ours over it: one line
+   that says it is a choice, and the keyboard button. */
+.ride__choose-line {
+  position: absolute;
+  top: clamp(0.4rem, 1.6vh, 0.9rem);
+  left: 50%;
+  z-index: 1100;
+  max-width: calc(100% - 1.5rem);
+  margin: 0;
+  padding: 0.3rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
+  color: var(--bone);
+  line-height: 1.3;
+  text-align: center;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+/* The keyboard button. overlays.ts puts it right under the kit's own buttons when there
+   is room; otherwise it sits at the bottom edge, in the middle. */
 .ride__skip {
   position: absolute;
   bottom: clamp(0.75rem, 3vh, 1.5rem);
   left: 50%;
   z-index: 1100;
   translate: -50% 0;
+}
+
+.ride__skip[data-placed='row'] {
+  bottom: auto;
+  translate: none;
 }
 
 /* --- small windows ------------------------------------------------------------- */
@@ -539,6 +757,15 @@ body {
 
   .ride__all {
     animation: ride-panel-in 240ms var(--ease) both;
+  }
+
+  /* The countdown card arrives the same way, and fades when "Go" has passed. */
+  .ride__coach {
+    animation: ride-panel-in 260ms var(--ease); /* no fill, so the fade below is not held back */
+  }
+
+  .ride__coach[data-leaving] {
+    transition: opacity 320ms var(--ease);
   }
 
   /* The loader lifts away once the road is ready. */
