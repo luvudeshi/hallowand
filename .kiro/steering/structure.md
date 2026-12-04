@@ -8,12 +8,14 @@ One npm project at the root. One Vite multi-page build. No workspaces, no monore
 
 ```
 /
-├── index.html                 landing page (links to both apps, explains the kit)
+├── index.html                 landing page (leads with the kit and the Workshop, links to both apps)
 ├── site/                      landing page code and styles
 │   └── main.ts
+├── public/                    files served as they are (favicon)
 ├── kit/                       THE SKELETON — everything an app needs
 │   ├── src/
 │   │   ├── index.ts           public API (only file apps may import)
+│   │   ├── standalone.ts      the hosted build of the kit, served at /kit/hallowand.js (same API, loads its own styles)
 │   │   ├── types.ts           public types — the contract in tech.md
 │   │   ├── protocol.ts        message encode/decode, versioning
 │   │   ├── room.ts            room codes, pairing URLs
@@ -22,8 +24,10 @@ One npm project at the root. One Vite multi-page build. No workspaces, no monore
 │   │   ├── gestures/          one file per recogniser: tilt.ts, point.ts, shake.ts, zones.ts
 │   │   ├── filters/           one-euro filter, clamp, wrap helpers
 │   │   ├── screen/            screen-side: connect(), QR overlay, status UI, virtual phone
-│   │   └── pad/               phone-side controller page logic (renders layouts)
+│   │   ├── pad/               phone-side controller page logic (renders layouts)
+│   │   └── workshop/          the Workshop: design form, preview phone, live meters, code and starter page
 │   ├── pad/index.html         the phone controller page, served at /kit/pad/
+│   ├── workshop/index.html    the Workshop page, served at /kit/workshop/
 │   ├── styles/                shared design tokens (tokens.css) and kit UI styles
 │   └── README.md              how to build an app on the kit
 ├── apps/
@@ -40,7 +44,8 @@ One npm project at the root. One Vite multi-page build. No workspaces, no monore
 
 ## Rules
 
-- **Apps import the kit only through `planchette`** (alias for `kit/src/index.ts`). Never reach into `kit/src/*` internals from an app.
+- **Apps import the kit only through `hallowand`** (alias for `kit/src/index.ts`; the older name `planchette` still works). Never reach into `kit/src/*` internals from an app.
+- **The Workshop is part of the kit**, so it may use kit internals. It never imports from `apps/` or `site/`. Its pure parts (`model.ts`, `codegen.ts`, `starter.ts`) run in Node and are tested like other logic.
 - **Apps never import each other.** `apps/last-ride` and `apps/clicker` share nothing except the kit and `kit/styles/tokens.css`.
 - **The kit never imports from `apps/` or `site/`.**
 - **Pure logic is separate from the DOM.** Everything in `protocol.ts`, `gestures/`, `filters/`, and each app's `src/logic/` must run in Node with no DOM, so it can be property-tested. DOM, canvas and WebRTC code lives beside it and stays thin.
