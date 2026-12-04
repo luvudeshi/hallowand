@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, it, expect } from 'vitest';
-import { ALLOW_MARKER, formatFindings, scanText } from '../../.kiro/hooks/secret-scan.mjs';
+import { ALLOW_MARKER, formatFindings, scanDiff, scanHookEvent, scanText } from '../../.kiro/hooks/secret-scan.mjs';
 
 // Credentials are assembled from generated characters, so no credential-shaped string
 // is written in this file (the scanner scans the repository, including this file).
@@ -212,6 +212,153 @@ describe('secret-scan properties (text level)', () => {
         expect(scanText(a + '\n' + b)).toEqual(expected);
       }),
       RUNS,
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Structured inputs: diffs and hook events
+// ---------------------------------------------------------------------------
+
+type Mark = ' ' | '-' | '+';
+interface Op {
+  readonly mark: Mark;
+  readonly text: string;
+}
+interface Hunk {
+  readonly gap: number;
+  readonly ops: Op[];
+}
+interface DiffFile {
+  readonly path: string;
+  readonly hunks: Hunk[];
+}
+
+// Text that looks like diff syntax but is plain content when it sits inside a hunk.
+const lookalike = fc.constantFrom('++', '--', '++ b/evil.ts', '-- a/old.ts', '@@ -1 +1 @@', '+++ b/other.ts', '--- a/other.ts');
+const content = fc.oneof(chars(LOWER + ' ', 0, 20), lookalike);
+const opArb: fc.Arbitrary<Op> = fc.record({ mark: fc.constantFrom<Mark>(' ', '-', '+'), text: content });
+const hunkArb: fc.Arbitrary<Hunk> = fc.record({ gap: fc.nat({ max: 20 }), ops: fc.array(opArb, { minLength: 1, maxLength: 8 }) });
+const fileArb: fc.Arbitrary<DiffFile> = fc.record({
+  path: fc.constantFrom('a.ts', 'src/b.ts', 'apps/clicker/src/logic/c.ts', 'docs/d.md'),
+  hunks: fc.array(hunkArb, { minLength: 1, maxLength: 3 }),
+});
+
+/**
+ * Renders files as a unified diff. The op at (file, hunk, op) (indices taken modulo the lengths)
+ * carries `secretLine` as its text. Returns the diff and where a scan must find the secret:
+ * only when that op is an added line, at its new-file line number.
+ */
+function render(files: DiffFile[], pick: [number, number, number], secretLine: string) {
+  const targetFile = pick[0] % files.length;
+  const targetHunk = pick[1] % (files[targetFile]?.hunks.length ?? 1);
+  const targetOp = pick[2] % (files[targetFile]?.hunks[targetHunk]?.ops.length ?? 1);
+  const out: string[] = [];
+  const placed: Array<{ file: string; line: number }> = [];
+  files.forEach((file, f) => {
+    out.push(`diff --git a/${file.path} b/${file.path}`, 'index 1111111..2222222 100644', `--- a/${file.path}`, `+++ b/${file.path}`);
+    let oldCursor = 0;
+    let newCursor = 0;
+    file.hunks.forEach((hunk, h) => {
+      const oldStart = oldCursor + hunk.gap + 1;
+      const newStart = newCursor + hunk.gap + 1;
+      const oldCount = hunk.ops.filter((o) => o.mark !== '+').length;
+      const newCount = hunk.ops.filter((o) => o.mark !== '-').length;
+      out.push(`@@ -${oldStart},${oldCount} +${newStart},${newCount} @@`);
+      let newLine = newStart;
+      hunk.ops.forEach((o, i) => {
+        const here = f === targetFile && h === targetHunk && i === targetOp;
+        out.push(o.mark + (here ? secretLine : o.text));
+        if (here && o.mark === '+') placed.push({ file: file.path, line: newLine });
+        if (o.mark !== '-') newLine++;
+      });
+      oldCursor = oldStart - 1 + oldCount;
+      newCursor = newStart - 1 + newCount;
+    });
+  });
+  return { diff: out.join('\n'), expected: placed[0] ?? null };
+}
+
+describe('secret-scan properties (diffs and hook events)', () => {
+  it('Property 4 (kit-setup 4.8): a diff is scanned on added lines only, at new-file line numbers', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fileArb, { minLength: 1, maxLength: 3 }),
+        fc.tuple(fc.nat(), fc.nat(), fc.nat()),
+        familyArb.chain((f) => fc.tuple(fc.constant(f.rule), f.make)),
+        fc.constantFrom('', '++ ', '-- ', '@@ '),
+        fc.boolean(),
+        (files, pick, [rule, secret], lead, trailingNewline) => {
+          const { diff, expected } = render(files, pick, lead + secret);
+          const findings = scanDiff(diff + (trailingNewline ? '\n' : ''));
+          if (expected === null) {
+            expect(findings).toEqual([]);
+          } else {
+            expect(findings.map((f) => [f.file, f.line, f.rule])).toEqual([[expected.file, expected.line, rule]]);
+          }
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  // A tree of arrays and objects with one leaf at the bottom, built from the inside out.
+  interface Level {
+    readonly kind: 'array' | 'object';
+    readonly key: string;
+    readonly before: unknown[];
+    readonly after: unknown[];
+  }
+  const sibling = fc.oneof(fc.integer(), fc.boolean(), fc.constant(null), chars(LOWER + ' ', 0, 20));
+  const levelArb: fc.Arbitrary<Level> = fc.record({
+    kind: fc.constantFrom<'array' | 'object'>('array', 'object'),
+    key: chars(LOWER, 1, 8),
+    before: fc.array(sibling, { maxLength: 3 }),
+    after: fc.array(sibling, { maxLength: 3 }),
+  });
+  const wrap = (levels: Level[], leaf: unknown): unknown =>
+    levels.reduceRight<unknown>((inner, l) => {
+      const items = [...l.before, inner, ...l.after];
+      return l.kind === 'array' ? items : { [l.key]: items };
+    }, leaf);
+
+  it('Property 6 (kit-setup 4.2): a credential is found at any depth of a hook event, and only as a value', () => {
+    fc.assert(
+      fc.property(
+        fc.array(levelArb, { maxLength: 12 }),
+        familyArb.chain((f) => fc.tuple(fc.constant(f.rule), f.make)),
+        before,
+        after,
+        (levels, [rule, secret], pre, post) => {
+          const hit = scanHookEvent({ tool_name: 'write', tool_input: wrap(levels, pre + secret + post) });
+          expect(hit.some((f) => f.rule === rule)).toBe(true);
+
+          const clean = scanHookEvent({ tool_name: 'write', tool_input: wrap(levels, pre + 'plain words' + post) });
+          expect(clean).toEqual([]);
+
+          const asKey = scanHookEvent({ tool_input: wrap(levels, { [secret]: 'plain words' }) });
+          expect(asKey).toEqual([]);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('Property 7 (kit-setup 4.9): scanHookEvent never throws, on any value or at great depth', () => {
+    fc.assert(
+      fc.property(fc.anything(), (value) => {
+        expect(Array.isArray(scanHookEvent(value))).toBe(true);
+        expect(Array.isArray(scanHookEvent({ tool_input: value }))).toBe(true);
+      }),
+      RUNS,
+    );
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 20_000 }), familyArb.chain((f) => f.make), (depth, secret) => {
+        let nested: unknown = secret;
+        for (let i = 0; i < depth; i++) nested = [nested];
+        expect(scanHookEvent({ tool_input: nested }).length).toBeGreaterThan(0);
+      }),
+      { numRuns: 200 },
     );
   });
 });
