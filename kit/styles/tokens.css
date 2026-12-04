@@ -1,0 +1,19 @@
+/* Planchette design tokens — the only place colours and type are defined.
+   See .kiro/steering/design.md. */
+:root {
+  --ink: #0d0a12;
+  --ink-2: #17121f;
+  --ink-3: #241b30;
+  --bone: #efe6d5;
+  --bone-dim: #a89f92;
+  --ember: #ff7a1a;
+  --ember-deep: #b3420a;
+  --spectral: #7dffc8;
+  --blood: #d7263d;
+  --radius: 14px;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  color-scheme: dark;
+}

@@ -1,0 +1,36 @@
+{
+  "name": "planchette",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turn any phone into a motion controller for any web page. Scan, tilt, done.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:lan": "vite --host --mode lan",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "deck": "node scripts/make-sample-deck.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/ibm-plex-sans": "5.3.0",
+    "pdfjs-dist": "6.5.438",
+    "peerjs": "1.5.5",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/qrcode": "1.5.6",
+    "@vitejs/plugin-basic-ssl": "2.3.0",
+    "fast-check": "4.11.0",
+    "pdf-lib": "1.17.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
