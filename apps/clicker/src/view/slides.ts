@@ -20,6 +20,8 @@ export interface SlideLayer {
   destroy(): void;
 }
 
+const FADE_MS = 240;
+
 export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reducedMotion: () => boolean): SlideLayer {
   const element = el('div', { class: 'ck-slides' });
   const canvases = [el('canvas', { class: 'ck-slide' }), el('canvas', { class: 'ck-slide' })] as const;
@@ -31,9 +33,25 @@ export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reduce
   let aspect = DEFAULT_ASPECT;
   let warned = false;
   let destroyed = false;
+  /** `performance.now()` at the last faded swap, or -Infinity when no fade can be running. */
+  let fadeStartedAt = -Infinity;
+
+  /**
+   * End a fade that is still running. The canvas on show becomes solid at once and the other
+   * one is hidden at once, so the hidden one can be redrawn without anything showing through.
+   */
+  function settle(): void {
+    if (performance.now() - fadeStartedAt > FADE_MS + 80) return;
+    fadeStartedAt = -Infinity;
+    element.classList.add('is-instant');
+    // Read a layout value so the browser applies the class now, not at the next frame.
+    void element.offsetWidth;
+  }
 
   async function draw(index: number, fade: boolean): Promise<void> {
     const mine = ++ticket;
+    // A press that comes in the middle of a fade must not redraw a canvas that is still visible.
+    settle();
     const target = canvases[shown === 0 ? 1 : 0];
     const leaving = canvases[shown];
     const box = stage();
@@ -52,7 +70,9 @@ export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reduce
 
     current = index;
     if (target.width > 0 && target.height > 0) aspect = target.width / target.height;
-    element.classList.toggle('is-instant', !fade || reducedMotion());
+    const fading = fade && !reducedMotion();
+    element.classList.toggle('is-instant', !fading);
+    fadeStartedAt = fading ? performance.now() : -Infinity;
     target.classList.add('is-shown');
     leaving.classList.remove('is-shown');
     shown = shown === 0 ? 1 : 0;

@@ -86,7 +86,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   let lastWakeAt = performance.now();
   let pointerY: number | null = null;
   let notesOpen = false;
-  let hintVisible = shouldShowHint(storage);
+  /** The hint is still owed to this browser. It is only shown while a phone is connected. */
+  let hintOwed = shouldShowHint(storage);
   let clockText = '';
   let closed = false;
   let resizeTimer = 0;
@@ -116,11 +117,11 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   const hintDismiss = el('button', { class: 'ck-button ck-button-small', text: 'Got it', attrs: { type: 'button' } });
   const hint = el('div', { class: 'ck-hint', attrs: { role: 'note' } }, [
     el('p', { class: 'ck-hint-text', text: 'Aim at the centre and tap re-centre.' }),
-    el('p', { class: 'ck-hint-small' }, ['(this tells the spirits which way is straight ahead) No phone: press ', keyCap('R'), '.']),
+    el('p', { class: 'ck-hint-small', text: '(this tells the spirits which way is straight ahead)' }),
     hintDismiss,
   ]);
-  target.hidden = !hintVisible;
-  hint.hidden = !hintVisible;
+  target.hidden = true;
+  hint.hidden = true;
 
   // --- chrome ----------------------------------------------------------------------
   const prevButton = el('button', { class: 'ck-chrome-button ck-step', text: '←', attrs: { type: 'button', 'aria-label': 'Previous slide' } });
@@ -307,12 +308,20 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     showSlide();
   }
 
-  function dismissHint(remember: boolean): void {
-    if (!hintVisible) return;
-    hintVisible = false;
-    hint.hidden = true;
-    target.hidden = true;
-    if (remember) markHintDone(storage);
+  /** The hint and its target are for aiming a phone, so they show only while one is connected. */
+  function updateHint(): void {
+    const show = hintOwed && phone.status === 'connected';
+    hint.hidden = !show;
+    target.hidden = !show;
+  }
+
+  /** Put the hint away. Returns true if it was showing. */
+  function dismissHint(): boolean {
+    if (!hintOwed || phone.status !== 'connected') return false;
+    hintOwed = false;
+    markHintDone(storage);
+    updateHint();
+    return true;
   }
 
   function setForgetAsking(asking: boolean): void {
@@ -398,7 +407,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
         phone.recenter();
         setLaser(CENTRE);
         overlay.pulse();
-        dismissHint(true);
+        dismissHint();
         break;
       case 'spotlight-toggle':
         setHolds({ kind: 'spotlight-toggle' });
@@ -423,7 +432,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
         break;
       case 'escape':
         if (notesOpen) setNotesOpen(false);
-        else if (!phone.dismissPairing()) dismissHint(false);
+        else if (!phone.dismissPairing()) dismissHint();
         break;
       case 'summon':
         phone.summon();
@@ -441,6 +450,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     phoneText.hidden = PHONE_TEXT[status] === '';
     summonButton.button.hidden = !(status === 'none' || status === 'waiting' || status === 'failed' || status === 'closed');
     skipPairing.hidden = status !== 'pairing';
+    updateHint();
     if (status === 'connected') {
       sendSlide();
       clockText = '';
@@ -482,6 +492,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
       metaKey: event.metaKey,
       repeat: event.repeat,
       inTextField: isTextField(event.target),
+      // The kit's virtual phone takes its keys first, in the capture phase.
+      handled: event.defaultPrevented,
     });
     if (action === null) return;
     event.preventDefault();
@@ -583,7 +595,10 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     forgetButton.focus();
   });
   forgetYes.addEventListener('click', forgetAllNotes);
-  hintDismiss.addEventListener('click', () => dismissHint(true));
+  hintDismiss.addEventListener('click', () => {
+    dismissHint();
+    stage.focus({ preventScroll: true });
+  });
   notesClose.addEventListener('click', () => setNotesOpen(false));
   notesArea.addEventListener('input', saveNote);
 

@@ -4,7 +4,7 @@ import type { Size } from './geometry';
 
 export const SPOTLIGHT_MIN_PX = 48;
 /** Radius as a share of the stage's shorter side at scale 1. */
-export const SPOTLIGHT_BASE = 0.2;
+export const SPOTLIGHT_BASE = 0.22;
 export const SPOTLIGHT_SCALE_MIN = 0.5;
 export const SPOTLIGHT_SCALE_MAX = 2.5;
 export const SPOTLIGHT_SCALE_STEP = 0.25;
