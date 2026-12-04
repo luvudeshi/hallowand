@@ -10,8 +10,9 @@ Hallowand was built **spec-first by a team of Kiro CLI agents working in paralle
 |---|---|---|
 | **Steering** | Seven always-on docs: product, tech (incl. the kit's public API as a contract), structure, sensor conventions, design and voice, collaboration rules | `.kiro/steering/` |
 | **Specs** | One spec per board issue — EARS requirements, design with numbered correctness properties, task list — written and committed before code | `.kiro/specs/*/` |
-| **Property-based testing** | Every correctness property in a spec became a fast-check test (200+ runs). 1,202 tests on `main` at 02:10 PT | `tests/property/` |
+| **Property-based testing** | Every correctness property in a spec became a fast-check test (200+ runs). 1,202 tests on `main` at 02:10 PT, 1,910 at 04:20 PT | `tests/property/` |
 | **Kiro CLI** | Each issue built by its own non-interactive Kiro CLI agent in its own git worktree, several running at once | — |
+| **Kiro IDE** | Spec panel and "Start task" in Supervised mode: Kiro ran a spec's tasks one by one, each command approved by hand, and ticked them in `tasks.md` | `.kiro/specs/hallowand-alias/` (`tasks.meta.json` is the IDE's execution record) |
 | **Hooks** | Run related tests on save; contract guard on the kit API; new-gesture scaffold; secret scan that blocks a write containing a key (`preToolUse`) | `.kiro/hooks/`, `.kiro/agents/builder.json` |
 | **Custom agents** | `builder` (workspace file tools, may run typecheck/tests, protected paths always prompt) and `reviewer` (read-only, allow-listed git commands) | `.kiro/agents/` |
 | **MCP** | Context7 documentation server, loaded for `builder`, deliberately not for `reviewer` | `.kiro/settings/mcp.json` |
@@ -101,6 +102,14 @@ Hallowand was built **spec-first by a team of Kiro CLI agents working in paralle
 ### Deploying (#12)
 
 - Vercel refuses deployments whose git commit author is not a member of the Vercel account, which blocked every deploy of a commit by the second builder. Production is deployed from `main` by the Vercel CLI from a copy without git metadata, and Vercel's own Git deployments are turned off (`vercel.json`, PR #40) after per-branch preview builds used up the free plan's daily deployment limit.
+
+### Kit: the `hallowand` import name (#71, PR #78)
+
+- After the project was renamed, the kit got a second import name, `hallowand`. The old `planchette` name still works, so this was an additive contract change (`AGENTS.md` §5).
+- **Kiro IDE, task by task.** The spec (7 EARS requirements, 7 properties, 6 tasks) was opened in the IDE's spec panel. Tasks 2–4 ran from "Start task" in Supervised mode, each command approved by hand. Kiro CLI did task 5.
+- **Test first, for real.** On task 2, Kiro wrote the alias tests first, ran them and confirmed they failed because `hallowand` was missing from both configs. Only then did it change `vite.config.ts` and `tsconfig.json`.
+- **The spec caught an ownership problem.** Writing `design.md` showed that two existing tests owned by other issues hard-coded the old name. Task 1 became "ask the owners first" instead of a silent edit.
+- **Property 4:** the same snippet type-checks under both names, and a name the kit does not export fails under both.
 
 ## Tools used besides Kiro
 
