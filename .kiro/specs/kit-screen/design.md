@@ -428,6 +428,8 @@ The owner's words, 4 December 2026: "improve all the ui a lot". The tone in `des
 
 **What "the room opens" means here.** `host()` resolves only when a phone connects, so the screen cannot tell when the broker has the room. The loader covers the one wait the screen can see: the QR drawing code arriving. The room code and the words never wait.
 
+**Ghost phone, what the first look changed.** The drawing leans 0.14 degrees for a degree of steer (about 6 degrees at full lock), so the corners of the wide phone stay inside its 20 px margin. The hint card sits above the phone, so the phone does not jump when the card goes.
+
 **Not done in round 2.** No new token was needed. The status the apps show about the phone (for example the Clicker's own text in its bar) is theirs; the kit's one status piece is the reconnecting notice.
 
 ## Testing strategy

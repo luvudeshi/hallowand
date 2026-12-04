@@ -32,8 +32,11 @@ import {
 const MIN_FRAME_GAP_MS = 15;
 const TAP_FLASH_MS = 160;
 const MAX_BUZZ_MS = 600;
-/** How far the drawing leans for a degree of steer. */
-const LEAN = 0.45;
+/**
+ * How far the drawing leans for a degree of steer. At full lock that is about 6 degrees:
+ * enough to see, and the corners of the wide phone stay inside its 20 px margin.
+ */
+const LEAN = 0.14;
 /** The mouse moves all the time, so its hint stays this long after the first move. */
 const AIM_HINT_MS = 5000;
 
@@ -102,7 +105,8 @@ export function startGhostPhone(start: GhostStart, mount: HTMLElement): GhostHan
   const screen = el('div', 'pl-ghost__screen');
   phone.append(screen);
   const hints = el('ul', 'pl-ghost__hints');
-  root.append(title, phone, hints);
+  // The card sits above the phone, so the phone does not jump when the card goes.
+  root.append(title, hints, phone);
   mount.append(root);
 
   title.addEventListener('click', () => {
