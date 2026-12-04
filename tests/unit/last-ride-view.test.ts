@@ -13,7 +13,7 @@ import { reduceScreen, startsNewRace } from '../../apps/last-ride/src/view/scree
 const GAS: RideInput = { steer: 0, gas: true, brake: false, boost: false };
 
 function drive(ride: Ride, input: RideInput, steps: number): { ride: Ride; events: RideEvent[] } {
-  const events: RideEvent[] = [];
+  const events: RideEvent[] = [...ride.events]; // a new race already says "3"
   let now = ride;
   for (let i = 0; i < steps; i += 1) {
     now = stepRide(now, input, STEP);
@@ -162,7 +162,7 @@ describe('Last Ride view: the adapter', () => {
     expect(snapshot.laps).toBe(3);
     expect(snapshot.lives).toBe(ROAD.lives);
     expect(snapshot.position).toBe(8);
-    expect(events).toEqual([]);
+    expect(events).toEqual([{ type: 'countdown', count: 3 }]);
   });
 
   it('counts down 3, 2, 1, go and holds the karts until go', () => {

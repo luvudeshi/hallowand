@@ -10,7 +10,7 @@ import { readoutPatch } from '../../apps/last-ride/src/view/readouts';
 import type { Readouts } from '../../apps/last-ride/src/view/readouts';
 import { parseRecords, serialiseRecords, withFinish, withScore } from '../../apps/last-ride/src/view/records';
 import type { Records } from '../../apps/last-ride/src/view/records';
-import { END_HOLD, SCREENS, reduceScreen } from '../../apps/last-ride/src/view/screens';
+import { END_HOLD, SCREENS, reduceScreen, startsNewRace } from '../../apps/last-ride/src/view/screens';
 import type { Screen, ScreenAction } from '../../apps/last-ride/src/view/screens';
 import { MAX_PIXEL_RATIO, PIXEL_BUDGET, canvasSize } from '../../apps/last-ride/src/view/viewport';
 
@@ -213,7 +213,7 @@ describe('Last Ride view: records and screens', () => {
 
   // Property 17 (last-ride-view 4.2, 4.3, 4.9): screens
   it('Property 17: the screen only changes in the ways the rules allow', () => {
-    const actionArb = fc.constantFrom<ScreenAction>('start', 'pause', 'resume', 'toggle-pause', 'blur', 'finish', 'gameover');
+    const actionArb = fc.constantFrom<ScreenAction>('start', 'restart', 'pause', 'resume', 'toggle-pause', 'blur', 'finish', 'gameover');
     const stepArb = fc.record({ action: actionArb, since: fc.double({ min: 0, max: 3, noNaN: true }) });
     fc.assert(
       fc.property(fc.array(stepArb, { maxLength: 60 }), (steps) => {
@@ -222,7 +222,7 @@ describe('Last Ride view: records and screens', () => {
           const next = reduceScreen(screen, action, since);
           expect(SCREENS).toContain(next);
           if (next !== screen) {
-            if (next === 'racing') expect(['start', 'resume', 'toggle-pause']).toContain(action);
+            if (next === 'racing') expect(['start', 'restart', 'resume', 'toggle-pause']).toContain(action);
             if (next === 'paused') expect(screen).toBe('racing');
             if (next === 'finished') expect(action).toBe('finish');
             if (next === 'over') expect(action).toBe('gameover');
@@ -230,6 +230,11 @@ describe('Last Ride view: records and screens', () => {
             expect(next).not.toBe('title'); // nothing leads back to the title
           }
           if ((screen === 'finished' || screen === 'over') && action === 'start' && since < END_HOLD) expect(next).toBe(screen);
+          // Ride again works on every screen but the title, and always makes a new race.
+          if (action === 'restart') {
+            expect(next).toBe(screen === 'title' ? 'title' : 'racing');
+            expect(startsNewRace(screen, next, action)).toBe(screen !== 'title');
+          }
           screen = next;
         }
       }),

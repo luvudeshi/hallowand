@@ -19,6 +19,8 @@ export type Sound =
   | { readonly type: 'overtake' }
   | { readonly type: 'overtaken' }
   | { readonly type: 'drift-start' }
+  | { readonly type: 'charge'; readonly tier: number }
+  | { readonly type: 'bump' }
   | { readonly type: 'boost'; readonly tier: number }
   | { readonly type: 'lap'; readonly lap: number }
   | { readonly type: 'finish'; readonly place: number; readonly time: number };
@@ -189,6 +191,14 @@ export function createSynth(): Synth {
         break;
       case 'drift-start':
         noise(2400, 0, 0.22, 0.07, 'bandpass', 1500);
+        break;
+      case 'charge':
+        // Each tier of the meter rings a step higher.
+        tone(520 + 180 * Math.max(1, Math.min(3, Math.round(s.tier))), 0, 0.18, 0.09, 'triangle');
+        break;
+      case 'bump':
+        tone(120, 0, 0.14, 0.26, 'sine', 70);
+        noise(1400, 0, 0.08, 0.1, 'bandpass');
         break;
       case 'boost': {
         const tier = Math.max(1, Math.min(3, Math.round(s.tier)));

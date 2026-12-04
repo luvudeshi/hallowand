@@ -56,6 +56,7 @@ interface Item {
 
 const FOG_BAND_DEPTH = 42; // the nearer fog band lies in front of things beyond this
 const WHEEL_X = 0.77; // metres from the kart's centre to a rear wheel
+const ARCH_AHEAD = 14; // the bone arch stands this far past each lap line
 
 function fract(value: number): number {
   return value - Math.floor(value);
@@ -107,7 +108,7 @@ export function makeRenderer(canvas: HTMLCanvasElement): Renderer {
     rush = edge(ctx, TOKENS.ember, 0.3, 0.24);
   }
 
-  function collect(s: RideSnapshot, camera: Camera, slices: readonly RoadSlice[], lineZ: number | null, f: Frame, art: Sprites): void {
+  function collect(s: RideSnapshot, camera: Camera, slices: readonly RoadSlice[], gateZ: number | null, f: Frame, art: Sprites): void {
     items.length = 0;
     const push = (sprite: Sprite | null, box: SpriteBox | null, flip = false, opacity = 1): void => {
       if (!box || box.x > view.width || box.x + box.width < 0) return;
@@ -118,7 +119,7 @@ export function makeRenderer(canvas: HTMLCanvasElement): Renderer {
     for (let i = 1; i < slices.length; i += 1) {
       const slice = slices[i];
       if (!slice || slice.fog > 0.97) continue;
-      if (lineZ !== null && Math.abs(slice.z - lineZ) < 1.5) continue; // the arch stands here
+      if (gateZ !== null && Math.abs(slice.z - gateZ - ARCH_AHEAD) < 1.5) continue; // the arch stands here
       for (const item of sceneryAt(slice.index, s.lapLength, ROAD.halfWidth)) {
         const sprite = art.scenery(item.kind, item.variant);
         if (!sprite) continue;
@@ -141,15 +142,16 @@ export function makeRenderer(canvas: HTMLCanvasElement): Renderer {
       if (sprite) push(sprite, spriteBox(camera, slices, rival.z, rival.x, sprite.w, sprite.h, -sprite.base));
     }
 
-    if (lineZ !== null) {
-      if (art.arch) push(art.arch, spriteBox(camera, slices, lineZ, 0, art.arch.w, art.arch.h, -art.arch.base));
+    if (gateZ !== null) {
+      // The bone arch stands a little past the lap line, with candles floating up to it.
+      if (art.arch) push(art.arch, spriteBox(camera, slices, gateZ + ARCH_AHEAD, 0, art.arch.w, art.arch.h, -art.arch.base));
       const candle = art.candle;
       if (candle) {
         for (let k = 0; k < 6; k += 1) {
           const lift = 1.3 + (f.reduced ? 0 : Math.sin(f.time * 1.6 + k * 1.3) * 0.18);
           for (const side of [-1, 1]) {
             const x = side * (ROAD.halfWidth + 1.4 + (k % 2) * 0.9);
-            push(candle, spriteBox(camera, slices, lineZ - 5 - k * 5, x, candle.w, candle.h, lift - candle.base));
+            push(candle, spriteBox(camera, slices, gateZ + 1 + k * 4.5, x, candle.w, candle.h, lift - candle.base));
           }
         }
       }
@@ -245,14 +247,17 @@ export function makeRenderer(canvas: HTMLCanvasElement): Renderer {
     drawGround(c, view, camera, slices, s.lapLength, ROAD);
 
     // Lap lines: the start, each lap, the finish. Nothing beyond the finish.
+    const end = s.laps * s.lapLength + 1;
     const ahead = lapLineAhead(camera.z, s.lapLength, DRAW_DISTANCE);
-    const lineZ = ahead !== null && ahead <= s.laps * s.lapLength + 1 ? ahead : null;
-    if (lineZ !== null) drawLapLine(c, camera, slices, lineZ, ROAD.halfWidth);
+    if (ahead !== null && ahead <= end) drawLapLine(c, camera, slices, ahead, ROAD.halfWidth);
+    // The arch belongs to the line just passed until the camera is through it.
+    const gate = lapLineAhead(camera.z - ARCH_AHEAD, s.lapLength, DRAW_DISTANCE + ARCH_AHEAD);
+    const gateZ = gate !== null && gate <= end ? gate : null;
 
     drawGroundFog(c, sky, f.time, 0, f.reduced);
     drawHeadlights(c, camera, slices, s.x, s.gameOver ? 0.3 : 1);
 
-    collect(s, camera, slices, lineZ, f, sprites);
+    collect(s, camera, slices, gateZ, f, sprites);
     let fogDrawn = false;
     for (const item of items) {
       if (!fogDrawn && item.depth < FOG_BAND_DEPTH) {

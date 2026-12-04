@@ -4,10 +4,67 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Last Ride: a night race of coffin karts down a haunted road. Drive with your phone or the keyboard." />
     <title>Last Ride — Planchette</title>
   </head>
   <body>
-    <main id="app"></main>
+    <main id="app" class="ride">
+      <canvas id="road" class="ride__canvas" role="img" aria-label="Last Ride: eight coffin karts racing down a haunted road at night."></canvas>
+      <p id="say" class="ride__say" role="status" aria-live="polite"></p>
+
+      <div id="bar" class="ride__bar" hidden>
+        <button id="bar-pause" class="ride__btn ride__btn--hud" type="button">Pause <kbd>P</kbd></button>
+        <button id="bar-again" class="ride__btn ride__btn--hud" type="button">Ride again <kbd>R</kbd></button>
+      </div>
+
+      <section id="title" class="ride__panel" aria-labelledby="title-name">
+        <h1 id="title-name" class="ride__name">Last Ride</h1>
+        <p class="ride__lead">Eight coffin karts. Three laps of a haunted road. One of them is yours.</p>
+        <p class="ride__how">
+          <kbd>Arrows</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> drive. Hold a hard turn to drift and fill the soul boost, then
+          <kbd>Space</kbd> spends it.
+        </p>
+        <p id="phone-line" class="ride__how" hidden>
+          Your phone is the wheel. Hold it sideways and tilt to steer. Right thumb is gas, left thumb is brake. Shake to spend the soul boost.
+        </p>
+        <div class="ride__actions">
+          <button id="start" class="ride__btn ride__btn--main" type="button">Start the race</button>
+          <button id="summon" class="ride__btn" type="button">Summon your phone</button>
+          <button id="sound" class="ride__btn" type="button" aria-pressed="true">Sound on</button>
+        </div>
+        <p id="phone-note" class="ride__note" hidden></p>
+        <p class="ride__note"><kbd>P</kbd> pause, <kbd>R</kbd> ride again, <kbd>M</kbd> sound.</p>
+      </section>
+
+      <section id="paused" class="ride__panel" aria-labelledby="paused-name" hidden>
+        <h2 id="paused-name" class="ride__head">Paused</h2>
+        <p class="ride__lead">The road will wait.</p>
+        <div class="ride__actions">
+          <button id="resume" class="ride__btn ride__btn--main" type="button">Carry on</button>
+          <button id="paused-again" class="ride__btn" type="button">Ride again</button>
+        </div>
+      </section>
+
+      <section id="finished" class="ride__panel" aria-labelledby="finished-name" hidden>
+        <h2 id="finished-name" class="ride__head">Across the line.</h2>
+        <p id="finished-time" class="ride__lead"></p>
+        <ol id="finished-table" class="ride__table" aria-label="Results"></ol>
+        <div class="ride__actions">
+          <button id="finished-again" class="ride__btn ride__btn--main" type="button">Ride again</button>
+        </div>
+      </section>
+
+      <section id="over" class="ride__panel" aria-labelledby="over-name" hidden>
+        <h2 id="over-name" class="ride__head">The candles are out.</h2>
+        <p id="over-line" class="ride__lead"></p>
+        <div class="ride__actions">
+          <button id="over-again" class="ride__btn ride__btn--main" type="button">Ride again</button>
+        </div>
+      </section>
+
+      <div id="pairing" class="ride__pairing"></div>
+      <button id="keys-instead" class="ride__btn ride__skip" type="button" hidden>Drive with the keyboard instead</button>
+    </main>
     <script type="module" src="/apps/last-ride/src/main.ts"></script>
   </body>
 </html>

@@ -1,0 +1,285 @@
+/* Last Ride page styles: the stage, the screens over the canvas and their buttons.
+   Colours and type come only from kit/styles/tokens.css (see .kiro/steering/design.md). */
+
+@import '../../../../kit/styles/tokens.css';
+@import '@fontsource-variable/fraunces/index.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--font-ui);
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.ride {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.ride [hidden] {
+  display: none !important;
+}
+
+.ride__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The live region: read out, never seen. */
+.ride__say {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- screens over the canvas ------------------------------------------------ */
+
+.ride__panel {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1rem;
+  padding: clamp(1.25rem, 5vw, 4.5rem);
+  padding-right: 44%;
+  overflow-y: auto;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 94%, transparent) 0%,
+    color-mix(in srgb, var(--ink) 82%, transparent) 36%,
+    transparent 74%
+  );
+}
+
+.ride__name,
+.ride__head {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.98;
+  color: var(--bone);
+}
+
+.ride__name {
+  font-size: clamp(3.4rem, 9vw, 6.5rem);
+}
+
+.ride__head {
+  font-size: clamp(3.2rem, 6vw, 4.5rem);
+}
+
+.ride__lead {
+  max-width: 30ch;
+  margin: 0;
+  font-size: clamp(1.15rem, 1.9vw, 1.45rem);
+  line-height: 1.35;
+}
+
+.ride__how,
+.ride__note {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--bone-dim);
+}
+
+.ride kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 55%, transparent);
+  border-radius: 6px;
+  background: var(--ink-2);
+  color: var(--bone);
+  font-family: var(--font-mono);
+  font-size: 1em;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.ride__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+/* --- buttons ------------------------------------------------------------------ */
+
+.ride__btn {
+  min-height: 48px;
+  padding: 0.7rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 55%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink-2) 90%, transparent);
+  color: var(--bone);
+  font-family: var(--font-ui);
+  font-size: 1.05rem;
+  font-weight: 500;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 160ms var(--ease);
+}
+
+.ride__btn:hover {
+  border-color: var(--bone);
+  background: var(--ink-3);
+}
+
+.ride__btn:active {
+  transform: translateY(1px);
+}
+
+.ride__btn:focus-visible {
+  outline: 3px solid var(--spectral);
+  outline-offset: 3px;
+}
+
+.ride__btn--main {
+  border-color: var(--ember);
+  background: var(--ember);
+  color: var(--ink);
+}
+
+.ride__btn--main:hover {
+  border-color: var(--bone);
+  background: color-mix(in srgb, var(--ember) 86%, var(--bone));
+}
+
+.ride__btn--main kbd,
+.ride__btn--hud kbd {
+  margin-left: 0.35em;
+}
+
+/* Pause and ride again, at hand during the race without covering the road. */
+.ride__bar {
+  position: absolute;
+  top: 50%;
+  left: clamp(0.6rem, 1.6vw, 1.25rem);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  transform: translateY(-50%);
+}
+
+.ride__btn--hud {
+  min-height: 44px;
+  padding: 0.45rem 0.75rem;
+  background: color-mix(in srgb, var(--ink) 82%, transparent);
+  font-size: 1rem;
+  text-align: left;
+}
+
+/* --- results -------------------------------------------------------------------- */
+
+.ride__table {
+  display: grid;
+  gap: 0.15rem;
+  width: min(26rem, 100%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+
+.ride__row {
+  display: grid;
+  grid-template-columns: 3.4ch 1fr auto;
+  gap: 0.9rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 8px;
+  color: var(--bone-dim);
+}
+
+.ride__row[aria-current='true'] {
+  background: color-mix(in srgb, var(--ink-3) 85%, transparent);
+  color: var(--bone);
+  outline: 1px solid color-mix(in srgb, var(--spectral) 55%, transparent);
+}
+
+/* --- pairing ---------------------------------------------------------------------- */
+
+/* The kit draws its pairing overlay and the ghost phone in here. The layer itself
+   lets clicks through; only what the kit puts in it takes them. */
+.ride__pairing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ride__pairing > * {
+  pointer-events: auto;
+}
+
+.ride__skip {
+  position: absolute;
+  bottom: clamp(0.75rem, 3vh, 1.5rem);
+  left: 50%;
+  z-index: 1100;
+  transform: translateX(-50%);
+}
+
+.ride__skip:active {
+  transform: translateX(-50%) translateY(1px);
+}
+
+@media (max-width: 760px) {
+  .ride__panel {
+    padding-right: clamp(1.25rem, 5vw, 4.5rem);
+    background: color-mix(in srgb, var(--ink) 84%, transparent);
+  }
+}
+
+@media (max-height: 560px) {
+  .ride__panel {
+    justify-content: flex-start;
+    gap: 0.6rem;
+  }
+
+  .ride__name {
+    font-size: 3.2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ride__btn {
+    transition: none;
+  }
+
+  .ride__btn:active {
+    transform: none;
+  }
+
+  .ride__skip:active {
+    transform: translateX(-50%);
+  }
+}

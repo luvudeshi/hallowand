@@ -186,6 +186,7 @@ describe('Last Ride view: HUD', () => {
     const rivalArb = fc.record({
       id: fc.integer({ min: 0, max: 20 }),
       character: fc.constantFrom('witch' as const, 'reaper' as const, 'mummy' as const),
+      name: fc.constant('Rival'),
       z: hostileArb,
       x: fc.double({ min: -6, max: 6, noNaN: true }),
     });

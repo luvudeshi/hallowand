@@ -14,7 +14,7 @@ export interface Keys {
 export const NO_KEYS: Keys = { left: false, right: false, gas: false, brake: false };
 
 export type DriveKey = keyof Keys;
-export type KeyCommand = DriveKey | 'boost' | 'boost-space' | 'pause' | 'start' | 'mute';
+export type KeyCommand = DriveKey | 'boost' | 'boost-space' | 'pause' | 'start' | 'restart' | 'mute';
 
 const KEY_MAP: Readonly<Record<string, KeyCommand>> = {
   ArrowLeft: 'left',
@@ -32,6 +32,7 @@ const KEY_MAP: Readonly<Record<string, KeyCommand>> = {
   Escape: 'pause',
   Enter: 'start',
   NumpadEnter: 'start',
+  KeyR: 'restart', // ride again, at any time
   KeyM: 'mute',
 };
 

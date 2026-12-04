@@ -36,8 +36,17 @@ export interface RideObstacle {
 export interface RideRival {
   readonly id: number;
   readonly character: RacerCharacter;
+  readonly name: string;
   readonly z: number;
   readonly x: number;
+}
+
+/** One line of the results table. */
+export interface RideStanding {
+  readonly place: number;
+  readonly name: string;
+  readonly player: boolean;
+  readonly time: number | null; // null while still out on the road
 }
 
 export interface RideSnapshot {
@@ -45,7 +54,7 @@ export interface RideSnapshot {
   readonly time: number; // race clock, seconds
   readonly distance: number; // metres driven
   readonly x: number; // metres from the road centre
-  readonly speed: number; // m/s
+  readonly speed: number; // m/s, the speed to show (higher in a boost)
   readonly maxSpeed: number; // m/s
   readonly steer: number; // -1..1, the last input, for the lean
   readonly lives: number;
@@ -82,6 +91,8 @@ export type RideEvent =
   | { readonly type: 'overtake' }
   | { readonly type: 'overtaken' }
   | { readonly type: 'drift-start' }
+  | { readonly type: 'charge'; readonly tier: number } // the boost meter reached a tier
+  | { readonly type: 'bump' } // a rival's kart touched ours
   | { readonly type: 'boost'; readonly tier: number }
   | { readonly type: 'lap'; readonly lap: number }
   | { readonly type: 'finish'; readonly place: number; readonly time: number };
