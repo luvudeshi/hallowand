@@ -406,6 +406,7 @@ Issue #4 (`connect()`), still assumed: its branch held only the spec when this w
 6. Hiding that element (`hidden`) is enough to get the overlay out of the way when the presenter presses `Esc`; the pending promise is kept, so a phone that scans later still connects.
 7. An `image` display accepts an empty string to mean "no picture".
 8. The virtual phone uses the number keys `1` to `5` for the zones and the mouse for `point`; the view therefore uses no number keys, and treats mouse and `point` as the same laser.
+9. The virtual phone is an element with class `pl-ghost` inside the mount, 208 px wide, 20 px from the right and bottom edges (read on `origin/task/4-kit-screen`, `kit/styles/kit.css`). `clicker.css` only reads that class, in `:has()` selectors (and only while the mount is not hidden): while it is there the chrome gets 246 px of right padding, the hint moves left of the strip and up, and the notes panel opens on the left edge (10.6). If issue #4 later offers custom properties to move the virtual phone, lifting it above the bar is the better fix and these rules can go.
 
 ## Testing strategy
 

@@ -138,6 +138,7 @@ Glossary
 10.3 THE chrome SHALL show the slide number as `n / count`, the timer, the phone status, and the controls of Requirements 4, 5, 7, 8 and 9.
 10.4 Text a presenter must read SHALL be at least 18 CSS pixels at 1280 × 720.
 10.5 WHERE the user prefers reduced motion, THE chrome, the hint and the panels SHALL appear and disappear with no transition.
+10.6 WHILE the kit's virtual phone is on the stage (bottom right corner), THE chrome's controls, the hint and the notes panel SHALL stay clear of a 230 CSS pixel strip at the right edge, so the virtual phone covers none of them.
 
 ## Requirement 11: Look and voice
 
