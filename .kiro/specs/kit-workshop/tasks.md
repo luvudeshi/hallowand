@@ -67,6 +67,6 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## Issue #106: a design with Point is upright
 
-- [ ] 35. In `model.ts`, add `sidewaysAllowed`, make Point switch the design upright and refuse Sideways while Point is on, with unit tests and property 10. _Requirements: 15.1, 15.2_
-- [ ] 36. In `form.ts`, `copy.ts` and `workshop.css`, disable Sideways while Point is on and show the line that says why. _Requirements: 15.3_
-- [ ] 37. In the running Workshop, check Racing wheel then Point (upright pad, tilt track reads steer 1.00 and -1.00), the note, the disabled option and the keyboard, with pictures at 1280 x 720 and 1440 x 900. _Requirements: 15_
+- [x] 35. In `model.ts`, add `sidewaysAllowed`, make Point switch the design upright and refuse Sideways while Point is on, with unit tests and property 10. _Requirements: 15.1, 15.2_
+- [x] 36. In `form.ts`, `copy.ts` and `workshop.css`, disable Sideways while Point is on and show the line that says why. Draw the focus ring of a two-way switch inside the option. _Requirements: 15.3, 15.5_
+- [x] 37. In the running Workshop, check Racing wheel then Point (upright pad, tilt track reads steer 1.00 and -1.00), the note, the disabled option and the keyboard, with pictures at 1280 x 720 and 1440 x 900. _Requirements: 15_
