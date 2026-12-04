@@ -1,5 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createChannelCore, type ChannelWire } from '../../kit/src/transport/channel-core';
 import { TransportError, peerErrorCode, transportError } from '../../kit/src/transport/errors';
+
+/** Let every pending microtask run. */
+async function flush(): Promise<void> {
+  for (let i = 0; i < 10; i++) await Promise.resolve();
+}
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('transport errors', () => {
   // Requirement 5.1, 5.3
@@ -35,5 +45,192 @@ describe('transport errors', () => {
     ['', 'failed'],
   ])('maps PeerJS error %j to %s', (type, code) => {
     expect(peerErrorCode(type)).toBe(code);
+  });
+});
+
+function stubWire() {
+  const sent: Array<{ data: string; reliable: boolean }> = [];
+  let closes = 0;
+  const wire: ChannelWire = {
+    send: (data, reliable) => void sent.push({ data, reliable }),
+    close: () => void closes++,
+  };
+  return { wire, sent, closes: () => closes };
+}
+
+describe('channel core', () => {
+  // Requirement 1.1
+  it('delivers each message to every handler in registration order', async () => {
+    const { wire } = stubWire();
+    const core = createChannelCore(wire);
+    const log: string[] = [];
+    core.channel.onMessage((d) => log.push(`a:${d}`));
+    core.channel.onMessage((d) => log.push(`b:${d}`));
+    core.receive('1');
+    core.receive('2');
+    await flush();
+    expect(log).toEqual(['a:1', 'b:1', 'a:2', 'b:2']);
+  });
+
+  // Requirement 1.2
+  it('keeps messages until the first handler registers, then delivers them in order', async () => {
+    const core = createChannelCore(stubWire().wire);
+    core.receive('1');
+    core.receive('2');
+    const got: string[] = [];
+    core.channel.onMessage((d) => got.push(d));
+    core.receive('3'); // arrives after registering, must not overtake the kept ones
+    await flush();
+    expect(got).toEqual(['1', '2', '3']);
+  });
+
+  it('does not replay old messages to a second handler', async () => {
+    const core = createChannelCore(stubWire().wire);
+    core.receive('old');
+    const first: string[] = [];
+    const second: string[] = [];
+    core.channel.onMessage((d) => first.push(d));
+    await flush();
+    core.channel.onMessage((d) => second.push(d));
+    core.receive('new');
+    await flush();
+    expect(first).toEqual(['old', 'new']);
+    expect(second).toEqual(['new']);
+  });
+
+  // Requirement 1.4, 1.5
+  it('close() calls the wire once and each close handler once', async () => {
+    const { wire, closes } = stubWire();
+    const core = createChannelCore(wire);
+    let fired = 0;
+    core.channel.onClose(() => fired++);
+    core.channel.close();
+    core.channel.close();
+    core.closed();
+    await flush();
+    expect(fired).toBe(1);
+    expect(closes()).toBe(1);
+  });
+
+  it('a remote close calls close handlers once and tears the wire down', async () => {
+    const { wire, closes } = stubWire();
+    const core = createChannelCore(wire);
+    let fired = 0;
+    core.channel.onClose(() => fired++);
+    core.closed();
+    core.closed();
+    core.channel.close();
+    await flush();
+    expect(fired).toBe(1);
+    expect(closes()).toBe(1);
+  });
+
+  // Requirement 1.6
+  it('calls a close handler registered after closing once, asynchronously', async () => {
+    const core = createChannelCore(stubWire().wire);
+    core.channel.close();
+    await flush();
+    let fired = 0;
+    core.channel.onClose(() => fired++);
+    expect(fired).toBe(0);
+    await flush();
+    expect(fired).toBe(1);
+  });
+
+  // Requirement 1.7
+  it('drops sends and incoming messages after close', async () => {
+    const { wire, sent } = stubWire();
+    const core = createChannelCore(wire);
+    const got: string[] = [];
+    core.channel.onMessage((d) => got.push(d));
+    core.channel.close();
+    core.channel.send('x');
+    core.receive('y');
+    await flush();
+    expect(sent).toEqual([]);
+    expect(got).toEqual([]);
+  });
+
+  // Requirement 1.8
+  it('delivers messages received before a remote close, then fires close', async () => {
+    const core = createChannelCore(stubWire().wire);
+    const log: string[] = [];
+    core.channel.onMessage((d) => log.push(`m:${d}`));
+    core.channel.onClose(() => log.push('close'));
+    core.receive('1');
+    core.receive('2');
+    core.closed();
+    await flush();
+    expect(log).toEqual(['m:1', 'm:2', 'close']);
+  });
+
+  it('fires close even if nobody ever registered a message handler', async () => {
+    const core = createChannelCore(stubWire().wire);
+    let fired = 0;
+    core.channel.onClose(() => fired++);
+    core.receive('unread');
+    core.closed();
+    await flush();
+    expect(fired).toBe(1);
+  });
+
+  // Requirement 1.9
+  it('warns once per throwing handler and keeps delivering', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const core = createChannelCore(stubWire().wire);
+    const got: string[] = [];
+    core.channel.onMessage(() => {
+      throw new Error('boom\nsecond line');
+    });
+    core.channel.onMessage((d) => got.push(d));
+    core.receive('1');
+    core.receive('2');
+    await flush();
+    expect(got).toEqual(['1', '2']);
+    expect(warn).toHaveBeenCalledTimes(2);
+    const line = String(warn.mock.calls[0]?.[0]);
+    expect(line.startsWith('[planchette] ')).toBe(true);
+    expect(line).not.toContain('\n');
+  });
+
+  // Requirement 1.10
+  it('sends reliable by default and passes false through', () => {
+    const { wire, sent } = stubWire();
+    const core = createChannelCore(wire);
+    core.channel.send('a');
+    core.channel.send('b', { reliable: false });
+    core.channel.send('c', {});
+    expect(sent).toEqual([
+      { data: 'a', reliable: true },
+      { data: 'b', reliable: false },
+      { data: 'c', reliable: true },
+    ]);
+  });
+
+  it('closes the channel when the wire fails to send', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    let closes = 0;
+    const core = createChannelCore({
+      send() {
+        throw new Error('link gone');
+      },
+      close: () => void closes++,
+    });
+    let fired = 0;
+    core.channel.onClose(() => fired++);
+    core.channel.send('x');
+    await flush();
+    expect(fired).toBe(1);
+    expect(closes).toBe(1);
+  });
+
+  it('stops delivering to later handlers when a handler closes the channel', async () => {
+    const core = createChannelCore(stubWire().wire);
+    const got: string[] = [];
+    core.channel.onMessage(() => core.channel.close());
+    core.channel.onMessage((d) => got.push(d));
+    core.receive('1');
+    await flush();
+    expect(got).toEqual([]);
   });
 });

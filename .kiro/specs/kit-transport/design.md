@@ -60,7 +60,7 @@ export function transportError(code: TransportErrorCode, cause?: unknown): Trans
 export interface ChannelWire {
   /** Move one string to the other end. May throw if the link is gone. */
   send(data: string, reliable: boolean): void;
-  /** Tear the link down. Called at most once, only for a local close(). */
+  /** Tear the link down. Called exactly once, for any reason the channel closes. */
   close(): void;
 }
 export interface ChannelCore {
@@ -131,7 +131,7 @@ export function hostPeerId(room: string): string;
 
 **Handlers are additive, not replacing.** Several parts of the screen side may listen to one channel. Buffered messages go to the handlers present when the first one registers; a handler registered later sees only later messages.
 
-**Ordered close.** The core keeps one queue per end holding messages and at most one close marker. A message waits in the queue while there is no handler. A remote close enqueues the marker behind the messages already received, so a handler registered late still sees them first. A local `close()` drops the queue at once and notifies local close handlers on a microtask.
+**Ordered close.** The core keeps one queue per end holding messages and at most one close marker. A message waits in the queue while there is no handler. A remote close enqueues the marker behind the messages already received, so they are delivered first. If no message handler exists when the marker arrives, the buffered messages can never be read, so they are discarded and the close handlers fire at once (otherwise a listener that only watches for close would wait forever). A local `close()` drops the queue at once and notifies local close handlers on a microtask. The wire's `close()` runs exactly once, whichever end or failure closed the channel, so each transport releases its resources in one place.
 
 **Loopback delivers on a microtask** through `queueMicrotask`. Microtasks run in FIFO order, which gives the ordering guarantee for free, and close travels the same queue as messages so it cannot overtake them.
 
