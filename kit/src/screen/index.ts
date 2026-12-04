@@ -9,10 +9,28 @@ import { createOverlay } from './overlay';
 import { headlessGhost } from './virtual-client';
 import { startGhostPhone } from './virtual-phone';
 
-function pageEnv(options: ConnectOptions): ScreenEnv {
+/** The newest Pad drawn in each mount. */
+const padOnMount = new WeakMap<object, Pad>();
+
+/**
+ * An app that calls connect() again on a mount whose earlier pad gave up has moved on.
+ * Close that pad, so its "No answer" screen does not stay behind the new overlay.
+ * A pad that is connected or still reconnecting is left alone.
+ */
+export function retireGaveUp(mount: object, pads: WeakMap<object, Pad> = padOnMount): void {
+  const earlier = pads.get(mount);
+  if (!earlier || earlier.status !== 'closed') return;
+  pads.delete(mount);
+  earlier.close();
+}
+
+function pageMount(options: ConnectOptions): HTMLElement | null {
   const hasPage = typeof document !== 'undefined' && typeof window !== 'undefined';
-  const mount = hasPage ? (options.mount ?? document.body) : null;
-  const devTabs = hasPage && new URLSearchParams(window.location.search).get('dev') === 'tabs';
+  return hasPage ? (options.mount ?? document.body) : null;
+}
+
+function pageEnv(mount: HTMLElement | null): ScreenEnv {
+  const devTabs = mount !== null && new URLSearchParams(window.location.search).get('dev') === 'tabs';
   return {
     clock: {
       now: () => Date.now(),
@@ -23,7 +41,7 @@ function pageEnv(options: ConnectOptions): ScreenEnv {
     makeTransport: () => (devTabs ? broadcastTransport() : peerTransport()),
     makeLoopback: () => loopbackTransport(),
     startGhost: (start) => (mount ? startGhostPhone(start, mount) : headlessGhost(start)),
-    origin: hasPage ? window.location.origin : 'http://localhost',
+    origin: mount ? window.location.origin : 'http://localhost',
     devTabs,
   };
 }
@@ -34,7 +52,16 @@ function pageEnv(options: ConnectOptions): ScreenEnv {
  */
 export function connect(options: ConnectOptions): Promise<Pad> {
   try {
-    return openPad(options, pageEnv(options));
+    const mount = pageMount(options);
+    if (mount) retireGaveUp(mount);
+    const pending = openPad(options, pageEnv(mount));
+    if (mount) {
+      pending.then(
+        (pad) => padOnMount.set(mount, pad),
+        () => {},
+      );
+    }
+    return pending;
   } catch (error) {
     return Promise.reject(error instanceof Error ? error : new Error('[planchette] connect() failed'));
   }

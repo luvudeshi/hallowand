@@ -4,6 +4,7 @@ import { loopbackPair, loopbackTransport } from '../../kit/src/transport';
 import type { Channel, ConnectOptions, Pad, PadEvents, PadStatus } from '../../kit/src/types';
 import { COPY } from '../../kit/src/screen/copy';
 import { openPad } from '../../kit/src/screen/connect';
+import { connect, retireGaveUp } from '../../kit/src/screen/index';
 import {
   CLICKER_LAYOUT,
   RIDE_LAYOUT,
@@ -81,7 +82,8 @@ describe('connect(): pairing', () => {
     const t = testEnv();
     const bad = { app: 'x', layout: { orientation: 'sideways', gestures: [], zones: [] } } as unknown as ConnectOptions;
     await expect(openPad(bad, t.env)).rejects.toThrow('[planchette] connect() needs an app name and a valid layout');
-    expect(t.ui.calls).toEqual([]);
+    // Whatever the UI had built is taken away again.
+    expect(t.ui.calls).toEqual(['remove']);
     expect(t.hosts.calls).toEqual([]);
   });
 
@@ -418,6 +420,71 @@ describe('connect(): ghost phone', () => {
     await settle();
     expect(status).toEqual(['reconnecting', 'closed']);
     expect(t.ui.calls).toEqual(['pairing', 'connected:virtual', 'gave-up']);
+  });
+});
+
+describe('connect(): the same mount again', () => {
+  it('leaves a connected pad alone', async () => {
+    const { t, pad } = await paired();
+    const mount = {};
+    const pads = new WeakMap<object, Pad>([[mount, pad]]);
+
+    retireGaveUp(mount, pads);
+    expect(t.ui.calls).not.toContain('remove');
+    expect(pads.get(mount)).toBe(pad);
+    expect(pad.status).toBe('connected');
+  });
+
+  it('a second connect() after close() pairs and gets events (the Clicker reopens decks)', async () => {
+    const first = await paired();
+    const mount = {};
+    const pads = new WeakMap<object, Pad>([[mount, first.pad]]);
+    first.pad.close();
+    expect(first.t.ui.calls.filter((call) => call === 'remove').length).toBe(1);
+    expect(first.t.clock.pending()).toBe(0);
+
+    // What connect() does next on the same mount: the closed pad is forgotten, and
+    // closing it a second time does nothing.
+    retireGaveUp(mount, pads);
+    expect(pads.has(mount)).toBe(false);
+    expect(first.t.ui.calls.filter((call) => call === 'remove').length).toBe(1);
+
+    const second = await paired();
+    expect(second.pad).not.toBe(first.pad);
+    expect(second.pad.status).toBe('connected');
+    const zones = record(second.pad, 'zone');
+    const firstZones = record(first.pad, 'zone');
+    second.phone.sendZone('gas', 'down', 1);
+    await settle();
+    expect(zones.length).toBe(1);
+    expect(firstZones).toEqual([]);
+  });
+
+  it('retires only a pad whose status is closed', async () => {
+    const { t, pad, phone } = await paired();
+    const mount = {};
+    const pads = new WeakMap<object, Pad>([[mount, pad]]);
+    phone.close();
+    await settle();
+    retireGaveUp(mount, pads);
+    expect(pad.status).toBe('reconnecting');
+    expect(t.ui.calls).not.toContain('remove');
+
+    await t.clock.advance(20000);
+    expect(pad.status).toBe('closed');
+    retireGaveUp(mount, pads);
+    expect(t.ui.calls.at(-1)).toBe('remove');
+    expect(pads.has(mount)).toBe(false);
+    // The Scan again button of the retired pad does nothing now.
+    t.ui.actions?.onRescan();
+    await settle();
+    expect(t.ui.calls.at(-1)).toBe('remove');
+  });
+
+  it('connect() without a page still returns a promise and needs no DOM', async () => {
+    const bad = { app: 'x' } as unknown as ConnectOptions;
+    await expect(connect(bad)).rejects.toThrow('[planchette]');
+    await expect(connect(null as unknown as ConnectOptions)).rejects.toThrow('[planchette]');
   });
 });
 

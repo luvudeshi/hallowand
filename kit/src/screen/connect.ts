@@ -106,6 +106,11 @@ export function openPad(options: ConnectOptions, env: ScreenEnv): Promise<Pad> {
   const warn = env.warn ?? ((line: string) => console.warn(line));
   const layout = options ? checkLayout(options.layout) : null;
   if (!options || typeof options.app !== 'string' || !layout) {
+    try {
+      env.ui.remove();
+    } catch {
+      // Nothing was drawn yet.
+    }
     return Promise.reject(new Error('[planchette] connect() needs an app name and a valid layout'));
   }
 
