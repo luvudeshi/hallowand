@@ -26,6 +26,14 @@ export interface Phone {
   readonly input: PadInput | null;
   readonly connected: boolean;
   readonly asking: boolean;
+  /** Which pad is connected: a real phone, the kit's ghost phone, or null for none. */
+  readonly kind: 'phone' | 'virtual' | null;
+  /**
+   * Let go of the pad, for "Change controller": the phone or the ghost phone is closed
+   * and the next summon() asks the kit for a fresh one. No status event is sent for this.
+   * Does nothing while the kit is still waiting for a first phone.
+   */
+  release(): void;
   /** Send the read-outs that changed since the last call. */
   show(readouts: Readouts): void;
   vibrate(pattern: number | number[]): void;
@@ -57,15 +65,21 @@ export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone {
     live = next.status === 'connected';
     input = NO_PAD;
     sent = null;
+    // A pad that was let go of (see release) may still speak once. It is not heard.
     next.on('tilt', (tilt) => {
+      if (pad !== next) return;
       input = reducePad(input, { type: 'tilt', steer: tilt.steer });
     });
     next.on('zone', (zone) => {
+      if (pad !== next) return;
       input = reducePad(input, { type: 'zone', id: zone.id, phase: zone.phase });
       if (zone.id === 'gas' && zone.phase === 'down') handlers.gas();
     });
-    next.on('shake', () => handlers.shake());
+    next.on('shake', () => {
+      if (pad === next) handlers.shake();
+    });
     next.on('status', (status) => {
+      if (pad !== next) return;
       input = reducePad(input, { type: 'status', status });
       live = status === 'connected';
       if (status === 'connected') sent = null; // a phone that came back gets every read-out again
@@ -94,6 +108,22 @@ export function makePhone(mount: HTMLElement, handlers: PhoneHandlers): Phone {
     },
     get asking() {
       return asking;
+    },
+    get kind() {
+      return pad && live ? pad.kind : null;
+    },
+    release() {
+      const old = pad;
+      if (!old) return;
+      pad = null;
+      live = false;
+      input = NO_PAD;
+      sent = null;
+      try {
+        old.close(); // the kit takes its overlay and its ghost phone away with it
+      } catch {
+        // A pad that will not close is still let go of.
+      }
     },
     show(readouts) {
       if (!pad || !live) return;

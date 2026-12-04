@@ -1,6 +1,6 @@
 # Last Ride
 
-A Halloween kart race. You drive a small coffin kart, with a friendly white ghost at the wheel, against seven rivals over three laps of a haunted road. Your phone is the steering wheel: hold it sideways and tilt. No phone to hand? The keyboard drives the whole game.
+A Halloween kart race. You drive Kiro, a friendly white ghost in a small coffin kart, against seven rivals over three laps of a haunted road. Your phone is the steering wheel: hold it sideways and tilt. No phone to hand? The keyboard drives the whole game.
 
 Last Ride is one of the two Hallowand apps. It shares the kit (`kit/`) with the other app and imports nothing from it.
 
@@ -14,7 +14,20 @@ npm run dev        # then open http://localhost:5173/apps/last-ride/
 npm run dev:lan    # https on your network, for a real phone (accept the certificate warning)
 ```
 
-Press **Start the race**, or Enter. The race is three laps of 550 m, about a minute.
+The race is three laps of 550 m, about a minute.
+
+## The first minute
+
+1. **Title.** One main button: **Choose your controller**. Three steps under the name say how it goes: scan, hold the phone like a wheel, race.
+2. **Choose.** The pairing screen, with three ways to drive:
+   - scan the code with a phone,
+   - **No phone? Borrow a ghost one.** for a phone drawn on the screen,
+   - **Drive with the keyboard instead**.
+3. **Countdown.** Choosing a controller starts the race. A card over the countdown shows how to drive with it: three drawings, a few words each. It fades just after "Go".
+4. **Race.** Hints come up during the first lap.
+5. **Results.** **Ride again**, **Change controller**, and links to Clicker and to the home page.
+
+With no phone, the countdown is two presses from the title: Enter twice for the keyboard, or the title's button and then the ghost phone's. With a phone it is one press, a scan, and one tap on the phone.
 
 ## Controls
 
@@ -30,10 +43,12 @@ Press **Start the race**, or Enter. The race is three laps of 550 m, about a min
 | P or Esc | Pause |
 | R | Ride again, at any time |
 | M | Sound off or on |
+| C | View: closer to the kart, or back |
+| V | Night look: harvest moon, witch light or blood moon |
 
 ### Phone
 
-Press **Summon your phone** on the title screen and scan the code, or borrow the ghost phone the pairing screen offers.
+Press **Choose your controller** on the title screen and scan the code, or borrow the ghost phone that screen offers.
 
 | On the phone | What it does |
 |---|---|

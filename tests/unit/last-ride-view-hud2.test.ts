@@ -173,6 +173,10 @@ describe('Last Ride view, round 2: the page', () => {
   const html = readFileSync('apps/last-ride/index.html', 'utf8');
   const css = readFileSync('apps/last-ride/src/view/last-ride.css', 'utf8');
 
+  // The first minute (issue #57, requirements 21 and 23) took three hooks off the title:
+  // `summon` (the main button opens the controller step now), and `phone-line` and
+  // `phone-note` (the "How to drive" card says it). Their replacements are checked in
+  // last-ride-view-setup.test.ts.
   it('keeps every hook from round 1', () => {
     for (const id of [
       'app',
@@ -183,11 +187,8 @@ describe('Last Ride view, round 2: the page', () => {
       'bar-again',
       'title',
       'title-name',
-      'phone-line',
       'start',
-      'summon',
       'sound',
-      'phone-note',
       'paused',
       'resume',
       'paused-again',
@@ -204,7 +205,7 @@ describe('Last Ride view, round 2: the page', () => {
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
-    for (const label of ['Start the race', 'Summon your phone', 'Sound on', 'Carry on', 'Ride again', 'Drive with the keyboard instead']) {
+    for (const label of ['Start the race', 'Sound on', 'Carry on', 'Ride again', 'Drive with the keyboard instead']) {
       expect(html).toContain(`>${label}<`);
     }
     expect(html).toMatch(/Pause <kbd>P<\/kbd>/);
@@ -215,7 +216,7 @@ describe('Last Ride view, round 2: the page', () => {
     for (const id of ['loader', 'loader-ring', 'loader-line', 'loader-percent', 'keys', 'keys-toggle', 'keys-all', 'paused-sound', 'finished-line']) {
       expect(html).toContain(`id="${id}"`);
     }
-    for (const id of ['title', 'paused', 'finished', 'over']) {
+    for (const id of ['title', 'howto', 'paused', 'finished', 'over']) {
       const section = html.slice(html.indexOf(`<section id="${id}"`), html.indexOf('</section>', html.indexOf(`<section id="${id}"`)));
       expect(section.match(/ride__btn--main/g)?.length).toBe(1);
     }

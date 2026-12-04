@@ -1,23 +1,33 @@
-// The screens over the canvas: loader, title, paused, finished, game over, the
-// small bar of race buttons and the live region. The markup is in index.html; this
-// file shows and hides it and fills in the words. All copy follows the voice in
-// .kiro/steering/design.md: sentence case, calm, and every problem says what to do.
+// The screens over the canvas: loader, title, the controller step, the "How to drive"
+// card (over the countdown, or with a button when a race is held), paused, finished,
+// game over, the small bar of race buttons and the live region.
+// The markup is in index.html; this file shows and hides it and fills in the words.
+// All copy follows the voice in .kiro/steering/design.md: sentence case, calm, and
+// every problem says what to do.
 
 import { formatDistance, formatLap, formatTime, ordinal } from './hud';
 import { hudLive } from './hud-live';
-import { finishLoader, shellLoader } from './hud-loader';
+import { finishLoader } from './hud-loader';
+import { howIcon } from './howto-icons';
 import type { RideStanding } from './ride';
 import { OVER_LINE, resultLine } from './screens';
 import type { Screen } from './screens';
+import { HOW_WITH, NO_SETUP, goHint, goLabel, howLines } from './setup';
+import type { Controller, Setup } from './setup';
 
 export interface OverlayHandlers {
-  start(): void;
+  /** The title's main button: open the controller step. */
+  choose(): void;
+  /** The main button of the "How to drive" card: start the race, or carry on. */
+  go(): void;
+  /** "Change controller", on the how-to card and the end screens. */
+  change(): void;
+  /** "Drive with the keyboard instead". */
+  keysInstead(): void;
   resume(): void;
   pause(): void;
   restart(): void;
   toggleSound(): void;
-  summon(): void;
-  keysInstead(): void;
 }
 
 export interface RaceResult {
@@ -28,53 +38,36 @@ export interface RaceResult {
   standings: readonly RideStanding[];
 }
 
-export type PhoneState = 'none' | 'asking' | 'connected' | 'lost' | 'failed';
-
 export interface Overlays {
   readonly canvas: HTMLCanvasElement;
   readonly pairing: HTMLElement; // where the kit draws its pairing overlay
   show(screen: Screen): void;
+  /**
+   * The first-minute layer over the screen: the controller step or the how-to card.
+   * `note` is one more line on the card, for when no phone could be asked for.
+   * `quiet` leaves the how-to card undrawn: the race is about to start by itself.
+   */
+  setSetup(setup: Setup, note?: string, quiet?: boolean): void;
+  /** Run once the kit's pairing overlay has lifted ("It moves." has been read), or after a short wait. */
+  afterPairing(run: () => void): void;
+  /** The how-to lines over the countdown, with no button. `null` fades them out. */
+  setCoach(controller: Controller | null): void;
   setResult(result: RaceResult): void;
   setOver(distance: number, lap: number, laps: number): void;
   setSound(on: boolean): void;
-  setPhone(state: PhoneState): void;
-  /**
-   * 'asking': the kit's pairing overlay is up, with a way back to the keyboard.
-   * 'live': a pad is connected; the layer stays for the ghost phone and notices.
-   * 'closed': the layer is put away.
-   */
-  setPairing(mode: 'closed' | 'asking' | 'live'): void;
+  /** A pad is connected: the canvas hints then speak of the phone, not the keys. */
+  setPhone(connected: boolean): void;
+  /** Show or put away the layer the kit draws in: its pairing overlay, the ghost phone, its notices. */
+  setPairing(open: boolean): void;
   /** Put a line in the live region for screen readers. */
   say(text: string): void;
 }
 
-const FONT_WAIT_MS = 1200; // the loader does not wait longer than this for the fonts
+const SVG_NS = 'http://www.w3.org/2000/svg';
 
 function find<T extends HTMLElement>(root: ParentNode, id: string, kind: new () => T): T | null {
   const node = root.querySelector(`#${id}`);
   return node instanceof kind ? node : null;
-}
-
-/** Take the loader away once the page's own fonts are in, or after a short wait. */
-function readyWhenFontsAre(): void {
-  let done = false;
-  const ready = (): void => {
-    if (done) return;
-    done = true;
-    shellLoader(1, true);
-  };
-  shellLoader(0.5);
-  window.setTimeout(ready, FONT_WAIT_MS);
-  if ('fonts' in document) {
-    void document.fonts.ready.then(
-      () => {
-        shellLoader(0.85);
-        // One frame later, so the title is painted in its own type before the loader lifts.
-        window.requestAnimationFrame(ready);
-      },
-      ready,
-    );
-  }
 }
 
 /** Wire up the screens. Returns null if index.html is not the page this was written for. */
@@ -89,23 +82,32 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
     finished: find(root, 'finished', HTMLElement),
     over: find(root, 'over', HTMLElement),
   };
-  const soundButtons = [find(root, 'sound', HTMLButtonElement), find(root, 'paused-sound', HTMLButtonElement)];
-  const summon = find(root, 'summon', HTMLButtonElement);
+  const howto = find(root, 'howto', HTMLElement);
+  const howtoWith = find(root, 'howto-with', HTMLElement);
+  const howtoNote = find(root, 'howto-note', HTMLElement);
+  const howtoLines = find(root, 'howto-lines', HTMLElement);
+  const howtoHint = find(root, 'howto-hint', HTMLElement);
+  const go = find(root, 'start', HTMLButtonElement);
+  const coach = find(root, 'coach', HTMLElement);
+  const coachLines = find(root, 'coach-lines', HTMLElement);
+  const chooseLine = find(root, 'choose-line', HTMLElement);
   const keysInstead = find(root, 'keys-instead', HTMLButtonElement);
-  const keys = find(root, 'keys', HTMLElement);
+  const soundButtons = [find(root, 'sound', HTMLButtonElement), find(root, 'paused-sound', HTMLButtonElement)];
   const keysToggle = find(root, 'keys-toggle', HTMLButtonElement);
   const keysAll = find(root, 'keys-all', HTMLElement);
-  const phoneLine = find(root, 'phone-line', HTMLElement);
-  const phoneNote = find(root, 'phone-note', HTMLElement);
   const finishedName = find(root, 'finished-name', HTMLElement);
   const finishedLine = find(root, 'finished-line', HTMLElement);
   const finishedTime = find(root, 'finished-time', HTMLElement);
   const finishedTable = find(root, 'finished-table', HTMLElement);
   const overLine = find(root, 'over-line', HTMLElement);
-  if (!canvas || !pairing || !say || !bar || !panels.title || !panels.paused || !panels.finished || !panels.over) {
+  if (!canvas || !pairing || !say || !bar || !howto || !go || !panels.title || !panels.paused || !panels.finished || !panels.over) {
     finishLoader(); // never leave the loader over a page that cannot start
     return null;
   }
+  // The same three, known to be there, for the functions below.
+  const goButton = go;
+  const raceBar = bar;
+  const howCard = howto;
 
   const click = (id: string, run: () => void): void => {
     const button = find(root, id, HTMLButtonElement);
@@ -115,7 +117,12 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
       run();
     });
   };
-  click('start', handlers.start);
+  click('choose', handlers.choose);
+  click('start', handlers.go);
+  click('howto-change', handlers.change);
+  click('finished-change', handlers.change);
+  click('over-change', handlers.change);
+  click('keys-instead', handlers.keysInstead);
   click('resume', handlers.resume);
   click('bar-pause', handlers.pause);
   click('bar-again', handlers.restart);
@@ -124,8 +131,6 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
   click('over-again', handlers.restart);
   click('sound', handlers.toggleSound);
   click('paused-sound', handlers.toggleSound);
-  click('summon', handlers.summon);
-  click('keys-instead', handlers.keysInstead);
 
   // "All controls" opens the full list in place and closes it again. Focus stays on the button.
   keysToggle?.addEventListener('click', () => {
@@ -136,24 +141,138 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
     keysToggle.textContent = open ? 'Fewer controls' : 'All controls';
   });
 
-  let pairingOpen = false;
-  readyWhenFontsAre();
+  let screen: Screen = 'title';
+  let setup: Setup = NO_SETUP;
+  let shownCard = ''; // which how-to card is drawn, so its lines are built once
+  let quietCard = false; // the how-to step is passing by: no card, the race is about to start
+  let coachGone = 0; // the timer that puts the countdown card away after its fade
+  const KIT_WAIT_MS = 2000; // the kit holds "It moves." for about a second, then lifts
+  const COACH_FADE_MS = 340;
+
+  /** The lines for a controller: a small drawing and a few words each. */
+  function linesFor(controller: Controller): HTMLElement[] {
+    return howLines(controller).map((line) => {
+      const item = document.createElement('li');
+      item.className = 'ride__how-line';
+      const icon = document.createElementNS(SVG_NS, 'svg');
+      icon.setAttribute('class', 'ride__ico');
+      icon.setAttribute('viewBox', '0 0 48 48');
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = howIcon(line.icon); // our own fixed drawings, see howto-icons.ts
+      const text = document.createElement('span');
+      text.textContent = line.text;
+      item.append(icon, text);
+      return item;
+    });
+  }
+
+  /** Put the keyboard button right under the kit's own buttons, so the choices read as one list. */
+  function placeChoice(): void {
+    if (!keysInstead || keysInstead.hidden) return;
+    const row = pairing?.querySelector('.pl-pair__actions');
+    const box = row instanceof HTMLElement && !row.hidden ? row.getBoundingClientRect() : null;
+    const frame = root.getBoundingClientRect();
+    const gap = 12;
+    const fits = box !== null && box.width > 0 && box.bottom + gap + keysInstead.offsetHeight <= frame.bottom - 8 && box.left + keysInstead.offsetWidth <= frame.right - 8;
+    if (box && fits) {
+      keysInstead.style.left = `${Math.round(box.left - frame.left)}px`;
+      keysInstead.style.top = `${Math.round(box.bottom - frame.top + gap)}px`;
+      keysInstead.dataset.placed = 'row';
+    } else {
+      // No room under the kit's buttons, or the kit has not drawn them: the bottom edge, in the middle.
+      keysInstead.style.left = '';
+      keysInstead.style.top = '';
+      delete keysInstead.dataset.placed;
+    }
+  }
+  window.addEventListener('resize', placeChoice);
+
+  function drawCard(): void {
+    const paused = screen === 'paused';
+    goButton.textContent = goLabel(paused);
+    if (howtoHint) howtoHint.textContent = goHint(setup.controller, paused);
+    if (shownCard === setup.controller) return;
+    shownCard = setup.controller;
+    if (howtoWith) howtoWith.textContent = HOW_WITH[setup.controller];
+    howtoLines?.replaceChildren(...linesFor(setup.controller));
+  }
+
+  /** Show the screen, or the layer over it, and move focus to the one main button. */
+  function render(focus: boolean): void {
+    const layer = setup.step;
+    hudLive.screen = screen;
+    for (const name of Object.keys(panels) as Exclude<Screen, 'racing'>[]) {
+      const panel = panels[name];
+      // A screen under the layer is put away, so Tab and screen readers cannot reach it.
+      if (panel) panel.hidden = name !== screen || layer !== 'none';
+    }
+    raceBar.hidden = screen !== 'racing' || layer !== 'none';
+    howCard.hidden = layer !== 'howto' || quietCard;
+    if (chooseLine) chooseLine.hidden = layer !== 'choose';
+    if (keysInstead) keysInstead.hidden = layer !== 'choose';
+    if (layer === 'howto' && !quietCard) drawCard();
+    if (layer === 'choose') {
+      placeChoice();
+      // The kit draws its buttons a moment after it is asked, and its overlay eases in.
+      window.requestAnimationFrame(placeChoice);
+      for (const wait of [120, 450, 1000, 2500]) window.setTimeout(placeChoice, wait);
+    }
+    if (!focus || (layer === 'howto' && quietCard)) return;
+    if (layer === 'choose') {
+      // Whoever came here with the keyboard can go on with it: Enter picks the keyboard,
+      // and Shift+Tab reaches the kit's own button. Nothing else on this step has focus.
+      keysInstead?.focus({ preventScroll: true });
+      return;
+    }
+    const main = layer === 'howto' ? goButton : screen === 'racing' ? null : panels[screen]?.querySelector('.ride__btn--main');
+    if (main instanceof HTMLElement) main.focus({ preventScroll: true });
+  }
 
   return {
     canvas,
     pairing,
 
-    show(screen) {
-      hudLive.screen = screen;
-      for (const name of Object.keys(panels) as Exclude<Screen, 'racing'>[]) {
-        const panel = panels[name];
-        if (panel) panel.hidden = name !== screen;
+    show(next) {
+      screen = next;
+      render(true);
+    },
+
+    setSetup(next, note, quiet = false) {
+      setup = next;
+      quietCard = quiet;
+      if (howtoNote) {
+        howtoNote.textContent = note ?? '';
+        howtoNote.hidden = !note;
       }
-      bar.hidden = screen !== 'racing';
-      if (screen === 'racing' || pairingOpen) return;
-      // Move focus to the screen's main button, so Enter does the obvious thing.
-      const main = panels[screen]?.querySelector('.ride__btn--main');
-      if (main instanceof HTMLElement) main.focus({ preventScroll: true });
+      render(true);
+    },
+
+    afterPairing(run) {
+      const from = performance.now();
+      const look = (): void => {
+        const kit = pairing.querySelector('.pl-overlay');
+        const up = !pairing.hidden && kit instanceof HTMLElement && !kit.hidden;
+        if (up && performance.now() - from < KIT_WAIT_MS) window.setTimeout(look, 40);
+        else run();
+      };
+      look();
+    },
+
+    setCoach(controller) {
+      if (!coach || !coachLines) return;
+      window.clearTimeout(coachGone);
+      if (controller) {
+        coachLines.replaceChildren(...linesFor(controller));
+        delete coach.dataset.leaving;
+        coach.hidden = false;
+        return;
+      }
+      if (coach.hidden) return;
+      coach.dataset.leaving = 'true';
+      coachGone = window.setTimeout(() => {
+        coach.hidden = true;
+        delete coach.dataset.leaving;
+      }, COACH_FADE_MS);
     },
 
     setResult(result) {
@@ -195,31 +314,13 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
       }
     },
 
-    setPhone(state) {
-      hudLive.phone = state === 'connected';
-      if (phoneLine) phoneLine.hidden = state !== 'connected';
-      // With a phone in hand the key strip gives way to the phone's own line.
-      if (keys) keys.hidden = state === 'connected';
-      if (summon) {
-        summon.hidden = state === 'connected';
-        summon.textContent = state === 'lost' ? 'Summon your phone again' : 'Summon your phone';
-      }
-      if (!phoneNote) return;
-      const notes: Record<PhoneState, string> = {
-        none: '',
-        asking: '',
-        connected: 'Hold gas on the phone to start.',
-        lost: 'The phone has gone quiet. Arrow keys or WASD will drive, or summon it again.',
-        failed: 'No phone at the table yet. Arrow keys or WASD will drive.',
-      };
-      phoneNote.textContent = notes[state];
-      phoneNote.hidden = notes[state] === '';
+    setPhone(connected) {
+      hudLive.phone = connected;
     },
 
-    setPairing(mode) {
-      pairingOpen = mode === 'asking';
-      pairing.hidden = mode === 'closed';
-      if (keysInstead) keysInstead.hidden = mode !== 'asking';
+    setPairing(open) {
+      pairing.hidden = !open;
+      placeChoice();
     },
 
     say(text) {
