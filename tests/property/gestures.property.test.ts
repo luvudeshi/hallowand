@@ -4,6 +4,8 @@ import { DEFAULT_TUNING, type MotionFrame, type PadLayout, type Tuning } from '.
 import { upVector, type Vec3 } from '../../kit/src/sensors/up-vector';
 import { calibrate } from '../../kit/src/gestures/calibrate';
 import { tiltStep } from '../../kit/src/gestures/tilt';
+import { freshPointState, pointStep, type PointState } from '../../kit/src/gestures/point';
+import { wrap180 } from '../../kit/src/filters/angle';
 
 const RUNS = { numRuns: 200 };
 const num = (min: number, max: number) => fc.double({ min, max, noNaN: true, noDefaultInfinity: true });
@@ -103,6 +105,148 @@ describe('tilt properties', () => {
         const { r } = calibrate(f, { orientation: layout }).tilt;
         const expected: Vec3 = layout === 'portrait' ? [1, 0, 0] : f.up[0] < 0 ? [0, 1, 0] : [0, -1, 0];
         return r.every((c, i) => c === expected[i]);
+      }),
+      RUNS,
+    );
+  });
+});
+
+// ---- point ----
+
+const pointTuning: fc.Arbitrary<Tuning> = fc
+  .record({ yaw: num(1, 90), pitch: num(1, 90), smoothing: fc.oneof(num(0, 1), fc.constantFrom(0, 1)) })
+  .map(({ yaw, pitch, smoothing }) => ({ ...DEFAULT_TUNING, pointYawDeg: yaw, pointPitchDeg: pitch, smoothing }));
+
+const pose = fc.record({ alpha: num(-720, 720), beta: num(-180, 180) });
+const poseFrame = (p: { alpha: number; beta: number }, t = 0, extra: Partial<MotionFrame> = {}) =>
+  makeFrame(p.beta, 0, { alpha: p.alpha, t, ...extra });
+
+/** Run frames through the recogniser, returning every event and the final state. */
+function runPoint(state: PointState, frames: MotionFrame[], tun: Tuning) {
+  const events = [];
+  for (const f of frames) {
+    const [next, ev] = pointStep(state, f, tun);
+    state = next;
+    events.push(ev);
+  }
+  return { state, events };
+}
+
+const timedPoses = fc
+  .array(fc.record({ gap: num(0, 100), pose }), { minLength: 1, maxLength: 40 })
+  .map((steps) => {
+    let t = 1000;
+    return steps.map(({ gap, pose: p }) => poseFrame(p, (t += gap)));
+  });
+
+describe('point properties', () => {
+  // Property 14 (kit-gestures 5.5): the dot never leaves 0..1
+  it('x and y stay within 0..1 for any frames, state and tuning', () => {
+    fc.assert(
+      fc.property(timedPoses, fc.option(anyFrame, { nil: null }), orientation, pointTuning, (frames, cal, layout, tun) => {
+        const start = cal ? calibrate(cal, { orientation: layout }).point : freshPointState();
+        const { events } = runPoint(start, frames, tun);
+        return events.every((e) => e !== null && e.x >= 0 && e.x <= 1 && e.y >= 0 && e.y <= 1);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 15 (kit-gestures 3.7, 5.2): right after recenter the dot is at the centre
+  it('after calibrate, the same pose gives exactly (0.5, 0.5) with any smoothing', () => {
+    fc.assert(
+      fc.property(pose, orientation, pointTuning, (p, layout, tun) => {
+        const f = poseFrame(p, 1e6);
+        const [state, ev] = pointStep(calibrate(f, { orientation: layout }).point, f, tun);
+        if (ev === null || ev.x !== 0.5 || ev.y !== 0.5 || !ev.onScreen) return false;
+        // and it stays there while the phone stays put
+        const [, again] = pointStep(state, poseFrame(p, 1e6 + 16), tun);
+        return again !== null && Math.abs(again.x - 0.5) < 1e-12 && Math.abs(again.y - 0.5) < 1e-12;
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 16 (kit-gestures 5.7): pointing further right never decreases x
+  it('turning further right never decreases x (unsmoothed, any state)', () => {
+    fc.assert(
+      fc.property(pose, num(-179, 179), num(-179, 179), pointTuning, (p0, a, b, tun) => {
+        const raw: Tuning = { ...tun, smoothing: 0 };
+        const start = calibrate(poseFrame(p0), { orientation: 'portrait' }).point;
+        const [lo, hi] = a <= b ? [a, b] : [b, a]; // degrees turned to the right of the zero
+        const at = (d: number) => pointStep(start, poseFrame({ alpha: p0.alpha - d, beta: p0.beta }), raw)[1];
+        const xLo = at(lo);
+        const xHi = at(hi);
+        return xLo !== null && xHi !== null && xLo.x <= xHi.x + 1e-9;
+      }),
+      RUNS,
+    );
+  });
+
+  it('turning further right never decreases x (smoothed, from a freshly calibrated state)', () => {
+    fc.assert(
+      fc.property(pose, num(-179, 179), num(-179, 179), num(0.01, 1), (p0, a, b, smoothing) => {
+        const tun = { ...DEFAULT_TUNING, smoothing };
+        const start = calibrate(poseFrame(p0), { orientation: 'portrait' }).point;
+        // two samples: the first is the same for both, the second differs
+        const [s1] = pointStep(start, poseFrame(p0, 16), tun);
+        const [lo, hi] = a <= b ? [a, b] : [b, a];
+        const at = (d: number) => pointStep(s1, poseFrame({ alpha: p0.alpha - d, beta: p0.beta }, 32), tun)[1];
+        const xLo = at(lo);
+        const xHi = at(hi);
+        return xLo !== null && xHi !== null && xLo.x <= xHi.x + 1e-9;
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 17 (kit-gestures 5.8): alpha and alpha + 360k are the same direction
+  it('alpha plus a multiple of 360 gives the same point', () => {
+    fc.assert(
+      fc.property(pose, pose, fc.integer({ min: -50, max: 50 }), pointTuning, (p0, p, k, tun) => {
+        // At exactly 180 degrees from the zero one ulp decides which end of the interval wins.
+        fc.pre(Math.abs(Math.abs(wrap180(p.alpha - p0.alpha)) - 180) > 1e-6);
+        const start = calibrate(poseFrame(p0), { orientation: 'portrait' }).point;
+        const a = pointStep(start, poseFrame(p), tun)[1];
+        const b = pointStep(start, poseFrame({ alpha: p.alpha + 360 * k, beta: p.beta }), tun)[1];
+        if (a === null || b === null) return false;
+        const nearEdge = [a.x, a.y].some((v) => v < 1e-9 || v > 1 - 1e-9);
+        return Math.abs(a.x - b.x) < 1e-9 && Math.abs(a.y - b.y) < 1e-9 && (nearEdge || a.onScreen === b.onScreen);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 18 (kit-gestures 5.9): wrist roll, up and acceleration do not move the dot
+  it('gamma, up and acceleration have no effect on the point or its state', () => {
+    const noise = fc.record({ gamma: num(-180, 180), ax: num(-50, 50), ay: num(-50, 50), az: num(-50, 50), up: fc.tuple(num(-1, 1), num(-1, 1), num(-1, 1)) });
+    fc.assert(
+      fc.property(timedPoses, fc.array(noise, { minLength: 40, maxLength: 40 }), pointTuning, (frames, noises, tun) => {
+        const rolled = frames.map((f, i) => {
+          const n = noises[i] as (typeof noises)[number];
+          return { ...f, gamma: n.gamma, ax: n.ax, ay: n.ay, az: n.az, up: n.up as Vec3 };
+        });
+        const a = runPoint(freshPointState(), frames, tun);
+        const b = runPoint(freshPointState(), rolled, tun);
+        return JSON.stringify(a) === JSON.stringify(b);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 19 (kit-gestures 5.3): onScreen is decided before clamping and smoothing
+  it('onScreen matches the unclamped, unsmoothed position', () => {
+    fc.assert(
+      fc.property(timedPoses, pose, pointTuning, (history, p0, tun) => {
+        const start = calibrate(poseFrame(p0), { orientation: 'portrait' }).point;
+        const frames = history.map((f) => ({ ...f }));
+        const { events } = runPoint(start, frames, tun);
+        return events.every((ev, i) => {
+          const f = frames[i] as MotionFrame;
+          const x = 0.5 - wrap180(f.alpha - p0.alpha) / (2 * tun.pointYawDeg);
+          const y = 0.5 - (f.beta - p0.beta) / (2 * tun.pointPitchDeg);
+          return ev !== null && ev.onScreen === (x >= 0 && x <= 1 && y >= 0 && y <= 1);
+        });
       }),
       RUNS,
     );
