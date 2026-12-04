@@ -88,18 +88,19 @@
 
 ## First minute (issue #57)
 
-- [ ] 15. Steps and words
-  - [ ] 15.1 `setup.ts`: the setup layer as a pure reducer (`none`, `choose`, `howto`), and the how-to lines for phone, ghost phone and keyboard. Property 27 and example tests. _Requirements: 23.2, 23.3, 23.4, 25.1, 25.2, 25.3_
-  - [ ] 15.2 `phone.ts`: say which kind of pad connected, and let go of a pad on "Change controller". _Requirements: 23.1, 24.2_
+- [x] 15. Steps and words
+  - [x] 15.1 `setup.ts`: the setup layer as a pure reducer (`none`, `choose`, `howto`), and the how-to lines for phone, ghost phone and keyboard. Property 27 and example tests. _Requirements: 23.2, 23.3, 23.4, 25.1, 25.2, 25.3_
+  - [x] 15.2 `phone.ts`: say which kind of pad connected, and let go of a pad on "Change controller". _Requirements: 23.1, 24.2_
 
-- [ ] 16. Pages
-  - [ ] 16.1 `index.html`, `last-ride.css`, `overlays.ts`: title with "Choose your controller" and the three steps; C and V under "All controls". _Requirements: 21.1, 21.2, 21.4_
-  - [ ] 16.2 The choice plaque over the kit's overlay, with the keyboard button in it. _Requirements: 22.1, 22.2, 22.3, 22.4_
-  - [ ] 16.3 The "How to drive" card with drawn icons, one main button and "Change controller". _Requirements: 23.1, 23.2, 23.5, 23.6, 23.7_
-  - [ ] 16.4 End screens: "Change controller", "Try Clicker next", "Home". _Requirements: 24.1, 24.2, 24.3_
-  - [ ] 16.5 `app.ts`: wire the layer, Enter and Gas; feed the loader around the 3D world's start. _Requirements: 21.3, 23.5, 25.3, 26.1, 26.2, 26.3_
-  - [ ] 16.6 `apps/last-ride/README.md`: the first minute, step by step.
+- [x] 16. Pages
+  - [x] 16.1 `index.html`, `last-ride.css`, `overlays.ts`: title with "Choose your controller" and the three steps; C and V under "All controls". _Requirements: 21.1, 21.2, 21.4_
+  - [x] 16.2 One line over the kit's overlay that names the three choices, and the keyboard button right under the kit's own button, with keyboard focus on it. _Requirements: 22.1, 22.2, 22.3, 22.4_
+  - [x] 16.3 The "How to drive" card with drawn icons, one main button and "Change controller". _Requirements: 23.1, 23.2, 23.5, 23.6, 23.7_
+  - [x] 16.4 End screens: "Change controller", "Try Clicker next", "Home". _Requirements: 24.1, 24.2, 24.3_
+  - [x] 16.5 `app.ts`: wire the layer, Enter and Gas; feed the loader around the 3D world's start. _Requirements: 21.3, 23.5, 25.3, 26.1, 26.2, 26.3_
+  - [x] 16.6 `apps/last-ride/README.md`: the first minute, step by step.
+  - [x] 16.7 Short lines: twelve words at most, three steps a screen; Kiro named once a screen; the steps put away while "All controls" is open. _Requirements: 27.1, 27.2, 27.3, 27.4, 27.5_
 
-- [ ] 17. First minute checks
-  - [ ] 17.1 `npx tsc --noEmit` and the Last Ride view tests pass.
-  - [ ] 17.2 Walked by eye at 1280 by 720: a phone tab, the ghost phone, the keyboard. Seconds and presses from page load to racing written down. _Requirements: 25.1_
+- [x] 17. First minute checks
+  - [x] 17.1 `npx tsc --noEmit` and the Last Ride view tests pass.
+  - [x] 17.2 Walked by eye at 1280 by 720: a phone tab, the ghost phone, the keyboard. Presses from the title to racing: keyboard 3 (Enter three times), ghost phone 3, phone tab 2 on the game plus the phone's own two taps. The title was up 0.8 to 2.5 s after page load; each press was answered in under 0.2 s. _Requirements: 25.1_

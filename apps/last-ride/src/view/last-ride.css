@@ -442,13 +442,19 @@ body {
 
 .ride__all {
   display: grid;
-  gap: 0.3rem;
+  gap: 0.1rem;
   width: 100%;
   margin: 0;
-  padding: 0.8rem 1rem;
+  padding: 0.6rem 1rem;
   border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--ink) 94%, transparent);
+}
+
+/* The whole list is read in place of the three steps, so the title still fits the screen. */
+.ride__col:has(.ride__all:not([hidden])) .ride__steps,
+.ride__col:has(.ride__all:not([hidden])) .ride__note {
+  display: none;
 }
 
 .ride__all > div {

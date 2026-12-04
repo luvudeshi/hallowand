@@ -240,6 +240,16 @@ describe('Last Ride view, first minute: the page', () => {
     }
   });
 
+  it('marks the player in the results from the row, not from the name in it', () => {
+    const overlays = readFileSync('apps/last-ride/src/view/overlays.ts', 'utf8');
+    expect(overlays).toContain("if (row.player) item.setAttribute('aria-current', 'true');");
+    expect(overlays).not.toMatch(/row\.name\s*===|=== 'You'|=== 'Kiro'/);
+  });
+
+  it('puts the three steps away while "All controls" is open, so the title fits', () => {
+    expect(css).toMatch(/\.ride__col:has\(\.ride__all:not\(\[hidden\]\)\) \.ride__steps,\s*\.ride__col:has\(\.ride__all:not\(\[hidden\]\)\) \.ride__note\s*{\s*display: none;/);
+  });
+
   it('lists the C and V keys under "All controls"', () => {
     const all = html.slice(html.indexOf('<dl id="keys-all"'), html.indexOf('</dl>'));
     expect(all).toMatch(/<dt><kbd>C<\/kbd><\/dt>\s*<dd>View: /);

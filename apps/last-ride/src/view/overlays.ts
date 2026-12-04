@@ -203,7 +203,13 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
       window.requestAnimationFrame(placeChoice);
       for (const wait of [120, 450, 1000, 2500]) window.setTimeout(placeChoice, wait);
     }
-    if (!focus || layer === 'choose') return;
+    if (!focus) return;
+    if (layer === 'choose') {
+      // Whoever came here with the keyboard can go on with it: Enter picks the keyboard,
+      // and Shift+Tab reaches the kit's own button. Nothing else on this step has focus.
+      keysInstead?.focus({ preventScroll: true });
+      return;
+    }
     const main = layer === 'howto' ? goButton : screen === 'racing' ? null : panels[screen]?.querySelector('.ride__btn--main');
     if (main instanceof HTMLElement) main.focus({ preventScroll: true });
   }

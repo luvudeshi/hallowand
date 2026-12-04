@@ -489,10 +489,11 @@ step, so that I find out the phone is the wheel before I race.
 
 1. THE SYSTEM SHALL show the kit's pairing overlay as the hero of the controller step, with its QR code
    and its "No phone? Borrow a ghost one." button.
-2. THE SYSTEM SHALL show one plaque over the overlay that names the three choices, one sentence each:
-   a phone, the ghost phone, the keyboard. The keyboard's sentence holds the button
-   "Drive with the keyboard instead".
-3. THE SYSTEM SHALL never hide the keyboard button while the controller step is open.
+2. THE SYSTEM SHALL show one line over the overlay that names the three choices: a phone, a ghost
+   phone, or the keyboard. The button "Drive with the keyboard instead" sits right under the kit's own
+   button, so the two read as one list. The kit's files do not change.
+3. THE SYSTEM SHALL never hide the keyboard button while the controller step is open, and SHALL put
+   keyboard focus on it, so three presses of Enter reach the race.
 4. WHILE the controller step is open THE SYSTEM SHALL hide the screen under it from the keyboard and
    from screen readers.
 
@@ -547,6 +548,25 @@ step, so that I find out the phone is the wheel before I race.
    built, after it is built, and after its first frame is drawn.
 2. THE SYSTEM SHALL give each step a line in the house voice, then finish the loader.
 3. IF the world cannot start THEN THE SYSTEM SHALL still finish the loader.
+4. IF the page gets no animation frame (a tab in the background) THEN THE SYSTEM SHALL carry on after a
+   short wait, so the loader does not stay up.
+
+### Requirement 27: Short lines, and a name
+
+**User story:** As a judge, I want to take in each screen in about three seconds.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL keep every line of the title, the controller step and the how-to card to twelve
+   words at most, with at most three steps on a screen. Icons carry the rest.
+2. THE SYSTEM SHALL call the player's character Kiro, the ghost in the coffin kart, at most once on a
+   screen: in the title's line and in the how-to card's first line.
+3. THE SYSTEM SHALL mark the player's row of the results from the row's `player` flag, never from the
+   name in it.
+4. WHEN "All controls" is open THE SYSTEM SHALL put the three steps away, so the title still fits a
+   screen 720 px high.
+5. THE SYSTEM SHALL call the product Hallowand in any new words. A planchette is still the pointer on a
+   spirit board, and code names do not change.
 
 ### Correctness properties, first minute
 
