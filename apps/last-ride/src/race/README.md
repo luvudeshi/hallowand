@@ -1,0 +1,60 @@
+# Last Ride race layer
+
+The kart race on top of the game logic in `../logic`: seven rivals, your place, three laps, a countdown, drifting and the soul boost. Pure TypeScript: no canvas, no DOM, no timers, no `Math.random`. It wraps `createGame` and `step` and never edits them.
+
+```ts
+import { createRace, stepRace } from './race';
+
+let race = createRace(seed);                    // same seed, same race
+race = stepRace(race, { steer, gas, brake, shake }, dt); // dt in seconds, clamped to 0.1
+for (const e of race.events) { /* sounds, sparks, haptics */ }
+```
+
+`stepRace` returns a new state and never changes the one you pass in.
+
+## What to draw from `RaceState`
+
+| Field | Meaning |
+|---|---|
+| `game` | The wrapped `GameState`: road, obstacles, lives, lanterns, score. The player is at `game.distance`, `game.x`. |
+| `phase` | `'countdown'`, `'racing'`, `'finished'` or `'dnf'` (the game ran out of lives first). |
+| `count` | The countdown number to show: 3, 2, 1, then 0 once racing. `countdown` is the seconds left. |
+| `rivals` | Seven `Rival`s in id order. Draw each at `rival.z - game.distance` metres ahead, `rival.x` metres from the road centre. `kind` picks the character, `name` is its label, `place` its place, `vx` its sideways speed (for a lean). |
+| `position`, `racers` | Your place, 1..8. |
+| `lap`, `laps`, `lapLength`, `progress` | Lap 1..3, and 0..1 of the whole race. A lap gate sits at every multiple of `lapLength` metres. |
+| `drift` | `active`, `direction` (-1 left, 1 right), `time`. Sparks while `active`. |
+| `boost` | `charge` 0..1 and its `tier` 0..3 for the meter; `active`, `activeTier`, `remaining` for the burst. |
+| `displaySpeed` | The speed to show, in m/s. In a burst it is higher than `game.speed`. |
+| `time` | The race clock in seconds. `finishTime` and `finishPlace` are set at the line and never change. |
+| `events` | What happened in this step. Read these, not `game.events`: a boosted step runs the game twice and only this list has everything. |
+
+`standings(state)` gives the results table in place order.
+
+## Input
+
+`RaceInput` is the game's `{ steer, gas, brake }` plus two optional flags:
+
+- `shake: true` for a step in which the phone was shaken: spends the charge at once.
+- `drift: true` while a drift button is held: a steer of 0.45 counts as a drift instead of 0.6. Leave it out if there is no such button.
+
+## Rules in short
+
+- **Drift:** gas held, no brake, 12 m/s or more, on the road, steer of 0.6 or more. Holding it fills the charge in 2.4 s: tier 1 at 0.8 s, tier 2 at 1.6 s, tier 3 at 2.4 s. A lantern adds 0.15.
+- **Soul boost:** letting go of the drift, or a shake, spends a charge of tier 1 or more: 15, 25 or 38 percent more pace for 0.8, 1.2 or 1.8 s. Below tier 1 the charge is kept for next time. A hit empties it.
+- **Rivals** drive at 93 to 100 percent of your top speed. Far ahead they ease off, far behind they push (the rubber band), and within 20 m they race at their own pace. They move out of your lane when they close in, and never leave the road.
+- **Bumps** shove you and the rival apart and cost a moment of pace. They never cost a life.
+- **The end:** crossing the line after `laps × lapLength` metres, or `dnf` if the lives run out first. After that the state is frozen.
+
+## Events
+
+`countdown`, `go`, `drift-start`, `drift-end`, `charge` (a tier was reached), `boost` (with tier and `source`), `boost-end`, `bump`, `overtake`, `overtaken`, `lap`, `finish`, `dnf`, and the game's own `hit`, `lantern`, `offroad`, `gameover`.
+
+## Options
+
+`createRace(seed, { laps, lapLength, rivals, countdown, curveScale, autoDrift, rivalPace })`. Defaults: 3 laps of 800 m (about 90 s), 7 rivals, a 3 s countdown. `rivalPace` scales the whole field (1.1 is harder, 0.9 easier). `lapLength: 400` halves the distance.
+
+## Scripted driver
+
+`autopilot(state, 'steady' | 'bold')` returns an input from a state alone. The tests use it to drive whole races; the view can use it for a demo lap behind the title screen.
+
+Every tunable number is in `constants.ts`. Spec: `.kiro/specs/last-ride-race/`. Tests: `tests/unit/last-ride-race*.test.ts`, `tests/property/last-ride-race.property.test.ts`.

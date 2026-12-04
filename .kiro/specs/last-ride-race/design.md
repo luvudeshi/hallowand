@@ -292,7 +292,7 @@ With `gap = rival z − player distance` and `t = clamp((|gap| − BAND_NEAR) / 
 
 ## Correctness properties
 
-Each property is a fast-check test with `numRuns: 200` or more, in `tests/property/last-ride-race*.property.test.ts`. Generators produce a seed, a config with short laps (so races reach the finish) and 1 to 400 steps, each with `steer` in −1..1, random `gas`, `brake`, `drift` and `shake`, and `dt` in 0..0.1, unless the property says otherwise.
+Each property is a fast-check test with `numRuns: 200` or more, in `tests/property/last-ride-race*.property.test.ts`. Generators produce a seed, a config with short laps (so races reach the finish) and a run of up to about 1300 steps, each with `steer` in −1..1, random `gas`, `brake`, `drift` and `shake`, and `dt` in 0..0.1, unless the property says otherwise.
 
 - **Property 1: Determinism.** For any seed, config and input sequence, two races built and stepped the same way are deeply equal after every step. *Validates 1.4.*
 - **Property 2: Purity.** For any state, input and `dt`, `stepRace` leaves the state and the input it was given unchanged (compared with a deep clone taken before the call). *Validates 1.3.*
@@ -323,7 +323,7 @@ Nothing throws. Bad values are repaired at the edge:
 ## Testing strategy
 
 - Unit tests with concrete numbers for each rule, in `tests/unit/last-ride-race.test.ts` (create, countdown, laps, finish, dnf, bumps), `last-ride-race-boost.test.ts` (drift, charge, boost) and `last-ride-race-rivals.test.ts` (roster, rubber band, lanes, whole-race drives).
-- Property tests for Properties 1 to 14 in `tests/property/last-ride-race.property.test.ts`, 200 runs each, with a comment naming the property and the requirement.
+- Property tests for Properties 1 to 14 in `tests/property/last-ride-race.property.test.ts`, 200 runs each, with a comment naming the property and the requirement. Runs are built from stretches of held input, so drifts last and boosts fire. One extra test samples the generators and fails if any event type or phase never shows up, so no property passes for lack of cases.
 - No test touches the DOM, the network or a timer. Runs are plain loops over `stepRace`.
 - Narrow command: `npx vitest run tests/unit/last-ride-race tests/property/last-ride-race`, plus `npx tsc --noEmit`.
 
