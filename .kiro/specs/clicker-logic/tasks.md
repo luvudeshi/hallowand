@@ -11,7 +11,7 @@ Implement in order. After each task: tick it, run `npm run typecheck` and `npm t
 - [x] 7. Property tests for timer and clock in `tests/property/clicker-timer.property.test.ts`: Property 8, Property 9. _Requirements: 4.2–4.6, 4.8–4.10_
 - [x] 8. Ink strokes: `logic/ink.ts`, plus unit tests in `tests/unit/clicker-ink.test.ts`. _Requirements: 5.1–5.13_
 - [x] 9. Property tests for ink in `tests/property/clicker-ink.property.test.ts`: Property 10, Property 11. _Requirements: 5.5, 5.7–5.11, 5.13_
-- [ ] 10. Logic barrel `logic/index.ts` and a test that `logic/` imports nothing from the DOM, `pdfjs-dist`, `planchette` or the other app (reads the source files and checks their import lines) in `tests/unit/clicker-purity.test.ts`. _Requirements: 10.1, 10.4, 10.5_
+- [x] 10. Logic barrel `logic/index.ts` and a test that `logic/` imports nothing from the DOM, `pdfjs-dist`, `planchette` or the other app (reads the source files and checks their import lines) in `tests/unit/clicker-purity.test.ts`. _Requirements: 10.1, 10.4, 10.5_
 - [ ] 11. PDF pure helpers: `pdf/fit.ts` and `pdf/thumbnail-ladder.ts`, plus unit tests in `tests/unit/clicker-pdf-helpers.test.ts`. _Requirements: 7.1–7.3, 7.6, 8.3, 8.4_
 - [ ] 12. Property tests for the PDF helpers in `tests/property/clicker-pdf.property.test.ts`: Property 12, Property 13. _Requirements: 7.1, 7.2, 7.6, 8.4_
 - [ ] 13. PDF loader and renderer: `pdf/pdf-load-error.ts`, `pdf/load-pdf.ts` (worker bundled by Vite, local only, render with cancellation, thumbnail ladder), and `pdf/index.ts`. Typecheck must pass. _Requirements: 6.1–6.6, 7.1–7.5, 8.1–8.3, 8.5, 10.2–10.4_
