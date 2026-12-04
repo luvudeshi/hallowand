@@ -130,3 +130,37 @@ Glossary
 10.8 THE footer SHALL show a row of three small lit candles, hidden from screen readers.
 10.9 THE page SHALL add one more dry line near the cards, in the voice of `design.md`.
 10.10 ALL of this SHALL be drawn in code with token colours (6.1), SHALL animate only `transform` and `opacity` (2.9), and SHALL leave one focal element per screen.
+
+## Round 2: look and feel (issue #44)
+
+The owner asked for a much stronger look on every screen. The tone in `design.md` does not change. Where a line below disagrees with an earlier requirement, the line below wins, and it says so.
+
+### Requirement 11: The hero is real
+
+**User story:** As a judge with five seconds, I want to move something myself and see the phone move the planchette, so that I believe the idea before I read a word.
+
+11.1 WHEN the visitor moves the mouse or drags a finger anywhere on the page, THE drawn phone SHALL tilt towards the pointer and THE planchette SHALL move over the board to match. Left of the window's middle tilts left, right tilts right.
+11.2 WHEN the page is open on a phone that reports its own motion, THE drawn phone and the planchette SHALL follow the real tilt of that phone.
+11.3 THE page SHALL ask for motion access only where the browser needs a tap for it, with one quiet button in the words of `design.md`: "Tap to let the spirits feel your hand." and the small line "(this lets the page read motion)". IF access is refused, THEN the page SHALL say what still works.
+11.4 WHILE the visitor steers, THE planchette's window SHALL stay inside the board's border, THE phone SHALL never tilt past the maximum angle, and 2.14 SHALL still hold.
+11.5 WHEN the window rests on a letter for 350 ms, THE read-out SHALL add that letter. THE read-out SHALL keep the last eight letters.
+11.6 WHEN the visitor first steers, THE caption SHALL say "It moves." within 200 ms.
+11.7 WHEN nobody has steered for 6 seconds, THE planchette SHALL glide home and the loop of 2.3 SHALL start again.
+11.8 IF the visitor prefers reduced motion, THEN steering SHALL place the planchette on the nearest letter at once, with no glide, and with no input the still version SHALL show.
+11.9 THE steering maths (pointer to tilt, device tilt to tilt, tilt to board position, the follow step, the letter under the window, the read-out) SHALL be pure modules with no DOM.
+11.10 WHILE the illustration has not been drawn yet, THE stage SHALL show the planchette mark, a ring and one line in our voice. It SHALL never be an empty box.
+
+### Requirement 12: Depth, pictures, copy button, reveals
+
+**User story:** As a judge, I want a page that feels made: light with depth, real pictures of the apps, controls that answer.
+
+12.1 NO section SHALL be a flat dark band. THE page SHALL layer a vignette, a faint grain, a slow haze and one warm glow behind the thing that matters in each section. Ember SHALL still be spent on one button.
+12.2 THE Clicker card SHALL show a real picture of the running app, kept at `site/shots/clicker.png` (1280 x 720). This replaces 3.4 and 10.7 for that card.
+12.3 THE Last Ride card SHALL show the file `site/shots/last-ride.png` (or `.webp`, `.jpg`; 1280 x 720) WHEN that file exists. Until then IT SHALL show the drawn picture of 10.6. NO markup SHALL pretend to be a picture of the running app.
+12.4 EACH card SHALL have one clear button-like line that opens the app, and the whole card SHALL still be one link (3.6).
+12.5 THE code box SHALL have a "Copy" button. WHEN it is pressed, THE ten lines SHALL go to the clipboard and the button SHALL say "Copied" for 2 seconds. IF the clipboard is not available, THEN THE page SHALL select the code and say "Press Ctrl+C to copy".
+12.6 THE sample's colours SHALL be gentle: tints of the token colours mixed towards `--bone`, no full-strength ember in the code.
+12.7 WHILE motion is allowed and the script has run, EACH section SHALL fade and rise into place as it scrolls into view, in 400 ms or less, once. WITHOUT script, with reduced motion, or after 2.5 seconds at the latest, everything SHALL be visible.
+12.8 EVERY link and button SHALL answer a press (scale 0.97 in 80 ms where motion is allowed), and SHALL have a hover state and the 3 px focus ring of 8.2.
+12.9 WHEN the page is 375 px or 320 px wide, IT SHALL NOT scroll sideways and every link or button SHALL be at least 44 px tall.
+12.10 THE ids, classes, labels and links that the round 1 tests use SHALL stay. Any that change SHALL be listed in the pull request.
