@@ -5,7 +5,7 @@ import { COPY } from '../../kit/src/pad/copy';
 import { applyPatch, displayLabel, keepValues, meterFraction, readoutText, safeImageSrc } from '../../kit/src/pad/display';
 import { nextSide, rotateInsets, rotationFor, stageSize, toStage, toViewport } from '../../kit/src/pad/geometry';
 import { zoneKit, type ZoneTouch } from '../../kit/src/pad/kit-adapter';
-import { MIN_ZONE, STRIP_H, hitTest, planLayout } from '../../kit/src/pad/plan';
+import { MIN_ZONE, STRIP_H, hitTest, noticeHeight, planLayout } from '../../kit/src/pad/plan';
 import { readQuery } from '../../kit/src/pad/query';
 import { CLICKER_LAYOUT, LAST_RIDE_LAYOUT } from '../../kit/src/pad/sample-layouts';
 import type { DisplaySpec, PadEvents, PadLayout, ZoneSpec } from '../../kit/src/types';
@@ -203,6 +203,26 @@ describe('planLayout: other shapes (kit-pad 4.3, 4.4)', () => {
     const plan = planLayout({ ...base, display: [{ id: 'n', kind: 'notes' }] }, { w: 400, h: 800 }, NO_INSETS, 1);
     expect(plan.zones).toEqual([]);
     expect(plan.panel).toEqual({ x: 0, y: STRIP_H, w: 400, h: 800 - STRIP_H });
+  });
+
+  it('gives a notice its own row under the strip, and moves everything else down (kit-pad 2.5)', () => {
+    expect(planLayout(CLICKER_LAYOUT, { w: 390, h: 844 }, NO_INSETS, 1).notice).toBeNull();
+    const tall = planLayout(CLICKER_LAYOUT, { w: 390, h: 844 }, NO_INSETS, 1, true);
+    expect(tall.notice).toEqual({ x: 0, y: STRIP_H, w: 390, h: 88 });
+    expect(tall.panel?.y).toBe(STRIP_H + 88);
+    for (const zone of tall.zones) {
+      expect(zone.rect.y).toBeGreaterThanOrEqual((tall.panel?.y ?? 0) + (tall.panel?.h ?? 0));
+      expect(zone.inner.h).toBeGreaterThanOrEqual(MIN_ZONE);
+    }
+    const wide = planLayout(LAST_RIDE_LAYOUT, { w: 844, h: 390 }, NO_INSETS, 1, true);
+    expect(wide.notice).toEqual({ x: 0, y: STRIP_H, w: 844, h: 40 });
+    expect(wide.panel).toEqual({ x: 248, y: 84, w: 348, h: 306 });
+    expect(wide.zones.map((z) => z.rect.y)).toEqual([84, 84]);
+    expect([noticeHeight(419), noticeHeight(420), noticeHeight(799), noticeHeight(800)]).toEqual([88, 64, 64, 40]);
+    // A notch on the turned stage narrows the safe width, so the line may need two rows.
+    expect(planLayout(LAST_RIDE_LAYOUT, { w: 390, h: 844 }, { top: 47, right: 0, bottom: 34, left: 0 }, 1, true).notice).toEqual({ x: 47, y: 44, w: 763, h: 64 });
+    // With no room at all the row is simply empty.
+    expect(planLayout(CLICKER_LAYOUT, { w: 390, h: 60 }, NO_INSETS, 1, true).notice).toEqual({ x: 0, y: 44, w: 390, h: 16 });
   });
 
   it('survives a stage of no size', () => {
