@@ -228,7 +228,7 @@ Each property is a fast-check test with `numRuns ≥ 200` in `tests/property/`, 
 | 22 | Zone: a tap is emitted for a `tap` zone if and only if the pointer was released at most 250 ms after going down, never left the zone, and was not cancelled. | 7.5, 7.6 |
 | 23 | Zone: after any sequence of touches followed by `releaseAll`, `down` and `up` counts are equal for every `hold` zone, and the state is empty. | 7.4, 7.9, 7.10 |
 | 24 | Zone: `tap` zones never emit `down` or `up`; `hold` zones never emit `tap`. | 7.7 |
-| 25 | Throttle: for any strictly increasing timestamps with interval `I`, the number of emissions within any span of `D` ms is at most `floor(D / I) + 1`. | 8.10 |
+| 25 | Throttle: for any strictly increasing timestamps with interval `I`, the emitted times `e` satisfy `e[j] − e[0] ≥ j·I`, and for any `i < j`, `e[j] − e[i] ≥ (j − i − 1)·I`. So a span of `D` ms from the first frame holds at most `floor(D / I) + 1` frames, and any span at most `floor(D / I) + 2`. | 8.10 |
 | 26 | Assembler: emitted frames have `seq` 0, 1, 2, … with no gaps, and `up` equals `upVector(beta, gamma)`. | 8.5, 8.6 |
 | 27 | High-pass: for a constant input, the output magnitude after enough steps is below 1e-6. | 8.14 |
 | 28 | `calibrate` picks `r` from the sign of `up[0]` for landscape, and `(1,0,0)` for portrait. | 3.2–3.5 |
