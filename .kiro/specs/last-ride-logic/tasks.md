@@ -2,7 +2,7 @@
 
 Work in order. Tick a task when its code and tests are in and `npm run typecheck` and `npm test` are green. Design: `design.md`. Requirements: `requirements.md`.
 
-- [ ] 1. Constants and types
+- [x] 1. Constants and types
   - Create `constants.ts` (table in `design.md`) and `types.ts` (interfaces in `design.md`).
   - _Requirements: 2.1, 3.3, 4.5, 6.4, 7.1, 8.1_
 - [ ] 2. Seeded randomness
