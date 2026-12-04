@@ -168,3 +168,4 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 2. WHEN Point is switched on in a Sideways design, THE design SHALL become Upright.
 3. WHILE Point is on, Sideways SHALL NOT be pickable, and a short line SHALL say why. WHEN Point goes off, Sideways SHALL be pickable again.
 4. Nothing in the kit's types, session, gesture or ghost pose code SHALL change. A layout written by hand may still be sideways with Point.
+5. THE Sideways option SHALL stay reachable by keyboard while it cannot be picked, and name the line that says why. THE focus ring on a Held or Accent option SHALL show whole, not cut by the box around the options.

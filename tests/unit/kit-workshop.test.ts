@@ -135,6 +135,7 @@ describe('edits (requirement 2)', () => {
       { type: 'zone-area', index: 4, area: 'full' },
       { type: 'zone-mode', index: 0, mode: 'hold' },
       { type: 'readout-kind', index: 0, kind: 'meter' },
+      { type: 'motion', motion: 'point', on: false }, // a design with Point stays upright (requirement 15)
       { type: 'orientation', value: 'landscape' },
       { type: 'theme', value: 'ember' },
     );

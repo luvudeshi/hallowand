@@ -20,6 +20,7 @@ export const COPY = {
   accentOptions: { ember: 'Ember', spectral: 'Spectral' },
   motions: 'Motions',
   motionNames: { tilt: 'Tilt', point: 'Point', shake: 'Shake' },
+  pointUpright: 'Point holds the phone like a remote, so the pad stays upright.',
   buttons: 'Buttons',
   addButton: 'Add button',
   readouts: 'Read-outs',

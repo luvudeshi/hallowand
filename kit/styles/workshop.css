@@ -438,6 +438,18 @@ body::before {
   box-shadow: inset 0 -2px 0 var(--ember);
 }
 
+/* The box around the options cuts anything outside it, so the focus ring is drawn inside. */
+.ws-seg__opt:focus-visible {
+  outline-offset: -3px;
+}
+
+/* An option that cannot be picked now. Only its word is dimmed, so its focus ring stays
+   at full strength. A note beside it says why. */
+.ws-seg__opt[aria-disabled='true'] {
+  color: color-mix(in srgb, var(--bone-dim) 60%, var(--ink));
+  cursor: default;
+}
+
 .ws-seg--accent .ws-seg__opt::before {
   content: '';
   width: 12px;

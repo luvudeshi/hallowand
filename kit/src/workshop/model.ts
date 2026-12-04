@@ -155,6 +155,15 @@ function newZoneArea(zones: readonly ZoneSpec[]): ZoneSpec['area'] {
   return NEW_ZONE_AREAS.find((area) => !zones.some((z) => z.area === area)) ?? 'right';
 }
 
+/**
+ * Whether the design may be held sideways. Point is for a phone held like a remote, top edge
+ * towards the screen (sensors.md), and a sideways pad is held like a wheel, so a design with
+ * Point stays upright.
+ */
+export function sidewaysAllowed(design: Pick<Design, 'gestures'>): boolean {
+  return !design.gestures.includes('point');
+}
+
 /** One edit. Never throws: an edit that makes no sense gives the design back unchanged. */
 export function reduceDesign(design: Design, action: DesignAction): Design {
   switch (action.type) {
@@ -163,7 +172,9 @@ export function reduceDesign(design: Design, action: DesignAction): Design {
     case 'app':
       return { ...design, app: cleanText(action.name, MAX_APP, DEFAULT_APP) };
     case 'orientation':
-      return action.value === 'portrait' || action.value === 'landscape' ? { ...design, orientation: action.value } : design;
+      if (action.value !== 'portrait' && action.value !== 'landscape') return design;
+      if (action.value === 'landscape' && !sidewaysAllowed(design)) return design;
+      return { ...design, orientation: action.value };
     case 'theme':
       return action.value === 'ember' || action.value === 'spectral' ? { ...design, theme: action.value } : design;
     case 'motion': {
@@ -171,7 +182,9 @@ export function reduceDesign(design: Design, action: DesignAction): Design {
       const on = new Set(design.gestures);
       if (action.on) on.add(action.motion);
       else on.delete(action.motion);
-      return { ...design, gestures: MOTIONS.filter((m) => on.has(m)) };
+      const gestures = MOTIONS.filter((m) => on.has(m));
+      // Point is held like a remote, so the pad turns upright with it.
+      return gestures.includes('point') ? { ...design, gestures, orientation: 'portrait' } : { ...design, gestures };
     }
     case 'add-zone': {
       if (design.zones.length >= MAX_ZONES) return design;

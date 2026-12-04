@@ -111,6 +111,31 @@ describe('workshop.css', () => {
   });
 });
 
+// The two-way switches (Held, Accent). Spec: .kiro/specs/kit-workshop/ (requirement 15.3, 15.5).
+describe('workshop.css: an option that cannot be picked, and the focus ring of a switch', () => {
+  const rule = (selector: string): Rule | undefined => rules.find((r) => r.selector === selector && r.inside.length === 0);
+
+  it('dims an option marked aria-disabled and takes its pointer away (15.3)', () => {
+    const off = rule(".ws-seg__opt[aria-disabled='true']");
+    expect(off?.decls).toContainEqual(['cursor', 'default']);
+    expect(off?.decls.find(([p]) => p === 'color')?.[1]).toMatch(/^color-mix\(in srgb, var\(--bone-dim\) \d+%, var\(--ink\)\)$/);
+  });
+
+  it('does not hide it or take it out of the Tab order (15.5)', () => {
+    const off = rule(".ws-seg__opt[aria-disabled='true']");
+    const props = off?.decls.map(([p]) => p) ?? [];
+    expect(props).not.toContain('display');
+    expect(props).not.toContain('visibility');
+    expect(props).not.toContain('pointer-events');
+    expect(props).not.toContain('opacity'); // opacity would dim the focus ring too
+  });
+
+  it('draws the focus ring inside the option, where the box cannot cut it (15.5)', () => {
+    expect(rule('.ws-seg')?.decls).toContainEqual(['overflow', 'hidden']);
+    expect(rule('.ws-seg__opt:focus-visible')?.decls).toContainEqual(['outline-offset', '-3px']);
+  });
+});
+
 // The controls under the preview phone. Spec: .kiro/specs/kit-workshop/ (requirement 13.1, 13.2).
 describe('workshop.css: the controls row with three motions', () => {
   const decl = (selector: string, prop: string): string | undefined => rules.find((r) => r.selector === selector && r.inside.length === 0)?.decls.find(([p]) => p === prop)?.[1];
