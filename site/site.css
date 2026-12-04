@@ -1422,6 +1422,10 @@ h3 {
     justify-content: center;
   }
 
+  .hero-text .note {
+    max-width: 46rem;
+  }
+
   /* What the planchette spelled, then how to steer it, on one line under the board. */
   .seance figcaption {
     display: flex;
