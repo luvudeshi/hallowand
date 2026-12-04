@@ -20,8 +20,8 @@ export interface TrailSegment {
   readonly width: number;
 }
 
-export const TRAIL_MS = 280;
-export const TRAIL_MAX_POINTS = 48;
+export const TRAIL_MS = 420;
+export const TRAIL_MAX_POINTS = 64;
 export const LASER_IDLE_MS = 3000;
 export const LASER_FADE_MS = 400;
 export const LASER_MIN_RADIUS = 6;

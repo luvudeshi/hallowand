@@ -30,7 +30,7 @@ On the page:
 | `←` `↑` `PageUp` `Backspace` | Previous slide |
 | `Home` / `End` | First / last slide |
 | Move the mouse | The laser. It reaches the whole screen, not just the slide |
-| Hold the mouse button | Draw on the slide |
+| Hold the mouse button and drag | Draw on the slide |
 | `C` | Clear the ink on this slide |
 | `S` | Spotlight on or off |
 | `[` / `]` | Smaller / larger spotlight |

@@ -37,7 +37,7 @@ Glossary
 2.3 WHEN the stage changes size, the device pixel ratio changes, or fullscreen is entered or left, THE view SHALL re-render the current slide and resize the overlay to match.
 2.4 WHEN the current slide changes, THE view SHALL cross-fade from the old slide to the new one in 240 ms using opacity only.
 2.5 WHERE the user prefers reduced motion, THE view SHALL swap slides with no fade.
-2.6 WHEN several slide changes arrive before a render finishes, THE view SHALL end on the last one requested.
+2.6 WHEN several slide changes arrive before a render finishes, THE view SHALL end on the last one requested. WHEN a slide change arrives while a cross-fade is still running, THE view SHALL finish that fade at once before drawing, so a canvas that is still visible is never redrawn and nothing flashes.
 2.7 THE fitting of a slide into the stage SHALL be a pure function that returns a rectangle inside the stage for any positive stage size and aspect ratio.
 2.8 IF a slide fails to render, THEN THE view SHALL keep the last drawn slide, stay responsive, and write one warning line prefixed `[planchette]`.
 2.9 WHEN "Close deck" is used, THE app SHALL release the deck, close the pad and return to the start screen.
@@ -48,7 +48,7 @@ Glossary
 
 3.1 WHEN a `point` event arrives from the pad or the mouse moves over the stage, THE laser SHALL move to that stage point. The laser SHALL be able to reach every part of the stage, including the letterbox bars.
 3.2 THE laser dot SHALL be drawn in `--spectral` with a dark `--ink` outline, so that it is visible on white slides.
-3.3 THE laser SHALL leave a soft trail of its recent positions that fades from the newest point to the oldest and disappears within 280 ms.
+3.3 THE laser SHALL leave a soft trail of its recent positions that fades from the newest point to the oldest and disappears within 420 ms. The trail SHALL read as a soft glow (a will-o'-the-wisp), with a faint dark layer under it so it shows on a white slide.
 3.4 THE trail SHALL hold at most 48 points and SHALL drop points older than its lifetime.
 3.5 WHERE the user prefers reduced motion, THE laser SHALL be drawn with no trail.
 3.6 WHEN a `point` event reports `onScreen: false`, or the mouse leaves the window, THE laser SHALL hide.
@@ -100,8 +100,8 @@ Glossary
 **User story:** As a presenter, I want to tell the pointer where straight ahead is, so that the dot lands where I aim.
 
 7.1 WHEN `R` is pressed, the `recenter` zone is tapped or the Re-centre control is used, THE app SHALL call `pad.recenter()` if a pad is connected and SHALL move the laser to the centre of the stage.
-7.2 WHEN the presenter view opens and no re-centre has ever been done in this browser, THE view SHALL show a small hint, "Aim at the centre and tap re-centre.", with a target mark at the centre of the stage.
-7.3 WHEN a re-centre happens or the hint is dismissed, THE hint SHALL go away and SHALL NOT be shown again in this browser.
+7.2 WHILE a phone is connected and no re-centre has ever been done with a phone in this browser, THE view SHALL show a small hint, "Aim at the centre and tap re-centre.", in the bottom right corner above the chrome, with a target mark at the centre of the stage. WHILE no phone is connected, THE view SHALL show neither. The hint card SHALL never cover the middle of the slide.
+7.3 WHEN a re-centre happens while the hint is showing, or the hint is dismissed with "Got it" or `Esc`, THE hint and the target mark SHALL go away and SHALL NOT be shown again in this browser. A re-centre with no phone connected SHALL NOT use the hint up.
 7.4 IF browser storage is unavailable, THEN THE hint SHALL still work for the session and SHALL NOT throw.
 
 ## Requirement 8: Keyboard and mouse always work
@@ -145,6 +145,8 @@ Glossary
 11.2 All copy SHALL follow `design.md`: sentence case, no exclamation marks, no emoji, never blame the user, numbers and keys in mono.
 11.3 All art (the planchette mark, the laser, the target) SHALL be drawn in code.
 11.4 Animations SHALL change only `transform` and `opacity`.
+11.5 THE start screen SHALL carry the Halloween dressing: a full moon behind the heading with bats across it, a cobweb in the top right corner, low fog along the bottom, and a lit candle in the drop area. All of it SHALL be drawn in code from the tokens, SHALL be hidden from assistive technology, SHALL take no clicks, and SHALL stand still WHERE the user prefers reduced motion. THE presenter stage SHALL carry none of it.
+11.6 THE start screen SHALL fit one 1280 × 720 window with no scroll, with every piece of text a person must read (key caps and their labels included) at 18 CSS pixels or more.
 
 ## Requirement 12: Structure
 

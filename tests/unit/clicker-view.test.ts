@@ -30,6 +30,7 @@ import { CHROME_AWAKE_MS, chromeVisible } from '../../apps/clicker/src/view/pres
 import { HINT_KEY, markHintDone, shouldShowHint } from '../../apps/clicker/src/view/hint';
 import { parseHex, toRgba } from '../../apps/clicker/src/view/color';
 import { forgetNotes, type KeyedStorage } from '../../apps/clicker/src/view/forget';
+import { cobwebPath } from '../../apps/clicker/src/view/decor';
 import {
   MESSAGE_NO_READER,
   MESSAGE_WOULD_NOT_OPEN,
@@ -170,9 +171,9 @@ describe('laser trail', () => {
 });
 
 describe('spotlight', () => {
-  it('is a fifth of the shorter side at scale 1', () => {
-    expect(spotlightRadius({ width: 1280, height: 720 }, 1)).toBeCloseTo(144, 9);
-    expect(spotlightRadius({ width: 720, height: 1280 }, 1)).toBeCloseTo(144, 9);
+  it('is 22 percent of the shorter side at scale 1', () => {
+    expect(spotlightRadius({ width: 1280, height: 720 }, 1)).toBeCloseTo(158.4, 9);
+    expect(spotlightRadius({ width: 720, height: 1280 }, 1)).toBeCloseTo(158.4, 9);
   });
 
   it('stops at half the shorter side and at 48 px', () => {
@@ -548,5 +549,59 @@ describe('adapter', () => {
     const eager = code.split('\n').filter((line) => /^(?:import|export)\s(?!type\b).*from\s+['"]\.\.\/pdf['"]/.test(line));
     expect(eager).toEqual([]);
     expect(code).toMatch(/await import\('\.\.\/pdf'\)/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Start screen decoration (clicker-view 11.3, 11.5)
+// ---------------------------------------------------------------------------
+
+describe('cobwebPath', () => {
+  it('spins every spoke from the corner and joins neighbours on every ring', () => {
+    const path = cobwebPath(240, 6, 5);
+    const moves = path.match(/M/g) ?? [];
+    expect(moves.length).toBe(6 + 5 * 5);
+    expect(path.match(/M240 0L/g)?.length).toBe(6);
+    expect(path.match(/Q/g)?.length).toBe(25);
+  });
+
+  it('stays inside its box and writes only plain numbers', () => {
+    const path = cobwebPath(240, 6, 5);
+    const numbers = (path.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    expect(numbers.length).toBeGreaterThan(0);
+    for (const n of numbers) {
+      expect(n).toBeGreaterThanOrEqual(0);
+      expect(n).toBeLessThanOrEqual(240);
+    }
+    expect(path).toMatch(/^[MLQ\d. ]+$/);
+  });
+
+  it('still draws something sensible with too few spokes', () => {
+    expect(cobwebPath(100, 0, 1).match(/M100 0L/g)?.length).toBe(2);
+  });
+});
+
+describe('start screen and decoration source rules', () => {
+  const css = readFileSync(join(VIEW_DIR, 'clicker.css'), 'utf8');
+
+  it('animates only transform and opacity', () => {
+    const frames = [...css.matchAll(/@keyframes[^{]+\{([\s\S]*?\})\s*\}/g)].map((m) => m[1] ?? '');
+    expect(frames.length).toBeGreaterThanOrEqual(4);
+    for (const body of frames) {
+      const properties = [...body.matchAll(/([a-z-]+)\s*:/g)].map((m) => m[1]);
+      for (const property of properties) expect(['transform', 'opacity']).toContain(property);
+    }
+  });
+
+  it('keeps every animation and transition inside prefers-reduced-motion: no-preference', () => {
+    const motionStart = css.indexOf('@media (prefers-reduced-motion: no-preference)');
+    expect(motionStart).toBeGreaterThan(0);
+    const before = css.slice(0, motionStart);
+    expect(before).not.toMatch(/^\s*(?:animation|transition)[a-z-]*\s*:/m);
+  });
+
+  it('keeps the decoration out of the presenter stage', () => {
+    const presenter = readFileSync(join(VIEW_DIR, 'presenter.ts'), 'utf8');
+    expect(presenter).not.toMatch(/decor/);
   });
 });

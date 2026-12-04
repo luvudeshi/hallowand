@@ -115,7 +115,18 @@ body {
 
 /* ---------- start screen ---------- */
 
+/* The wrap holds the decoration behind the content and clips it, so fog and
+   cobweb never add a scroll bar. */
+.ck-start-wrap {
+  position: relative;
+  min-height: 100dvh;
+  overflow: hidden;
+  isolation: isolate;
+}
+
 .ck-start {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   align-items: center;
@@ -123,7 +134,8 @@ body {
   max-width: 1320px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: clamp(24px, 5vw, 72px);
+  /* Short on purpose: the whole screen fits 1280 x 720 with no scroll. */
+  padding: clamp(20px, 4vh, 48px) clamp(24px, 5vw, 72px);
 }
 
 .ck-home {
@@ -154,9 +166,9 @@ body {
 
 .ck-title {
   max-width: 15em;
-  margin: 28px 0 20px;
+  margin: 20px 0 16px;
   font-family: var(--font-display);
-  font-size: clamp(2.25rem, 4.4vw, 3.75rem);
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
   font-weight: 600;
   line-height: 1.08;
   letter-spacing: -0.01em;
@@ -165,22 +177,24 @@ body {
 
 .ck-lead {
   max-width: 32em;
-  margin: 0 0 40px;
+  margin: 0 0 24px;
   font-size: 1.25rem;
   text-wrap: pretty;
 }
 
 .ck-keys-title {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   color: var(--bone-dim);
   font-size: 1.125rem;
   font-weight: 500;
 }
 
+/* Two keys to a row: key, what it does, key, what it does. */
 .ck-keys {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 10px 18px;
+  grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
   margin: 0;
 }
 
@@ -191,8 +205,7 @@ body {
 
 .ck-keys dd {
   margin: 0;
-  align-self: center;
-  color: var(--bone-dim);
+  color: var(--bone);
 }
 
 .ck-drop {
@@ -201,7 +214,7 @@ body {
   align-content: center;
   justify-items: start;
   gap: 18px;
-  min-height: 380px;
+  min-height: min(380px, calc(100dvh - 96px));
   padding: clamp(24px, 4vw, 48px);
   border: 2px dashed color-mix(in srgb, var(--bone-dim) 45%, transparent);
   border-radius: var(--radius);
@@ -287,6 +300,205 @@ body {
   .ck-drop {
     min-height: 300px;
   }
+
+  /* On a narrow page the heading fills the top, so the moon and bats step out. */
+  .ck-sky {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .ck-keys {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+
+  .ck-candle {
+    display: none;
+  }
+}
+
+/* ---------- start screen decoration ----------
+   Drawn in view/decor.ts. Decoration only: it sits behind the content, takes no
+   clicks, and keeps clear of small text. The slide stage has none of it. */
+
+.ck-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* A full moon rising behind the heading, with three bats across its top.
+   It hangs from the text column, so it stays with the heading at any window size. */
+.ck-start-about {
+  position: relative;
+}
+
+.ck-sky {
+  position: absolute;
+  top: -200px;
+  left: calc(70% - 260px);
+  z-index: -1;
+  width: 520px;
+  height: 520px;
+  pointer-events: none;
+}
+
+.ck-moon {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    color-mix(in srgb, var(--bone) 17%, transparent) 0,
+    color-mix(in srgb, var(--bone) 15%, transparent) 33%,
+    color-mix(in srgb, var(--bone) 6%, transparent) 34%,
+    transparent 100%
+  );
+}
+
+.ck-bat {
+  position: absolute;
+  display: block;
+}
+
+.ck-bat-shape {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ck-bat-body {
+  fill: var(--ink);
+}
+
+.ck-bat-a {
+  top: 206px;
+  left: 252px;
+  width: 54px;
+}
+
+.ck-bat-b {
+  top: 186px;
+  left: 318px;
+  width: 32px;
+  transform: rotate(-12deg);
+}
+
+.ck-bat-c {
+  top: 232px;
+  left: 204px;
+  width: 26px;
+  transform: rotate(10deg);
+}
+
+.ck-cobweb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: clamp(140px, 19vw, 240px);
+  height: auto;
+  opacity: 0.4;
+}
+
+.ck-cobweb-thread {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+/* Low fog along the bottom edge. Two layers, twice the width of the page, each
+   a row of soft patches that repeats, so sliding one by half its width loops. */
+.ck-fog {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 190px;
+  overflow: hidden;
+  background: linear-gradient(to top, color-mix(in srgb, var(--bone-dim) 7%, transparent), transparent);
+}
+
+.ck-fog-layer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 200%;
+  background-repeat: repeat-x;
+  background-size: 50% 100%;
+}
+
+.ck-fog-near {
+  background-image:
+    radial-gradient(ellipse 22% 46% at 24% 84%, color-mix(in srgb, var(--bone-dim) 9%, transparent), transparent 70%),
+    radial-gradient(ellipse 26% 52% at 52% 100%, color-mix(in srgb, var(--bone-dim) 8%, transparent), transparent 70%),
+    radial-gradient(ellipse 20% 40% at 78% 88%, color-mix(in srgb, var(--bone-dim) 9%, transparent), transparent 70%);
+}
+
+.ck-fog-far {
+  background-image:
+    radial-gradient(ellipse 24% 38% at 30% 100%, color-mix(in srgb, var(--spectral) 4%, transparent), transparent 70%),
+    radial-gradient(ellipse 22% 44% at 70% 92%, color-mix(in srgb, var(--bone-dim) 7%, transparent), transparent 70%);
+}
+
+/* The candle stands in the corner of the drop area. Text keeps clear of it. */
+.ck-drop > p {
+  max-width: calc(100% - 64px);
+}
+
+.ck-candle {
+  position: absolute;
+  right: clamp(16px, 3vw, 36px);
+  bottom: 22px;
+  width: 44px;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.ck-candle-glow {
+  fill: var(--ember);
+  opacity: 0.16;
+}
+
+.ck-candle-base {
+  fill: var(--ink-3);
+}
+
+.ck-candle-body {
+  fill: var(--bone-dim);
+}
+
+.ck-candle-drip {
+  fill: var(--bone);
+}
+
+.ck-candle-wick {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.ck-candle-flame {
+  fill: var(--ember);
+}
+
+.ck-candle-heart {
+  fill: var(--bone);
+}
+
+.ck-candle-flame,
+.ck-candle-heart,
+.ck-candle-glow {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.ck-candle-glow {
+  transform-origin: 50% 50%;
 }
 
 /* ---------- presenter stage ---------- */
@@ -375,20 +587,20 @@ body {
   margin-top: -1px;
 }
 
+/* Bottom right, above the bar. It never sits over the middle of the slide. */
 .ck-hint {
   position: absolute;
-  bottom: 96px;
-  left: 50%;
+  right: 16px;
+  bottom: 88px;
   z-index: 8;
   display: grid;
   justify-items: start;
   gap: 8px;
-  width: min(460px, calc(100% - 32px));
+  width: min(400px, calc(100% - 32px));
   padding: 18px 20px;
   border: 1px solid color-mix(in srgb, var(--bone-dim) 35%, transparent);
   border-radius: var(--radius);
   background: var(--ink-2);
-  transform: translateX(-50%);
   cursor: auto;
 }
 
@@ -647,5 +859,86 @@ body {
 
   .ck-drop-mark {
     transition: transform 240ms var(--ease);
+  }
+
+  /* Start screen decoration. With reduced motion all of it stands still. */
+  .ck-fog-near {
+    animation: ck-fog-drift 70s linear infinite;
+  }
+
+  .ck-fog-far {
+    animation: ck-fog-drift 110s linear infinite reverse;
+  }
+
+  .ck-bat-shape {
+    animation: ck-bat-bob 3.6s ease-in-out infinite alternate;
+  }
+
+  .ck-bat-b .ck-bat-shape {
+    animation-duration: 2.9s;
+    animation-delay: -1.2s;
+  }
+
+  .ck-bat-c .ck-bat-shape {
+    animation-duration: 4.4s;
+    animation-delay: -2.1s;
+  }
+
+  .ck-candle-flame,
+  .ck-candle-heart {
+    animation: ck-flame 1.7s ease-in-out infinite alternate;
+  }
+
+  .ck-candle-glow {
+    animation: ck-glow 2.3s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ck-fog-drift {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes ck-bat-bob {
+  from {
+    transform: translateY(0) scaleY(1);
+  }
+
+  to {
+    transform: translateY(-7px) scaleY(0.86);
+  }
+}
+
+@keyframes ck-flame {
+  0% {
+    transform: scale(1, 1) rotate(-2deg);
+    opacity: 1;
+  }
+
+  55% {
+    transform: scale(0.94, 1.06) rotate(2deg);
+    opacity: 0.92;
+  }
+
+  100% {
+    transform: scale(1.04, 0.95) rotate(-1deg);
+    opacity: 1;
+  }
+}
+
+@keyframes ck-glow {
+  from {
+    transform: scale(1);
+    opacity: 0.14;
+  }
+
+  to {
+    transform: scale(1.12);
+    opacity: 0.2;
   }
 }
