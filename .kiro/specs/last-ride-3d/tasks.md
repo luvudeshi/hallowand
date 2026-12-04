@@ -35,3 +35,10 @@
   - [x] 6.2 `palette3d.ts`: `LOOKS3` and `nextLook`; `sky.ts`: `tint`. _Requirements: 11.2_
   - [x] 6.3 `renderer3d.ts`: the C and V keys. _Requirements: 11.1, 11.2, 11.3_
   - [x] 6.4 Seen in the browser: both views and all three looks. _Requirements: 11.1, 11.2_
+
+- [ ] 7. Feel (#61)
+  - [x] 7.1 `track.ts`: `TURN` 0.03. _Requirements: 12.1_
+  - [x] 7.2 `actors.ts`: rival spin and the player's hit wobble. _Requirements: 12.2, 12.3, 12.6_
+  - [ ] 7.3 (Dropped for the deadline.) `particles.ts`: streaks follow speed, with a punch at the start of a boost. _Requirements: 12.4, 12.6_
+  - [ ] 7.4 (Dropped for the deadline.) `camera.ts`: optional `speed` widens the field of view; Property 12. _Requirements: 12.5, 12.6_
+  - [ ] 7.5 Seen in the browser at 1280x720: a full lap, a ram, a lantern, a drift through a bend. _Requirements: 12.1 to 12.4_

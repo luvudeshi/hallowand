@@ -71,6 +71,15 @@ export const BUMP_PUSH_SECONDS = 0.25;
 export const BUMP_PACE = 0.9;
 export const BUMP_SECONDS = 0.5;
 
+// Feel (#61)
+export const SPIN_SECONDS = 0.9; // a rammed rival spins once, this long
+export const SPIN_PACE = 0.45; // share of its target speed while it spins
+export const SPIN_DECEL = 16; // m/s² it slows at while it spins
+export const STRAIGHT_CHARGE = 1; // a drift on the straight charges at the full rate (1 / CHARGE_SECONDS)
+export const BEND_CHARGE = 1; // added share for a drift into a full bend: twice as fast
+export const LANTERN_KICK_SECONDS = 0.7; // a lantern's small burst
+export const BOOST_EASE_SECONDS = 0.4; // a burst eases out over its last this many seconds
+
 // Two players (#53)
 export const DUEL_RIVALS = 6; // rivals in a two-player race: eight karts in all
 export const SEAT_NAMES: readonly [string, string] = ['Player 1', 'Player 2'];

@@ -51,7 +51,7 @@ export function newHints(seed = 0): HintState {
 export function hintCopy(kind: HintKind, phone: boolean, name = '', place = 1, racers = 8): { label: string; text: string } {
   switch (kind) {
     case 'drift':
-      return { label: 'Drift', text: 'Hold a hard turn to drift' };
+      return { label: 'Drift', text: 'Hold a hard turn' };
     case 'boost':
       return { label: 'Soul boost ready', text: phone ? 'Shake to spend it' : 'Press Space to spend it' };
     case 'brake':
@@ -90,14 +90,17 @@ export function stepHints(state: HintState, snapshot: RideSnapshot, world: HintW
   if (snapshot.countdown > 0 || snapshot.finished || snapshot.gameOver) {
     return { ...s, time: now, position, card: null };
   }
+  // A running boost fills the screen with speed; no card talks over it. A card that was
+  // up is put away, and the next one waits for a quiet gap after the boost ends.
+  if (snapshot.boosting) {
+    return { ...s, time: now, position, card: null, freeAt: Math.max(s.freeAt, now + HINT_GAP) };
+  }
 
   let active = s.card;
   let freeAt = s.freeAt;
   if (active) {
     const done =
-      (active.kind === 'drift' && snapshot.drifting) ||
-      (active.kind === 'boost' && snapshot.boosting) ||
-      (active.kind === 'brake' && world.bend >= SHARP_BEND);
+      (active.kind === 'drift' && snapshot.drifting) || (active.kind === 'brake' && world.bend >= SHARP_BEND);
     if (done && active.until > now + HINT_DONE) active = { ...active, until: now + HINT_DONE };
     if (now >= active.until) {
       active = null;
@@ -118,7 +121,7 @@ export function stepHints(state: HintState, snapshot: RideSnapshot, world: HintW
         next = card(`pass:${rival.id}`, 'pass', hintCopy('pass', world.phone, rival.name, position, snapshot.racers), now, PASS_SECONDS);
       }
     }
-    if (!next && fresh('boost') && snapshot.boostTier > 0 && !snapshot.boosting) {
+    if (!next && fresh('boost') && snapshot.boostTier > 0) {
       next = card('boost', 'boost', hintCopy('boost', world.phone), now, HINT_SECONDS);
     }
     if (!next && fresh('brake') && world.bendAhead >= SHARP_BEND && world.bend < SHARP_BEND && speed >= top * 0.6) {

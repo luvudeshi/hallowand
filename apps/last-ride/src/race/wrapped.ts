@@ -5,6 +5,7 @@ import { MAX_DT, step } from '../logic';
 import type { GameEvent, GameInput, GameState } from '../logic';
 
 export {
+  CURVE_MAX,
   CURVE_PUSH,
   GHOST_LIMIT,
   HEARSE_HALF_LENGTH,

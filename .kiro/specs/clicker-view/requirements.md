@@ -178,3 +178,17 @@ The owner asked for a much stronger look on every screen. The tone of `.kiro/ste
 13.12 THE laser trail SHALL thin and fade along its length with an ease-out curve. Ink strokes SHALL taper at both ends. The width of a stroke at each point SHALL be a pure function, between a floor above 0 and 1. A stroke SHALL take its points from one source: while the mouse draws, points from the phone wait; while a real phone draws, mouse points wait; and while the virtual phone is connected the laser follows the mouse itself, not the copy the virtual phone sends a moment later. Which source may lead SHALL be a pure function, and for any state at least one source may.
 13.13 Every button SHALL answer: a hover state, a pressed state (scale 0.97 over 80 ms; a colour change only WHERE the user prefers reduced motion), and a 3 px `--spectral` focus ring with a 3 px offset.
 13.14 Every button label, `aria-label`, role and class name that the tests, the phone layout or the kit use SHALL stay as it is. Any that must change SHALL be listed in the task notes.
+
+## Requirement 14: Cards and the ghost phone keep off the slide (issue #75)
+
+At 1280 x 720 with the virtual phone shown, the lesson cards sat in the middle of the slide and cut its text, the phone covered the right edge of the slide, and the cards came one after another, each with its own "Got it". Where a line here differs from Requirements 7, 10 and 13, this one wins.
+
+**User story:** As a presenter, I want the slide to stay fully readable while Clicker teaches me and while the virtual phone is on screen, so that the room always sees my whole slide.
+
+14.1 THE presenter view SHALL show at most one card at a time: the re-centre hint or one lesson card, never both. Which card shows SHALL be a pure function of the hint state, the pad, the lessons done and what else is open.
+14.2 THE hint and the lesson card SHALL sit in the bottom left corner, above the chrome, with their text and their "Got it" on one row. THE card SHALL NOT cover any text of the sample deck's six slides at 1280 x 720, with the virtual phone shown or hidden.
+14.3 WHEN "Got it" is pressed on a lesson card, THE presenter view SHALL put away that lesson and every lesson after it, in this browser. A control used for the first time still teaches its own lesson as in 13.9. The keys sheet of 13.10 still lists every key.
+14.4 WHILE the pad is the virtual phone (`pad.kind === 'virtual'`), THE presenter view SHALL NOT show the re-centre hint or its target, because the mouse already aims.
+14.5 WHILE the kit's virtual phone is shown (not hidden), THE slide, the ink and the laser SHALL be fitted into the space to the left of it, so the drawn slide ends left of the phone and its pills. WHEN the phone is hidden, THE slide SHALL use the whole stage again. This SHALL be done in Clicker's own files; `kit/**` does not change.
+14.6 THE moon on the start screen SHALL be a soft glow that fades out with no hard edge.
+14.7 THE sample deck's second slide SHALL break its body text into two lines with no one-word last line. Its fonts do not change.

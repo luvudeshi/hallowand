@@ -85,3 +85,33 @@
   - [ ] 14.2 Looked at in a browser at 1280 by 720 and 1920 by 1080: title, countdown, race with a full boost, a hint card, pause, results. _Requirements: 15.3, 16.7_
     - Seen so far: title, countdown and the drift hint card at 1280 by 720; race, pause, results and loader at both sizes. Results and loader were put up by hand, not by finishing a race.
     - Still to see: a full boost with its glow, the boost, brake and pass cards, title and countdown at 1920 by 1080, a real finish, candles out.
+
+## First minute (issue #57)
+
+- [x] 15. Steps and words
+  - [x] 15.1 `setup.ts`: the setup layer as a pure reducer (`none`, `choose`, `howto`), and the how-to lines for phone, ghost phone and keyboard. Property 27 and example tests. _Requirements: 23.2, 23.3, 23.4, 25.1, 25.2, 25.3_
+  - [x] 15.2 `phone.ts`: say which kind of pad connected, and let go of a pad on "Change controller". _Requirements: 23.1, 24.2_
+
+- [x] 16. Pages
+  - [x] 16.1 `index.html`, `last-ride.css`, `overlays.ts`: title with "Choose your controller" and the three steps; C and V under "All controls". _Requirements: 21.1, 21.2, 21.4_
+  - [x] 16.2 One line over the kit's overlay that names the three choices, and the keyboard button right under the kit's own button, with keyboard focus on it. _Requirements: 22.1, 22.2, 22.3, 22.4_
+  - [x] 16.3 The "How to drive" card with drawn icons, one main button and "Change controller". _Requirements: 23.1, 23.2, 23.5, 23.6, 23.7_
+  - [x] 16.4 End screens: "Change controller", "Try Clicker next", "Home". _Requirements: 24.1, 24.2, 24.3_
+  - [x] 16.5 `app.ts`: wire the layer, Enter and Gas; feed the loader around the 3D world's start. _Requirements: 21.3, 23.5, 25.3, 26.1, 26.2, 26.3_
+  - [x] 16.6 `apps/last-ride/README.md`: the first minute, step by step.
+  - [x] 16.7 Short lines: twelve words at most, three steps a screen; Kiro named once a screen; the steps put away while "All controls" is open. _Requirements: 27.1, 27.2, 27.3, 27.4, 27.5_
+
+  - [x] 16.8 The how-to lines over the countdown, with no press: `#coach`, `setCoach`, `afterPairing`, and the race started by the choice. _Requirements: 28.1, 28.2, 28.3, 28.4, 28.5, 28.6_
+
+- [x] 17. First minute checks
+  - [x] 17.1 `npx tsc --noEmit` and the Last Ride view tests pass.
+  - [x] 17.2 Walked by eye at 1280 by 720: a phone tab, the ghost phone, the keyboard. Presses from the title to the countdown: keyboard 2 (Enter twice), ghost phone 2, phone tab 1 on the game plus opening the phone page and one tap on it. The title was up 0.8 to 2.5 s after page load; "Go" came 3.0 s after the keyboard was chosen, and 4.3 to 4.4 s after the ghost phone was borrowed or the phone was tapped. _Requirements: 25.1_
+
+## Final look pass (issue #70)
+
+- [x] 18. HUD labels and hints
+  - [x] 18.1 `draw-hud.ts`: "Lives" and "Lanterns" labels inside their plaques, 18 px; candles and lantern count moved beside them. _Requirements: 29.1, 29.2_
+  - [x] 18.2 `draw-hud.ts`: brake glyph as a down chevron over a bar. _Requirements: 29.3_
+  - [x] 18.3 `hud-hints.ts`: no card while boosting; drift text "Hold a hard turn". _Requirements: 29.4, 29.5_
+  - [x] 18.4 Tests: no card while boosting (fails without the change), the new drift copy, labels drawn at 18 px inside their plaques. _Requirements: 29.1, 29.2, 29.4, 29.5_
+  - [x] 18.5 Pictures at 1280x720: a race frame with the labels and a frame with the brake hint. _Requirements: 29.1, 29.3_

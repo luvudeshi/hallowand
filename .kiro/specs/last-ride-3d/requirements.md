@@ -185,3 +185,16 @@ looks the way I like it.
 2. WHEN the player presses V THE SYSTEM SHALL step to the next of three looks (harvest moon, witch light,
    blood moon), made with fog colour, light tints and tone only.
 3. THE SYSTEM SHALL change the view or the look only on a key press, never by itself.
+
+### Requirement 12: Feel (#61)
+
+**User story:** As a first-time player, I want the road to bend often, the speed to feel alive and the karts to react when they touch, so that the race is fun to drive and never jolts.
+
+#### Acceptance criteria
+
+1. THE SYSTEM SHALL draw each bend of the race's road tighter than before (`TURN` up from 0.02 to 0.03 rad per metre per unit of curvature), so the road visibly winds, while the heading still never passes `HEADING_LIMIT` and a straight stays straight.
+2. WHEN a rival spins after a bump THE SYSTEM SHALL turn that rival's kart once round its up axis over the spin, eased in and out, with a few sparks at the start. WHEN the view passes no spin for a rival THE SYSTEM SHALL start the same spin itself when the player's kart and that rival touch (the race's bump box).
+3. WHEN the player's kart hits a hazard THE SYSTEM SHALL draw a short yaw wobble on the kart that fades with the hit glow. The rules for a hit do not change.
+4. (Dropped for the Kiroween deadline, not built.) THE speed streaks SHALL follow the kart's speed as well as the boost, eased, so they grow and fade with no jump, and a boost SHALL start with a short burst of streaks (the punch).
+5. (Dropped for the Kiroween deadline, not built.) WHERE the camera is given the kart's speed (an optional `speed`, 0..1 of top speed) THE SYSTEM SHALL widen the field of view a little with speed. Without it the camera is as before.
+6. WITH reduced motion THE SYSTEM SHALL draw no spin turn, no wobble, no streaks and a fixed field of view (Requirement 5.6 still holds).

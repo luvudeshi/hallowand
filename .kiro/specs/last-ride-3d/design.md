@@ -186,3 +186,12 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
   function (no WebGL is touched at import).
 - The picture is checked by eye in the browser at 1280x720, with a frame-rate count and the WebGL renderer
   name written next to it.
+
+## Feel (#61)
+
+- **Track.** `TURN` 0.02 → 0.03. The drawn bend is a look only: the race's push and drift read the logic's curvature, which is unchanged until `road.ts` allows more (see the race spec's notes and the diff sent for #6). `turnRate` still eases away from `HEADING_LIMIT`, so Properties 1 to 4 hold as they are.
+- **Spin in `actors.ts`.** Each rival slot keeps `spin` (seconds left). It is set from the rival's own `spin` field when the snapshot carries one (0..1 share), otherwise when the player's kart and the rival overlap by the race's bump box (`|dz| < 3.2`, `|dx| < 1.6`) and no spin is running. The yaw added is `2π × smooth(1 − spin / SPIN_SECONDS)`. Mirrors `SPIN_SECONDS` of `race/constants.ts` in one constant with a comment. Eight sparks are asked for through `onSpin`, a callback the renderer may set.
+- **Wobble.** The player's kart gets `sin(time × 30) × 0.22 × hit` of extra yaw while the hit glow lasts.
+- **Streaks in `particles.ts`.** The ambient layer keeps a smoothed speed from the distance it is given each frame (`speed += (measured − speed) × min(1, dt × 4)`), and the streak strength is `max(boost, speedShare − 0.55)`-shaped, plus a punch that jumps to 1 when the boost rises past 0.05 and decays over 0.35 s.
+- **Camera.** `CameraInput.speed?: number`. The chase field of view adds `SPEED_FOV × speed` (4 degrees). Reduced motion keeps the base field of view.
+- **Property 12: The feel effects are bounded.** For any camera input with any `speed`, the field of view is within `BASE_FOV`..`BASE_FOV + BOOST_FOV + SPEED_FOV`, and with `reduced` it is `BASE_FOV`. For any seed the drawn heading still keeps within `HEADING_LIMIT`. _Validates: 12.1, 12.5, 12.6_

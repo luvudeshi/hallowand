@@ -31,8 +31,11 @@ export interface Track {
   bend(distance: number): number;
 }
 
-/** Radians of turn per metre, per unit of the logic's curvature. The flat world drew the same bend. */
-export const TURN = 0.02;
+/**
+ * Radians of turn per metre, per unit of the logic's curvature. Was 0.02, as the flat world drew it;
+ * 0.03 since #61 so a bend reads as a bend from the chase camera.
+ */
+export const TURN = 0.03;
 /**
  * The heading never passes this many radians from where the road began, so the moon stays ahead.
  * A bend that turns further away is drawn gentler the nearer the heading is to the limit, and a

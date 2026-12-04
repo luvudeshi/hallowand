@@ -71,7 +71,7 @@ Glossary
 
 **User story:** As a judge, I want to find the source and the licence.
 
-5.1 THE footer SHALL link to `https://github.com/luvudeshi/planchette`.
+5.1 THE footer SHALL link to `https://github.com/luvudeshi/hallowand`.
 5.2 THE footer SHALL name the MIT licence and link to the `LICENSE` file in the repository.
 5.3 THE footer SHALL link to the phone page `/kit/pad/` for a visitor who already has a room code.
 5.4 THE footer SHALL say that nothing leaves the room: motion goes from phone to screen directly.

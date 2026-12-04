@@ -4,7 +4,9 @@
 
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { boostWord } from '../../apps/last-ride/src/view/draw-hud';
+import type { Ctx } from '../../apps/last-ride/src/view/art-kit';
+import { LANTERNS_LABEL, LIVES_LABEL, boostWord, candleSlots, drawHud } from '../../apps/last-ride/src/view/draw-hud';
+import { hudLive } from '../../apps/last-ride/src/view/hud-live';
 import { layoutHud } from '../../apps/last-ride/src/view/hud';
 import { DIAL_END, DIAL_START, boostFull, dialAngle } from '../../apps/last-ride/src/view/hud-dial';
 import { HINT_DONE, HINT_SECONDS, hintCopy, newHints, stepHints } from '../../apps/last-ride/src/view/hud-hints';
@@ -39,8 +41,30 @@ describe('Last Ride view, round 2: hint cards by example', () => {
     expect(hints.card).toBeNull();
     hints = stepHints(hints, at(3), { ...STRAIGHT, bend: 0.3 });
     expect(hints.card?.key).toBe('drift');
-    expect(hints.card?.text).toBe('Hold a hard turn to drift');
+    // The label says "Drift"; the main line does not say it again (last-ride-view 29.5).
+    expect(hints.card?.label).toBe('Drift');
+    expect(hints.card?.text).toBe('Hold a hard turn');
     expect(hints.card?.until).toBe(3 + HINT_SECONDS);
+  });
+
+  it('shows no card while a boost is running, and waits a quiet gap after it (last-ride-view 29.4)', () => {
+    const bend = { ...STRAIGHT, bend: 0.3 };
+    // A card that was up goes away the moment the boost starts.
+    let hints = stepHints(newHints(base.seed), at(3), bend);
+    expect(hints.card?.key).toBe('drift');
+    hints = stepHints(hints, at(3.1, { boosting: true, boostTier: 1, boostCharge: 0.5 }), bend);
+    expect(hints.card).toBeNull();
+    // No new card for the whole boost, even with a bend, a full meter and a place gained.
+    const rivals = base.rivals.map((rival, i) => ({ ...rival, z: i === 1 ? 395 : 500 + i }));
+    for (let t = 3.2; t < 6; t += 0.1) {
+      hints = stepHints(hints, at(t, { boosting: true, boostTier: 2, boostCharge: 0.5, rivals, position: 3 }), { ...bend, bendAhead: 0.5 });
+      expect(hints.card).toBeNull();
+    }
+    // After the boost, cards come back once the gap has passed.
+    hints = stepHints(hints, at(6.1, { boostTier: 1, boostCharge: 0.2 }), STRAIGHT);
+    expect(hints.card).toBeNull();
+    hints = stepHints(hints, at(6.7, { boostTier: 1, boostCharge: 0.2 }), STRAIGHT);
+    expect(hints.card?.key).toBe('boost');
   });
 
   it('puts the drift card away soon after the player drifts, and never shows it again', () => {
@@ -173,6 +197,10 @@ describe('Last Ride view, round 2: the page', () => {
   const html = readFileSync('apps/last-ride/index.html', 'utf8');
   const css = readFileSync('apps/last-ride/src/view/last-ride.css', 'utf8');
 
+  // The first minute (issue #57, requirements 21 and 23) took three hooks off the title:
+  // `summon` (the main button opens the controller step now), and `phone-line` and
+  // `phone-note` (the "How to drive" card says it). Their replacements are checked in
+  // last-ride-view-setup.test.ts.
   it('keeps every hook from round 1', () => {
     for (const id of [
       'app',
@@ -183,11 +211,8 @@ describe('Last Ride view, round 2: the page', () => {
       'bar-again',
       'title',
       'title-name',
-      'phone-line',
       'start',
-      'summon',
       'sound',
-      'phone-note',
       'paused',
       'resume',
       'paused-again',
@@ -204,7 +229,7 @@ describe('Last Ride view, round 2: the page', () => {
     ]) {
       expect(html).toContain(`id="${id}"`);
     }
-    for (const label of ['Start the race', 'Summon your phone', 'Sound on', 'Carry on', 'Ride again', 'Drive with the keyboard instead']) {
+    for (const label of ['Start the race', 'Sound on', 'Carry on', 'Ride again', 'Drive with the keyboard instead']) {
       expect(html).toContain(`>${label}<`);
     }
     expect(html).toMatch(/Pause <kbd>P<\/kbd>/);
@@ -215,7 +240,7 @@ describe('Last Ride view, round 2: the page', () => {
     for (const id of ['loader', 'loader-ring', 'loader-line', 'loader-percent', 'keys', 'keys-toggle', 'keys-all', 'paused-sound', 'finished-line']) {
       expect(html).toContain(`id="${id}"`);
     }
-    for (const id of ['title', 'paused', 'finished', 'over']) {
+    for (const id of ['title', 'howto', 'paused', 'finished', 'over']) {
       const section = html.slice(html.indexOf(`<section id="${id}"`), html.indexOf('</section>', html.indexOf(`<section id="${id}"`)));
       expect(section.match(/ride__btn--main/g)?.length).toBe(1);
     }
@@ -245,5 +270,94 @@ describe('Last Ride view, round 2: the phone read-outs', () => {
     expect(Object.keys(readoutsOf(ride.snapshot, 'racing'))).toEqual(['place', 'lap', 'speed', 'boost', 'status']);
     const moving = { ...ride.snapshot, countdown: 0, position: 3, lap: 2, speed: 39.5, boostCharge: 0.52, boostTier: 1 as const };
     expect(readoutsOf(moving, 'racing')).toEqual({ place: '3rd of 8', lap: 'Lap 2 / 3', speed: '142 km/h', boost: 0.5, status: 'Shake to boost.' });
+  });
+});
+
+describe('Last Ride view, final look: labels on the candles and the lanterns (last-ride-view 29.1, 29.2)', () => {
+  interface Written {
+    value: string;
+    x: number;
+    y: number;
+    px: number;
+    font: string;
+  }
+
+  /** A stand-in canvas that keeps every fillText with the font set at the time. */
+  function recorder(): { c: Ctx; written: Written[] } {
+    const written: Written[] = [];
+    const state: Record<string, unknown> = { font: '10px sans-serif' };
+    const size = (): number => Number(/(\d+(?:\.\d+)?)px/.exec(String(state.font))?.[1] ?? 0);
+    const c = new Proxy(state, {
+      get(target, key) {
+        if (typeof key !== 'string') return undefined;
+        if (key in target) return target[key];
+        if (key === 'fillText') {
+          return (value: string, x: number, y: number) => {
+            written.push({ value, x, y, px: size(), font: String(state.font) });
+          };
+        }
+        if (key === 'measureText') return (value: string) => ({ width: value.length * size() * 0.55 });
+        if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop: () => undefined });
+        return () => undefined;
+      },
+      set(target, key, value) {
+        if (typeof key === 'string') target[key] = value;
+        return true;
+      },
+    }) as unknown as Ctx;
+    return { c, written };
+  }
+
+  const view = { width: 1280, height: 720 };
+  const layout = layoutHud(view);
+  const racing = at(10, { lives: 3, lanterns: 12 });
+
+  function drawn(): Written[] {
+    hudLive.screen = 'racing';
+    const { c, written } = recorder();
+    drawHud(c, view, layout, racing, 0, { reduced: true, hints: false });
+    return written;
+  }
+
+  const inside = (w: Written, b: { x: number; y: number; w: number; h: number }): boolean =>
+    w.x >= b.x && w.x <= b.x + b.w && w.y >= b.y && w.y <= b.y + b.h;
+
+  it('writes "Lives" and "Lanterns" at 18 px in the face and weight of "Lap" and "Time"', () => {
+    expect([LIVES_LABEL, LANTERNS_LABEL]).toEqual(['Lives', 'Lanterns']);
+    const written = drawn();
+    const lap = written.find((w) => w.value === 'Lap');
+    expect(lap?.px).toBe(18);
+    for (const [label, box] of [
+      [LIVES_LABEL, layout.lives],
+      [LANTERNS_LABEL, layout.lanterns],
+    ] as const) {
+      const found = written.find((w) => w.value === label);
+      expect(found, label).toBeDefined();
+      expect(found?.font).toBe(lap?.font);
+      expect(found && inside(found, box), `${label} inside its plaque`).toBe(true);
+    }
+  });
+
+  it('keeps the lantern count inside its plaque, under the label', () => {
+    const written = drawn();
+    const count = written.find((w) => w.value === '12');
+    const label = written.find((w) => w.value === LANTERNS_LABEL);
+    expect(count && inside(count, layout.lanterns)).toBe(true);
+    expect(count && label && count.y > label.y + 18).toBe(true);
+    expect(count?.px).toBeGreaterThanOrEqual(18);
+  });
+
+  it('puts every candle right of the label and inside the plaque, without moving any plaque', () => {
+    const labelRight = layout.lives.x + layout.pad + LIVES_LABEL.length * 18 * 0.55;
+    const slots = candleSlots(layout, labelRight);
+    expect(slots).toHaveLength(layout.candles.length);
+    for (const slot of slots) {
+      expect(slot.x).toBeGreaterThan(labelRight);
+      expect(slot.x + slot.w).toBeLessThanOrEqual(layout.lives.x + layout.lives.w - layout.pad + 1e-9);
+      expect(slot.w).toBeGreaterThan(18); // still a candle, not a sliver
+    }
+    // The plaques stay where round 2 put them, and the hint card sits under them.
+    expect(layout.lives.x + layout.lives.w).toBeLessThanOrEqual(layout.lanterns.x);
+    expect(layout.hint.y).toBeGreaterThanOrEqual(layout.lives.y + layout.lives.h);
   });
 });

@@ -125,6 +125,10 @@ const WISPS = 16;
 const FOG_CARDS = 22;
 const BATS = 7;
 const STREAKS = 40;
+const STREAK_OPACITY = 0.22; // was 0.5: ember streaks, soft, not white scratches (#61)
+// Highest a streak may sit, as y per metre of depth: 70 percent of tan(29°), half the base field
+// of view, so streaks stay out of the top 15 percent of the picture.
+const STREAK_TOP = 0.7 * Math.tan((29 * Math.PI) / 180);
 
 export interface Ambient {
   readonly group: Group;
@@ -200,7 +204,7 @@ export function makeAmbient(dot: Texture, blob: Texture): Ambient {
   const streakPos = new Float32Array(STREAKS * 2 * 3);
   const streakGeometry = new BufferGeometry();
   streakGeometry.setAttribute('position', new BufferAttribute(streakPos, 3).setUsage(DynamicDrawUsage));
-  const streakMaterial = new LineBasicMaterial({ color: TOKENS3.bone, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false });
+  const streakMaterial = new LineBasicMaterial({ color: TOKENS3.ember, transparent: true, opacity: 0, blending: AdditiveBlending, depthWrite: false, fog: false });
   const streaks = new LineSegments(streakGeometry, streakMaterial);
   streaks.frustumCulled = false;
   streaks.visible = false;
@@ -277,15 +281,16 @@ export function makeAmbient(dot: Texture, blob: Texture): Ambient {
       const strength = reduced ? 0 : Math.max(0, Math.min(1, boost));
       streaks.visible = strength > 0.02;
       if (streaks.visible) {
-        streakMaterial.opacity = strength * 0.5;
+        streakMaterial.opacity = strength * STREAK_OPACITY;
         for (let i = 0; i < STREAKS; i += 1) {
           const a = hash2(i, 51) * 6.283;
           const r = 2.2 + hash2(i, 52) * 3.2;
           const z = -34 + wrap(t * (38 + hash2(i, 53) * 30) + hash2(i, 54) * 34, 34);
-          const length = 2.2 + hash2(i, 55) * 2.5;
+          const length = 1.1 + hash2(i, 55) * 1.3;
           const p = i * 6;
           streakPos[p] = Math.cos(a) * r;
-          streakPos[p + 1] = Math.sin(a) * r * 0.62;
+          // Kept below the top 15 percent of the picture, so no streak crosses the sky.
+          streakPos[p + 1] = Math.min(Math.sin(a) * r * 0.62, STREAK_TOP * Math.max(0, -z));
           streakPos[p + 2] = z;
           streakPos[p + 3] = streakPos[p] as number;
           streakPos[p + 4] = streakPos[p + 1] as number;

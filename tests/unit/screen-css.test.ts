@@ -152,18 +152,46 @@ describe('kit.css: sizes', () => {
     throw new Error(`font-size not in px: ${value}`);
   }
 
-  it('keeps overlay and notice text at 18 px or more, and the ghost phone at 12 px or more', () => {
+  it('keeps overlay and notice text at 18 px or more, and the ghost phone at 16 px or more (kit-screen 12.3)', () => {
     const sized = rules.filter((rule) => decl(rule, 'font-size') !== undefined);
     expect(sized.length).toBeGreaterThan(15);
     for (const rule of sized) {
       const size = smallest(decl(rule, 'font-size') ?? '');
-      // The ghost phone is a small picture of a phone; its own floor is 12 px. Its key
-      // caps and the card under it are 18 px.
-      const onGhost = /\.pl-ghost|\.pl-kbd--small/.test(rule.selector);
-      expect(size, rule.selector).toBeGreaterThanOrEqual(onGhost ? 12 : 18);
+      // The ghost phone is a small picture of a phone; its own floor is 16 px. Its key
+      // caps and the card next to it are 18 px. The small key caps belong to the strip
+      // on the phone's screen, which is not shown (kit-screen 12.2). Zone labels on the
+      // upright phone keep 12 px: Clicker's zones are too narrow for more.
+      const keeps12 = /\.pl-kbd--small/.test(rule.selector) || rule.selector === '.pl-ghost__label';
+      const floor = keeps12 ? 12 : /\.pl-ghost/.test(rule.selector) ? 16 : 18;
+      expect(size, rule.selector).toBeGreaterThanOrEqual(floor);
     }
+    // On the wide phone (Last Ride) the zone labels are 16 to 18 px.
+    const wide = ruleFor(".pl-ghost[data-pl-orientation='landscape'] .pl-ghost__label");
+    expect(decl(wide, 'font-size')).toMatch(/^clamp\(16px, .*, 18px\)$/);
     expect(smallest(decl(ruleFor('.pl-kbd'), 'font-size') ?? '')).toBe(18);
     expect(smallest(decl(ruleFor('.pl-ghost__hints'), 'font-size') ?? '')).toBe(18);
+  });
+
+  it('shows the keys once, in the card next to the phone (kit-screen 12.2)', () => {
+    expect(decl(ruleFor('.pl-ghost__teach'), 'display')).toBe('none');
+    expect(decl(ruleFor('.pl-ghost__hints'), 'display')).toBe('flex');
+  });
+
+  it('writes the hide button in sentence case, as its copy is (kit-screen 12.3)', () => {
+    const title = ruleFor('.pl-ghost__title');
+    expect(decl(title, 'text-transform')).toBeUndefined();
+    expect(smallest(decl(title, 'font-size') ?? '')).toBeGreaterThanOrEqual(16);
+  });
+
+  it('drops the app name row on a wide phone rather than shrink the words (kit-screen 12.4)', () => {
+    const hidden = rules.find((rule) => rule.selector.split(',').map((part) => part.trim()).includes(".pl-ghost[data-pl-orientation='landscape'] .pl-ghost__bar"));
+    expect(hidden && decl(hidden, 'display')).toBe('none');
+  });
+
+  it('keeps the pairing address on one line, never broken inside a word (kit-screen 12.6)', () => {
+    const address = ruleFor('.pl-pair__address');
+    expect(decl(address, 'white-space')).toBe('nowrap');
+    expect(decl(address, 'overflow-wrap')).toBeUndefined();
   });
 
   it('never puts --bone-dim under 14 px (design.md)', () => {

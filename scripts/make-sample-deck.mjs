@@ -82,7 +82,7 @@ export async function buildSampleDeck() {
       page.drawRectangle({ x: 0, y: 0, width: WIDTH, height: 6 - i, color: rgb(0, 0, 0), opacity: 0.06 });
       page.drawRectangle({ x: 0, y: HEIGHT - (6 - i), width: WIDTH, height: 6 - i, color: rgb(0, 0, 0), opacity: 0.06 });
     }
-    page.drawText('PLANCHETTE', { x: MARGIN, y: 30, size: 11, font: mono, color: BONE_DIM });
+    page.drawText('HALLOWAND', { x: MARGIN, y: 30, size: 11, font: mono, color: BONE_DIM });
     const count = `${String(number).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
     page.drawText(count, { x: WIDTH - MARGIN - mono.widthOfTextAtSize(count, 11), y: 30, size: 11, font: mono, color: BONE_DIM });
     return page;
@@ -127,7 +127,9 @@ export async function buildSampleDeck() {
     const page = slide();
     kicker(page, 'The problem');
     const y = text(page, 'A projector, a laptop, and no clicker.', { y: 120, size: 60, font: display, maxWidth: 760 });
-    text(page, 'You walk into the room. The slides are ready. The remote is not.', { y: y + 24, size: 24, color: BONE_DIM, maxWidth: 640 });
+    // Two lines by hand, so the last line is never one word on its own.
+    const next = text(page, 'You walk into the room. The slides are ready.', { y: y + 24, size: 24, color: BONE_DIM, maxWidth: 640 });
+    text(page, 'The remote is not.', { y: next, size: 24, color: BONE_DIM, maxWidth: 640 });
   }
 
   // 3. How it works
