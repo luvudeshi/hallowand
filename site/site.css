@@ -1470,8 +1470,7 @@ h3 {
 
   /* 18 px, like every other line of text at this width (7.3). */
   .meta,
-  .code-bar,
-  .shot-bar {
+  .code-bar {
     font-size: 1.125rem;
   }
 }
