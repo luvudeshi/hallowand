@@ -13,7 +13,7 @@ Copy each section into the matching field of the Devpost form. Update the bracke
 **Bonus prizes:** Best Demo · Bonus Blog *(only if a blog post is published before the deadline)* · Social Blitz *(only if the post is written in your own words and starts with `#KiroweenHackathon26`)*
 
 **App URL:** https://planchette-mocha.vercel.app
-**Repository:** https://github.com/luvudeshi/planchette *(must be public before submitting)*
+**Repository:** https://github.com/luvudeshi/hallowand *(must be public before submitting)*
 **Video:** [YouTube link]
 
 **Image gallery (upload in this order; the first is the thumbnail, 3:2):** `docs/media/cover.jpg`, `race.jpg`, `pad-race.png`, `clicker.png`, `pad-clicker.png`, `home.jpg`. Retake `home.jpg` if the landing page changes before submitting.
