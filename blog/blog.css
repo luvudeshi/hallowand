@@ -1,4 +1,4 @@
-/* The blog post page. See .kiro/specs/blog/design.md.
+/* The blog post page. See .kiro/specs/site/blog.md.
    Colours and font families come only from kit/styles/tokens.css. No colour
    value is written in this file (tests/unit/blog.test.ts checks).
    The one thing that moves is in the reduced-motion block at the end. */
