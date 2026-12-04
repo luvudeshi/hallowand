@@ -1,10 +1,13 @@
-// The screens over the canvas: title, paused, finished, game over, the small
-// bar of race buttons and the live region. The markup is in index.html; this
+// The screens over the canvas: loader, title, paused, finished, game over, the
+// small bar of race buttons and the live region. The markup is in index.html; this
 // file shows and hides it and fills in the words. All copy follows the voice in
 // .kiro/steering/design.md: sentence case, calm, and every problem says what to do.
 
 import { formatDistance, formatLap, formatTime, ordinal } from './hud';
+import { hudLive } from './hud-live';
+import { finishLoader, shellLoader } from './hud-loader';
 import type { RideStanding } from './ride';
+import { OVER_LINE, resultLine } from './screens';
 import type { Screen } from './screens';
 
 export interface OverlayHandlers {
@@ -45,9 +48,33 @@ export interface Overlays {
   say(text: string): void;
 }
 
+const FONT_WAIT_MS = 1200; // the loader does not wait longer than this for the fonts
+
 function find<T extends HTMLElement>(root: ParentNode, id: string, kind: new () => T): T | null {
   const node = root.querySelector(`#${id}`);
   return node instanceof kind ? node : null;
+}
+
+/** Take the loader away once the page's own fonts are in, or after a short wait. */
+function readyWhenFontsAre(): void {
+  let done = false;
+  const ready = (): void => {
+    if (done) return;
+    done = true;
+    shellLoader(1, true);
+  };
+  shellLoader(0.5);
+  window.setTimeout(ready, FONT_WAIT_MS);
+  if ('fonts' in document) {
+    void document.fonts.ready.then(
+      () => {
+        shellLoader(0.85);
+        // One frame later, so the title is painted in its own type before the loader lifts.
+        window.requestAnimationFrame(ready);
+      },
+      ready,
+    );
+  }
 }
 
 /** Wire up the screens. Returns null if index.html is not the page this was written for. */
@@ -62,16 +89,23 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
     finished: find(root, 'finished', HTMLElement),
     over: find(root, 'over', HTMLElement),
   };
-  const sound = find(root, 'sound', HTMLButtonElement);
+  const soundButtons = [find(root, 'sound', HTMLButtonElement), find(root, 'paused-sound', HTMLButtonElement)];
   const summon = find(root, 'summon', HTMLButtonElement);
   const keysInstead = find(root, 'keys-instead', HTMLButtonElement);
+  const keys = find(root, 'keys', HTMLElement);
+  const keysToggle = find(root, 'keys-toggle', HTMLButtonElement);
+  const keysAll = find(root, 'keys-all', HTMLElement);
   const phoneLine = find(root, 'phone-line', HTMLElement);
   const phoneNote = find(root, 'phone-note', HTMLElement);
   const finishedName = find(root, 'finished-name', HTMLElement);
+  const finishedLine = find(root, 'finished-line', HTMLElement);
   const finishedTime = find(root, 'finished-time', HTMLElement);
   const finishedTable = find(root, 'finished-table', HTMLElement);
   const overLine = find(root, 'over-line', HTMLElement);
-  if (!canvas || !pairing || !say || !bar || !panels.title || !panels.paused || !panels.finished || !panels.over) return null;
+  if (!canvas || !pairing || !say || !bar || !panels.title || !panels.paused || !panels.finished || !panels.over) {
+    finishLoader(); // never leave the loader over a page that cannot start
+    return null;
+  }
 
   const click = (id: string, run: () => void): void => {
     const button = find(root, id, HTMLButtonElement);
@@ -89,16 +123,28 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
   click('finished-again', handlers.restart);
   click('over-again', handlers.restart);
   click('sound', handlers.toggleSound);
+  click('paused-sound', handlers.toggleSound);
   click('summon', handlers.summon);
   click('keys-instead', handlers.keysInstead);
 
+  // "All controls" opens the full list in place and closes it again. Focus stays on the button.
+  keysToggle?.addEventListener('click', () => {
+    if (!keysAll) return;
+    const open = keysAll.hidden;
+    keysAll.hidden = !open;
+    keysToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    keysToggle.textContent = open ? 'Fewer controls' : 'All controls';
+  });
+
   let pairingOpen = false;
+  readyWhenFontsAre();
 
   return {
     canvas,
     pairing,
 
     show(screen) {
+      hudLive.screen = screen;
       for (const name of Object.keys(panels) as Exclude<Screen, 'racing'>[]) {
         const panel = panels[name];
         if (panel) panel.hidden = name !== screen;
@@ -112,6 +158,7 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
 
     setResult(result) {
       if (finishedName) finishedName.textContent = result.place === 1 ? 'First across the line.' : `You finished ${ordinal(result.place)}.`;
+      if (finishedLine) finishedLine.textContent = resultLine(result.place, result.standings.length || 8);
       if (finishedTime) {
         const time = `Time ${formatTime(result.time)}.`;
         const best = result.newBest ? 'A new best time.' : result.best !== null ? `Best ${formatTime(result.best)}.` : '';
@@ -137,17 +184,22 @@ export function makeOverlays(root: HTMLElement, handlers: OverlayHandlers): Over
     },
 
     setOver(distance, lap, laps) {
-      if (overLine) overLine.textContent = `You made it ${formatDistance(distance)}, lap ${formatLap(lap, laps)}. Light them again and ride.`;
+      if (overLine) overLine.textContent = `You made it ${formatDistance(distance)}, lap ${formatLap(lap, laps)}. ${OVER_LINE}`;
     },
 
     setSound(on) {
-      if (!sound) return;
-      sound.textContent = on ? 'Sound on' : 'Sound off';
-      sound.setAttribute('aria-pressed', on ? 'true' : 'false');
+      for (const sound of soundButtons) {
+        if (!sound) continue;
+        sound.textContent = on ? 'Sound on' : 'Sound off';
+        sound.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
     },
 
     setPhone(state) {
+      hudLive.phone = state === 'connected';
       if (phoneLine) phoneLine.hidden = state !== 'connected';
+      // With a phone in hand the key strip gives way to the phone's own line.
+      if (keys) keys.hidden = state === 'connected';
       if (summon) {
         summon.hidden = state === 'connected';
         summon.textContent = state === 'lost' ? 'Summon your phone again' : 'Summon your phone';

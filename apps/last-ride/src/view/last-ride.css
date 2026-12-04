@@ -1,5 +1,7 @@
-/* Last Ride page styles: the stage, the screens over the canvas and their buttons.
-   Colours and type come only from kit/styles/tokens.css (see .kiro/steering/design.md). */
+/* Last Ride page styles: the stage, the loader, the screens over the canvas and their buttons.
+   Colours and type come only from kit/styles/tokens.css (see .kiro/steering/design.md).
+   Motion: only transform, scale, translate and opacity move, and only inside
+   @media (prefers-reduced-motion: no-preference). Without motion every state is complete. */
 
 @import '../../../../kit/styles/tokens.css';
 @import '@fontsource-variable/fraunces/index.css';
@@ -56,26 +58,144 @@ body {
   white-space: nowrap;
 }
 
+/* --- loader --------------------------------------------------------------------- */
+
+/* Up from the first paint until the game says it is ready (hud-loader.ts). */
+.ride__loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2.4vw, 2rem);
+  padding: clamp(1.25rem, 4.5vw, 4.5rem);
+  /* A candle somewhere left of centre, and the dark closing in at the edges. */
+  background:
+    radial-gradient(38% 46% at 16% 50%, color-mix(in srgb, var(--ember) 13%, transparent), transparent 72%),
+    radial-gradient(95% 85% at 40% 46%, var(--ink-2), var(--ink) 78%);
+}
+
+.ride__loader-mark {
+  flex: none;
+  width: clamp(7rem, 12vw, 10rem);
+  height: auto;
+  overflow: visible;
+}
+
+.ride__loader-track,
+.ride__loader-ring {
+  fill: none;
+  transform: rotate(-90deg);
+  transform-origin: 60px 60px;
+}
+
+.ride__loader-track {
+  stroke: color-mix(in srgb, var(--bone-dim) 32%, transparent);
+  stroke-width: 3;
+}
+
+.ride__loader-ring {
+  stroke: var(--ember);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 326.73;
+  stroke-dashoffset: 326.73;
+}
+
+.ride__loader-plank {
+  transform-origin: 60px 60px;
+}
+
+.ride__loader-plank path {
+  fill: var(--ink-3);
+  stroke: var(--bone);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.ride__loader-eye {
+  fill: var(--ink);
+  stroke: var(--spectral);
+  stroke-width: 2;
+}
+
+.ride__loader-words {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.ride__loader-line {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--bone);
+}
+
+.ride__loader-count {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--bone-dim);
+}
+
 /* --- screens over the canvas ------------------------------------------------ */
 
 .ride__panel {
   position: absolute;
   inset: 0;
   z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 1rem;
-  padding: clamp(1.25rem, 5vw, 4.5rem);
-  padding-right: 44%;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  padding: clamp(1.25rem, 4.5vw, 4.5rem);
   overflow-y: auto;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--ink) 94%, transparent) 0%,
-    color-mix(in srgb, var(--ink) 82%, transparent) 36%,
-    transparent 74%
-  );
+}
+
+/* The title: the words sit on a dark gradient that is gone before the kart begins. */
+.ride__panel--title {
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ink) 95%, transparent) 0%,
+      color-mix(in srgb, var(--ink) 88%, transparent) 26%,
+      color-mix(in srgb, var(--ink) 40%, transparent) 37%,
+      transparent 44%
+    ),
+    linear-gradient(0deg, color-mix(in srgb, var(--ink) 55%, transparent) 0%, transparent 26%);
+}
+
+/* Paused: the whole scene is held under a calm, even dark. */
+.ride__panel--hold {
+  background: color-mix(in srgb, var(--ink) 62%, transparent);
+}
+
+/* The end screens darken the left side only, so the kart stays in view. */
+.ride__panel--end {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 80%, transparent) 0%, color-mix(in srgb, var(--ink) 40%, transparent) 46%, transparent 70%);
+}
+
+.ride__col {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  width: max(20rem, 33vw);
+  max-width: 100%;
+}
+
+/* A solid plaque for pause and the end screens: readable over any scene. */
+.ride__card {
+  display: grid;
+  justify-items: start;
+  gap: 0.9rem;
+  width: min(25rem, 100%);
+  padding: clamp(1.1rem, 2.2vw, 1.75rem);
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 94%, transparent);
+  box-shadow: 0 24px 60px color-mix(in srgb, var(--ink) 70%, transparent);
 }
 
 .ride__name,
@@ -86,28 +206,39 @@ body {
   letter-spacing: -0.02em;
   line-height: 0.98;
   color: var(--bone);
+  text-wrap: balance;
 }
 
 .ride__name {
-  font-size: clamp(3.4rem, 9vw, 6.5rem);
+  font-size: clamp(3.2rem, 7vw, 7.4rem);
 }
 
 .ride__head {
-  font-size: clamp(3.2rem, 6vw, 4.5rem);
+  font-size: clamp(2.4rem, 3.6vw, 3.1rem);
 }
 
 .ride__lead {
   max-width: 30ch;
   margin: 0;
-  font-size: clamp(1.15rem, 1.9vw, 1.45rem);
+  font-size: clamp(1.15rem, 1.7vw, 1.4rem);
   line-height: 1.35;
+  text-wrap: pretty;
 }
 
 .ride__how,
 .ride__note {
   max-width: 46ch;
   margin: 0;
-  color: var(--bone-dim);
+  color: var(--bone);
+  text-wrap: pretty;
+}
+
+.ride__time {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--bone);
 }
 
 .ride kbd {
@@ -128,7 +259,65 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 0.5rem;
+}
+
+.ride__actions--quiet {
+  gap: 0.5rem;
+}
+
+/* --- the keys, as a strip ----------------------------------------------------- */
+
+.ride__keys {
+  display: grid;
+  justify-items: start;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.ride__strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--bone);
+}
+
+.ride__strip kbd {
+  margin-right: 0.3em;
+}
+
+.ride__strip kbd + kbd {
+  margin-left: -0.1em;
+}
+
+.ride__all {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--bone-dim) 34%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink) 94%, transparent);
+}
+
+.ride__all > div {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, auto) 1fr;
+  gap: 0.9rem;
+  align-items: baseline;
+}
+
+.ride__all dt,
+.ride__all dd {
+  margin: 0;
+  color: var(--bone);
+}
+
+.ride__all kbd + kbd {
+  margin-left: 0.2em;
 }
 
 /* --- buttons ------------------------------------------------------------------ */
@@ -138,14 +327,13 @@ body {
   padding: 0.7rem 1.25rem;
   border: 1px solid color-mix(in srgb, var(--bone-dim) 55%, transparent);
   border-radius: var(--radius);
-  background: color-mix(in srgb, var(--ink-2) 90%, transparent);
+  background: color-mix(in srgb, var(--ink-2) 92%, transparent);
   color: var(--bone);
   font-family: var(--font-ui);
   font-size: 1.05rem;
   font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
-  transition: transform 160ms var(--ease);
 }
 
 .ride__btn:hover {
@@ -154,7 +342,8 @@ body {
 }
 
 .ride__btn:active {
-  transform: translateY(1px);
+  border-color: var(--bone);
+  background: var(--ink);
 }
 
 .ride__btn:focus-visible {
@@ -162,15 +351,54 @@ body {
   outline-offset: 3px;
 }
 
+/* The one button a screen is for. */
 .ride__btn--main {
+  min-height: 56px;
+  padding: 0.85rem 1.7rem;
   border-color: var(--ember);
   background: var(--ember);
   color: var(--ink);
+  font-size: 1.2rem;
+  box-shadow: 0 10px 34px color-mix(in srgb, var(--ember-deep) 45%, transparent);
 }
 
 .ride__btn--main:hover {
   border-color: var(--bone);
   background: color-mix(in srgb, var(--ember) 86%, var(--bone));
+}
+
+.ride__btn--main:active {
+  border-color: var(--bone);
+  background: color-mix(in srgb, var(--ember) 80%, var(--ink));
+}
+
+/* The second action: there when wanted, never louder than the first. */
+.ride__btn--quiet {
+  min-height: 44px;
+  padding: 0.5rem 0.95rem;
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* A text button: "All controls". */
+.ride__btn--link {
+  min-height: 44px;
+  padding: 0.3rem 0.5rem;
+  margin-left: -0.5rem;
+  border-color: transparent;
+  background: transparent;
+  font-size: 1rem;
+  font-weight: 400;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--bone-dim) 70%, transparent);
+  text-underline-offset: 0.25em;
+}
+
+.ride__btn--link:hover {
+  border-color: color-mix(in srgb, var(--bone-dim) 55%, transparent);
+  background: color-mix(in srgb, var(--ink) 78%, transparent);
+  text-decoration-color: var(--bone);
 }
 
 .ride__btn--main kbd,
@@ -187,13 +415,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  transform: translateY(-50%);
+  translate: 0 -50%;
 }
 
 .ride__btn--hud {
   min-height: 44px;
   padding: 0.45rem 0.75rem;
-  background: color-mix(in srgb, var(--ink) 82%, transparent);
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
   font-size: 1rem;
   text-align: left;
 }
@@ -203,27 +431,30 @@ body {
 .ride__table {
   display: grid;
   gap: 0.15rem;
-  width: min(26rem, 100%);
+  width: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
   font-family: var(--font-mono);
   font-size: 1rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .ride__row {
   display: grid;
   grid-template-columns: 3.4ch 1fr auto;
   gap: 0.9rem;
-  padding: 0.1rem 0.55rem;
+  padding: 0.12rem 0.55rem;
   border-radius: 8px;
-  color: var(--bone-dim);
+  color: var(--bone);
 }
 
+/* The player's row: an outline and a lighter ground, as well as the word "You". */
 .ride__row[aria-current='true'] {
-  background: color-mix(in srgb, var(--ink-3) 85%, transparent);
-  color: var(--bone);
-  outline: 1px solid color-mix(in srgb, var(--spectral) 55%, transparent);
+  background: var(--ink-3);
+  outline: 2px solid var(--spectral);
+  outline-offset: -1px;
+  font-weight: 500;
 }
 
 /* --- pairing ---------------------------------------------------------------------- */
@@ -232,9 +463,9 @@ body {
    lets clicks through; only what the kit puts in it takes them. */
 .ride__pairing {
   /* The HUD is laid out at 1280 by 720 and scaled by the smaller ratio. The ghost phone
-     sits on the right edge, just above the speed plaque (20 + 88 + 12 at full size). */
+     sits on the right edge, just above the speed dial (20 + 176 + 12 at full size). */
   --pl-ghost-right: calc(min(100vw / 1280, 100vh / 720) * 20);
-  --pl-ghost-bottom: calc(min(100vw / 1280, 100vh / 720) * 120);
+  --pl-ghost-bottom: calc(min(100vw / 1280, 100vh / 720) * 208);
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -249,41 +480,101 @@ body {
   bottom: clamp(0.75rem, 3vh, 1.5rem);
   left: 50%;
   z-index: 1100;
-  transform: translateX(-50%);
+  translate: -50% 0;
 }
 
-.ride__skip:active {
-  transform: translateX(-50%) translateY(1px);
-}
+/* --- small windows ------------------------------------------------------------- */
 
 @media (max-width: 760px) {
-  .ride__panel {
-    padding-right: clamp(1.25rem, 5vw, 4.5rem);
+  .ride__panel--title,
+  .ride__panel--end {
     background: color-mix(in srgb, var(--ink) 84%, transparent);
+  }
+
+  .ride__col {
+    width: 100%;
   }
 }
 
-@media (max-height: 560px) {
+@media (max-height: 640px) {
   .ride__panel {
-    justify-content: flex-start;
-    gap: 0.6rem;
+    align-content: start;
+  }
+
+  .ride__col,
+  .ride__card {
+    gap: 0.55rem;
   }
 
   .ride__name {
     font-size: 3.2rem;
   }
+
+  .ride__head {
+    font-size: 2.2rem;
+  }
+
+  .ride__row {
+    padding-block: 0;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* --- motion, asked for ----------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Everything pressed answers. */
   .ride__btn {
-    transition: none;
+    transition: scale 80ms var(--ease);
   }
 
   .ride__btn:active {
-    transform: none;
+    scale: 0.97;
   }
 
-  .ride__skip:active {
-    transform: translateX(-50%);
+  /* A screen arrives: slow in. Leaving is instant, so the race is never held up. */
+  .ride__panel > *,
+  .ride__bar {
+    animation: ride-panel-in 280ms var(--ease) both;
+  }
+
+  .ride__all {
+    animation: ride-panel-in 240ms var(--ease) both;
+  }
+
+  /* The loader lifts away once the road is ready. */
+  .ride__loader {
+    transition: opacity 320ms var(--ease);
+  }
+
+  .ride__loader[data-done] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* The planchette drifts a little while it waits, as if a hand rested on it. */
+  .ride__loader-plank {
+    animation: ride-loader-sway 2600ms ease-in-out infinite alternate;
+  }
+}
+
+@keyframes ride-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ride-loader-sway {
+  from {
+    transform: rotate(-7deg) translateX(-2px);
+  }
+
+  to {
+    transform: rotate(7deg) translateX(2px);
   }
 }

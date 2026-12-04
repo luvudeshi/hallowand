@@ -46,3 +46,31 @@ export function startsNewRace(before: Screen, after: Screen, action?: ScreenActi
   if (action === 'restart') return before !== 'title';
   return before === 'title' || before === 'finished' || before === 'over';
 }
+
+// ---------- round 2: the words on the end screens ----------
+
+export type ResultBand = 'first' | 'podium' | 'pack' | 'back';
+
+/** Which line fits a finishing place among `racers`. */
+export function resultBand(place: number, racers = 8): ResultBand {
+  const total = Number.isFinite(racers) ? Math.max(1, Math.round(racers)) : 8;
+  const p = Number.isFinite(place) ? Math.min(total, Math.max(1, Math.round(place))) : total;
+  if (p === 1) return 'first';
+  if (p <= 3) return 'podium';
+  return p <= Math.max(3, total - 2) ? 'pack' : 'back';
+}
+
+const RESULT_LINES: Readonly<Record<ResultBand, string>> = {
+  first: 'Nobody ahead of you but the fog.',
+  podium: 'Close enough to smell their candle smoke.',
+  pack: 'Mid-pack, in good company. The front is one clean drift away.',
+  back: 'The others have had a few centuries of practice. The road is still open.',
+};
+
+/** One line in our voice for a finishing place: dry, kind, and it never blames. */
+export function resultLine(place: number, racers = 8): string {
+  return RESULT_LINES[resultBand(place, racers)];
+}
+
+/** The line that follows the distance on the game over screen. */
+export const OVER_LINE = 'Light them again and ride.';
