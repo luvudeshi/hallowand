@@ -113,7 +113,11 @@ Hallowand was built **spec-first by a team of Kiro CLI agents working in paralle
 
 ## Tools used besides Kiro
 
-> **To be completed by each builder before submitting** (the Kiroween FAQ asks entries to disclose any other AI tools used). State plainly, per side, which Kiro surface built which issues and what else was used, then delete this note. `node scripts/check-kiroween.mjs --final` fails while this note is here.
+**Luv's side.** Kiro CLI agents built the feature issues from their specs, as described above, and the Kiro IDE ran the `hallowand-alias` spec task by task. Luv also used another AI coding assistant to coordinate the work: it drove the Kiro CLI agents, reviewed pull requests, kept the board up to date, and made some changes directly, such as the landing page's final design (#118, #120).
+
+**Tanush's side.** Tanush ran his issues through Kiro agents, signed `tanush/kiro-N` on the board and in pull requests.
+
+**Nothing else was generated.** No datasets, models, images or other outside content were produced or downloaded for the project. All art is drawn in code and all sound is synthesised in the browser. The external services the apps use are the free public PeerJS broker (it only introduces the two browsers; motion then goes directly between them), Fontsource fonts and Vercel hosting. Kiro's `builder` agent used the Context7 documentation server (MCP) to look up library docs.
 
 ## Pre-existing work
 
