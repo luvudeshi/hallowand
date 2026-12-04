@@ -128,10 +128,10 @@ Wheels stay on the ground and do not lean. `tick` writes only numbers into exist
 
 ## Testing strategy
 
-- Unit tests (`tests/unit/last-ride-3d-models.test.ts`): every racer, every scenery kind and variant, the arch, the mansion
+- Unit tests (`tests/unit/last-ride-3d-models-karts.test.ts`, `-scenery.test.ts`, `-landmarks.test.ts`): every racer, every scenery kind and variant, the arch, the mansion
   and every obstacle builds; no NaN; bounding box inside the contract's sizes; triangle count under the limit; a glow
   mesh where the contract says it glows; no lights inside; variants differ from each other; fallbacks.
-- Property tests (`tests/property/last-ride-3d-models.property.test.ts`), 200 or more runs each, for Properties 1 to 8.
+- Property tests (`tests/property/last-ride-3d-models-karts.property.test.ts`, `-scenery.property.test.ts`, `-landmarks.property.test.ts`), 200 or more runs each, for Properties 1 to 8.
 - Looks are checked by eye on the gallery page at 1280 by 720: each kart from behind and from the front quarter.
 
 ## Which way things face

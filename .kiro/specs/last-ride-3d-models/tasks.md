@@ -28,4 +28,5 @@
 
 - [x] 7. The gallery page (`gallery.html`, `gallery.ts`) with `?only=<name>`. _Requirements: 7.1 to 7.4_
 
-- [ ] 8. Look at every model at 1280 by 720 and fix anything that reads as a blob. _Requirements: 1.2_
+- [x] 8. Look at every model at 1280 by 720 and fix anything that reads as a blob. _Requirements: 1.2_
+  - Fixed after looking: the reaper's stern lantern now hangs to one side and his robe is lighter; the mummy's bandages fan out sideways; glow strengths were lowered towards 2 so the colours keep more of their hue.

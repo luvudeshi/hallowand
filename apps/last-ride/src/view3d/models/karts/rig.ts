@@ -130,7 +130,8 @@ export function rigKart(name: string, spec: KartSpec): KartModel {
   const flames = new Group();
   flames.name = 'flames';
   flames.visible = false;
-  const outerMaterial = ownGlow(spec.flame, 3);
+  // The outer flame is a deeper tone of the flame colour, so it keeps its hue when it is bright.
+  const outerMaterial = ownGlow(mix(spec.flame, TOKENS.ink, 0.45), 2.2);
   const coreMaterial = ownGlow(mix(spec.flame, TOKENS.bone, 0.7), 3.6);
   ownMaterials.push(outerMaterial, coreMaterial);
   const outerGeometry = flameSculpt(1).build();
@@ -227,13 +228,13 @@ export function rigKart(name: string, spec: KartSpec): KartModel {
       // Lantern and eye glows breathe a little, like a flame.
       for (let i = 0; i < flicker.length; i += 1) {
         const base = flickerBase[i] as number;
-        const wave = still ? 0 : Math.sin(time * 9 + i * 1.7) * 0.1 + Math.sin(time * 23 + i) * 0.05;
+        const wave = still ? 0 : 0.15 + Math.sin(time * 9 + i * 1.7) * 0.1 + Math.sin(time * 23 + i) * 0.05;
         (flicker[i] as MeshStandardMaterial).emissiveIntensity = base * (1 + wave);
       }
 
       brakeMaterial.emissive.copy(brake ? brakeOn : brakeOff);
       brakeMaterial.color.copy(brake ? brakeOn : brakeOff);
-      brakeMaterial.emissiveIntensity = brake ? 4 : 2;
+      brakeMaterial.emissiveIntensity = brake ? 2.6 : 2;
 
       // Soul flames grow with the boost and flicker.
       flames.visible = boost > 0.01;
@@ -243,7 +244,7 @@ export function rigKart(name: string, spec: KartSpec): KartModel {
         const width = 0.55 + boost * 0.6 + lick * 0.2;
         (jets[i] as Group).scale.set(width, width, Math.max(0.001, length));
       }
-      outerMaterial.emissiveIntensity = 2.4 + boost * 1.6;
+      outerMaterial.emissiveIntensity = 2 + boost * 0.6;
       coreMaterial.emissiveIntensity = 3 + boost * 2;
     },
     dispose(): void {
