@@ -164,8 +164,10 @@ describe('site: motion (2.9, 2.10)', () => {
       expect(pressed(before, selector), selector).toBe('scale(0.97)');
       expect(pressed(motion, selector), selector).toBe('scale(0.97)');
     }
-    expect(pressed(before, '.card')).toBe('scale(0.99)');
-    expect(pressed(motion, '.card')).toBe('scale(0.99)');
+    for (const selector of ['.card', '.shot', '.kiro-tile']) {
+      expect(pressed(before, selector), selector).toBe('scale(0.99)');
+      expect(pressed(motion, selector), selector).toBe('scale(0.99)');
+    }
   });
 
   it('hides a section before its reveal only when the script asked for it (12.7)', () => {
@@ -302,12 +304,15 @@ describe('site: the page itself', () => {
     expect(hrefs).toContain('https://github.com/luvudeshi/hallowand/blob/main/LICENSE');
     expect(hrefs).toContain('/kit/pad/');
     expect(visible).toMatch(/MIT licence/);
+    // The Workshop five times: the top bar, the hero button, its picture, its own link and the code section (14.1 to 14.6).
+    expect(hrefs.filter((h) => h === '/kit/workshop/')).toHaveLength(5);
   });
 
-  it('has exactly one ember call to action, and it opens Last Ride (1.4)', () => {
-    const buttons = [...body.matchAll(/<a\b[^>]*class="button"[^>]*>/g)].map((m) => m[0]);
+  it('has exactly one ember call to action, and it opens the Workshop (14.1, replaces 1.4)', () => {
+    const buttons = [...body.matchAll(/<a\b[^>]*class="button"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => m[0]);
     expect(buttons).toHaveLength(1);
-    expect(buttons[0]).toContain('href="/apps/last-ride/"');
+    expect(buttons[0]).toContain('href="/kit/workshop/"');
+    expect(buttons[0]).toContain('>Build a controller</a>');
     const emberBackgrounds = [...siteCss.matchAll(/([^{}]+)\{[^{}]*background-color:\s*var\(--ember\)/g)].map((m) => m[1]?.trim());
     expect(emberBackgrounds).toEqual(['.button']);
   });
@@ -316,15 +321,16 @@ describe('site: the page itself', () => {
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1]?.trim());
     expect(h1).toEqual(['Turn any phone into a motion controller for any web page.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
-    expect((body.match(/<h2\b/g) ?? []).length).toBe(3);
+    expect((body.match(/<h2\b/g) ?? []).length).toBe(5);
     expect(html).toMatch(/<html lang="en">/);
   });
 
-  it('offers the skip link first (8.3)', () => {
+  it('offers the skip link first, to the Workshop (8.3, 14.8)', () => {
     const firstLink = /<a\b[^>]*>[\s\S]*?<\/a>/.exec(body)?.[0] ?? '';
     expect(firstLink).toContain('class="skip"');
-    expect(firstLink).toContain('href="#apps"');
-    expect(body).toContain('id="apps"');
+    expect(firstLink).toContain('href="#workshop"');
+    expect(firstLink).toContain('>Skip to the Workshop</a>');
+    expect(body).toContain('id="workshop"');
   });
 
   it('explains the Skeleton Crew idea and the ghost phone (3.1, 3.7)', () => {
@@ -381,10 +387,11 @@ describe('site: the page itself', () => {
     expect(used.filter((name) => !styled.has(name))).toEqual([]);
   });
 
-  it('draws the hero in code; the only image file is the picture of the running Clicker (2.2, 12.2)', () => {
+  it('draws the hero in code; the only image files are pictures of the running Workshop and Clicker (2.2, 12.2, 14.4)', () => {
     const images = [...body.matchAll(/<img\b[^>]*>/g)].map((m) => m[0]);
-    expect(images).toHaveLength(1);
-    const [clicker = ''] = images;
+    expect(images).toHaveLength(2);
+    const [workshop = '', clicker = ''] = images;
+    expect(workshop).toContain('src="/site/shots/workshop.png"');
     expect(clicker).toContain('src="/site/shots/clicker.png"');
     expect(clicker).toContain('width="1280"');
     expect(clicker).toContain('height="720"');
@@ -472,9 +479,10 @@ describe('site: the first minute (requirement 13)', () => {
       .trim();
   const section = /<section class="section wrap" id="try"[\s\S]*?<\/section>/.exec(body)?.[0] ?? '';
 
-  it('comes right after the hero and before the apps (13.1, 13.5)', () => {
+  it('comes after the kit and the apps it tells you to try, before the Kiro files (13.1, 14.7, 14.13)', () => {
     const sections = [...body.matchAll(/<section class="([^"]+)"(?: id="([^"]+)")?/g)].map((m) => m[2] ?? m[1]);
-    expect(sections).toEqual(['hero wrap', 'try', 'apps', 'build']);
+    expect(sections.slice(-2)).toEqual(['try', 'kiro']);
+    expect(sections.indexOf('try')).toBeGreaterThan(sections.indexOf('apps'));
     expect(section).toContain('<h2 id="try-title">Try it in one minute.</h2>');
     expect(section).toContain('aria-labelledby="try-title"');
   });
@@ -513,14 +521,6 @@ describe('site: the first minute (requirement 13)', () => {
     expect(text(section)).toContain('No phone to hand? Each app lends you a ghost phone on the screen, and both also run from the keyboard.');
   });
 
-  it('has a small link in the hero that jumps to the steps (13.5)', () => {
-    const hero = /<div class="actions">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '';
-    const how = /<a class="quiet how" href="#try">([\s\S]*?)<\/a>/.exec(hero)?.[1] ?? '';
-    expect(text(how)).toBe('How to try it');
-    // It is the third thing in the row, after the two apps.
-    expect(hero.indexOf('href="#try"')).toBeGreaterThan(hero.indexOf('href="/apps/clicker/"'));
-  });
-
   it('draws each step number at 56 px or more at 1280 px wide (13.6)', () => {
     const size = /\.step-n \{[^}]*font-size: clamp\(([\d.]+)rem, ([\d.]+)vw, ([\d.]+)rem\);/.exec(siteCss);
     expect(size).not.toBeNull();
@@ -539,6 +539,140 @@ describe('site: the first minute (requirement 13)', () => {
     expect(visible).toMatch(/A Halloween kart race in 3D\./);
     expect(visible).toMatch(/The pairing screen lends you a ghost phone/);
     expect(visible).toMatch(/a ghost phone for desks with no phone/);
+  });
+});
+
+describe('site: kit first (requirement 14)', () => {
+  const body = html.slice(html.indexOf('<body'));
+  const text = (markup: string): string =>
+    markup
+      .replace(/<!--[\s\S]*?-->/g, ' ')
+      .replace(/<svg[\s\S]*?<\/svg>/g, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const sectionOf = (id: string): string =>
+    new RegExp(`<section class="section wrap" id="${id}"[\\s\\S]*?<\\/section>`).exec(body)?.[0] ?? '';
+  const links = (markup: string): Array<[string, string, string]> =>
+    [...markup.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => {
+      const attrs = m[1] ?? '';
+      return [/\bhref="([^"]+)"/.exec(attrs)?.[1] ?? '', /\bclass="([^"]*)"/.exec(attrs)?.[1] ?? '', text(m[2] ?? '')];
+    });
+  const workshop = sectionOf('workshop');
+
+  it('puts the kit first: hero, Workshop, code, then the two apps and how to try them (14.4, 14.6, 14.7)', () => {
+    const sections = [...body.matchAll(/<section class="([^"]+)"(?: id="([^"]+)")?/g)].map((m) => m[2] ?? m[1]);
+    expect(sections).toEqual(['hero wrap', 'workshop', 'build', 'apps', 'try', 'kiro']);
+  });
+
+  it('leads the hero with "Build a controller", then the two apps as quiet links (14.1, 14.2)', () => {
+    const row = /<div class="actions">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '';
+    expect(links(row)).toEqual([
+      ['/kit/workshop/', 'button', 'Build a controller'],
+      ['/apps/last-ride/', 'quiet', 'Play Last Ride'],
+      ['/apps/clicker/', 'quiet', 'Present with Clicker'],
+    ]);
+    const hero = body.slice(body.indexOf('<section class="hero'), body.indexOf('<section class="section'));
+    expect(hero).not.toContain('href="#try"');
+    expect(text(hero)).not.toContain('How to try it');
+    expect(text(hero)).toContain('No phone? Borrow a ghost one.');
+    expect(hero).toContain('id="seance-stage"');
+  });
+
+  it('names the Workshop first in the top bar, at every width (14.3)', () => {
+    const nav = /<nav class="top-nav"[^>]*>([\s\S]*?)<\/nav>/.exec(body)?.[1] ?? '';
+    expect(links(nav)).toEqual([
+      ['/kit/workshop/', '', 'Workshop'],
+      ['#apps', 'wide-only', 'The apps'],
+      ['#build', 'wide-only', 'Code'],
+      ['https://github.com/luvudeshi/hallowand', '', 'GitHub'],
+    ]);
+  });
+
+  it('shows the Workshop second: heading, picture, three steps and one outlined link (14.4, 14.9)', () => {
+    expect(workshop).toContain('aria-labelledby="workshop-title"');
+    expect(workshop).toContain('<h2 id="workshop-title">Design it. Try it. Copy it.</h2>');
+    const list = /<ol class="steps steps-stack" role="list">([\s\S]*?)<\/ol>/.exec(workshop)?.[1] ?? '';
+    const items = [...list.matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1] ?? '');
+    expect(items.map((item) => /<span class="step-n" aria-hidden="true">(\d)<\/span>/.exec(item)?.[1])).toEqual(['1', '2', '3']);
+    expect(items.map((item) => text(/<p class="step-do">([\s\S]*?)<\/p>/.exec(item)?.[1] ?? ''))).toEqual([
+      'Pick the motions and buttons.',
+      'Try it with your phone, or a ghost one.',
+      'Copy the code into your page.',
+    ]);
+    // At most one short line under each step.
+    for (const item of items) {
+      const more = [...item.matchAll(/<p class="step-more">([\s\S]*?)<\/p>/g)].map((m) => text(m[1] ?? ''));
+      expect(more.length).toBeLessThanOrEqual(1);
+      for (const line of more) expect(line.length).toBeLessThanOrEqual(64);
+    }
+    expect(links(workshop).filter(([, cls]) => cls === 'try-go')).toEqual([['/kit/workshop/', 'try-go', 'Open the Workshop']]);
+    // Ember stays on one filled button: this link is outlined in ember.
+    expect(workshop).not.toContain('class="button"');
+    expect(siteCss).toMatch(/\.kit-flow \{[^}]*--accent: var\(--ember\);/);
+    expect((workshop.match(/class="[^"]*\breveal\b[^"]*"/g) ?? []).length).toBe(2);
+  });
+
+  it('makes the whole picture one link to the Workshop, framed like the code box (14.5)', () => {
+    const shot = /<a class="shot" href="\/kit\/workshop\/"[^>]*>([\s\S]*?)<\/a>/.exec(workshop);
+    expect(shot).not.toBeNull();
+    expect(shot?.[0]).toMatch(/aria-label="Open the Workshop[^"]*"/);
+    expect(shot?.[1]).toMatch(/<img\s+class="shot-pic"\s+src="\/site\/shots\/workshop\.png"\s+width="1280"\s+height="720"[^>]*alt="[^"]{20,}"/);
+    expect(shot?.[1]).toContain('class="shot-bar"');
+    expect(siteCss).toMatch(/\.shot \{[^}]*border: 1px solid var\(--ink-3\);[^}]*background-color: var\(--ink-2\);/);
+    expect(siteCss).toMatch(/\.shot:hover \{[^}]*border-color: var\(--ember\);/);
+    // The file is there and is a 1280 x 720 PNG, 16 to 9.
+    const png = readFileSync('site/shots/workshop.png');
+    expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
+    expect(png.readUInt32BE(16)).toBe(1280);
+    expect(png.readUInt32BE(20)).toBe(720);
+  });
+
+  it('moves the ten lines up to third, with a link to the Workshop beside the one to GitHub (14.6)', () => {
+    const build = sectionOf('build');
+    expect(build).toContain('<h2 id="build-title">Or start from ten lines.</h2>');
+    const notes = /<p class="build-links">([\s\S]*?)<\/p>/.exec(build)?.[1] ?? '';
+    expect(links(notes)).toEqual([
+      ['/kit/workshop/', 'quiet', 'Open the Workshop'],
+      ['https://github.com/luvudeshi/hallowand/tree/main/kit', 'quiet', 'Read the kit on GitHub'],
+    ]);
+  });
+
+  it('shows the two apps as examples built with the kit (14.7)', () => {
+    expect(text(sectionOf('apps'))).toContain('These two examples are built on it, each in its own folder');
+    expect(text(sectionOf('try'))).toContain('Start with Last Ride.');
+  });
+
+  it('hides no section without the reveal script (14.10)', () => {
+    expect(body).not.toMatch(/<section\b[^>]*\bhidden\b/);
+    for (const id of ['workshop', 'build', 'apps', 'try', 'kiro']) expect(sectionOf(id)).not.toMatch(/style="[^"]*(opacity|display|visibility)/);
+  });
+
+  it('ends with the Kiro files, each tile a link into the repo (14.13, 14.14)', () => {
+    const kiro = sectionOf('kiro');
+    expect(kiro).toContain('aria-labelledby="kiro-title"');
+    expect(kiro).toContain('<h2 id="kiro-title">Spec first. The Kiro files are in the repo.</h2>');
+    expect(text(/<div class="section-head reveal">([\s\S]*?)<\/div>/.exec(kiro)?.[1] ?? '')).toBe(
+      "Spec first. The Kiro files are in the repo. Every feature starts as a spec in the repo's .kiro folder. The steering docs pin the kit's API and the sensor maths. Hooks guard the contract and keep secrets out.",
+    );
+    const tiles = [...kiro.matchAll(/<a class="kiro-tile" href="([^"]+)">([\s\S]*?)<\/a>/g)].map((m) => [m[1], text(m[2] ?? '')]);
+    const repo = 'https://github.com/luvudeshi/hallowand';
+    expect(tiles.map(([href]) => href)).toEqual([`${repo}/tree/main/.kiro/specs`, `${repo}/tree/main/.kiro/steering`, `${repo}/tree/main/.kiro/hooks`]);
+    expect(tiles.map(([, words]) => (words ?? '').replace(/^\d+ /, ''))).toEqual(['Specs', 'Steering docs', 'Hooks']);
+    expect(links(kiro).filter(([, cls]) => cls === 'quiet')).toEqual([[`${repo}/blob/main/docs/kiro.md`, 'quiet', 'How Kiro was used']]);
+    expect(siteCss).toMatch(/\.kiro-tile \{[^}]*border: 1px solid var\(--ink-3\);[^}]*background-color: var\(--ink-2\);/);
+  });
+
+  it('shows the real number of specs, steering docs and hooks in .kiro (14.14)', () => {
+    // Counted from the files, so the page goes stale only with a failing test.
+    const specs = readdirSync('.kiro/specs', { withFileTypes: true }).filter((entry) => entry.isDirectory()).length;
+    const steering = readdirSync('.kiro/steering').filter((name) => name.endsWith('.md')).length;
+    const hooks = readdirSync('.kiro/hooks').filter((name) => name.endsWith('.json')).length;
+    const shown = Object.fromEntries(
+      [...sectionOf('kiro').matchAll(/<span class="kiro-n" data-count="(\w+)">(\d+)<\/span>/g)].map((m) => [m[1], Number(m[2])]),
+    );
+    expect(shown).toEqual({ specs, steering, hooks });
+    expect(specs).toBeGreaterThan(0);
   });
 });
 

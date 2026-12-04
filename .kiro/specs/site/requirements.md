@@ -182,3 +182,26 @@ A judge has a few minutes and nobody to ask. The page must say what to do, in or
 13.7 THE Last Ride card SHALL show a real picture of the 3D race, kept at `site/shots/last-ride.png` (1280 x 720) and shot from the deployed page. IF no good picture can be taken, THEN the slot SHALL keep the drawing (12.3). A black or wrong-looking picture SHALL NOT be committed.
 13.8 THE page's words SHALL match what the apps do now: Last Ride is a 3D kart race; the phone on loan is called the ghost phone; the phone step comes first in both apps.
 13.9 12.7 to 12.9 SHALL hold for the new section: it reveals once, every link answers a press and shows the focus ring, nothing scrolls sideways at 375 px or 320 px, and every link is at least 44 px tall.
+
+## Kit first (issue #79)
+
+The owner asked for the kit to lead the page, with the two apps shown as examples built with it. The kit's Workshop (`/kit/workshop/`, issue #74) is a page where you design a phone controller, try it live and copy the code. Same look, same tokens, same voice. Where a line below disagrees with an earlier requirement, the line below wins, and it says so.
+
+### Requirement 14: Lead with the kit and the Workshop
+
+**User story:** As a judge, I want the first thing I am offered to be the kit itself, so that I see the entry is a kit for any page and the two apps are examples of it.
+
+14.1 THE hero's one ember call to action SHALL say "Build a controller" and link to `/kit/workshop/`. This replaces 1.4. "Play Last Ride" and "Present with Clicker" SHALL follow it, in that order, as quiet links (1.5 still holds).
+14.2 THE hero SHALL keep the headline, the lede, the live board and the line "No phone? Borrow a ghost one." THE hero SHALL drop the "How to try it" link. This replaces the last sentence of 13.5.
+14.3 THE top bar SHALL offer, in this order: "Workshop" (`/kit/workshop/`), "The apps" (`#apps`), "Code" (`#build`), "GitHub". "Workshop" and "GitHub" SHALL show at every width.
+14.4 DIRECTLY after the hero, THE page SHALL have a section `#workshop` with the heading "Design it. Try it. Copy it.", a large real picture of the Workshop kept at `site/shots/workshop.png` (1280 x 720), three numbered steps in the style of 13.1 ("Pick the motions and buttons.", "Try it with your phone, or a ghost one.", "Copy the code into your page."), each with at most one short line under it, and an "Open the Workshop" link.
+14.5 THE whole Workshop picture SHALL be one link to `/kit/workshop/`, with a text label, a visible focus ring, a hover state and a press state (12.8), inside a frame in the style of the code box.
+14.6 THE ten-line sample (`#build`) SHALL come third, right after `#workshop`, with the heading "Or start from ten lines." and an "Open the Workshop" link next to "Read the kit on GitHub".
+14.7 "One skeleton, two apps." (`#apps`) and "Try it in one minute." (`#try`) SHALL come after `#build`, in that order, and SHALL read as examples built with the kit. This replaces "directly after the hero" in 13.1.
+14.8 THE skip link SHALL say "Skip to the Workshop" and go to `#workshop`. This replaces the words of 8.3; it is still the first focusable element.
+14.9 THE one filled ember button SHALL stay the hero's (12.1). "Open the Workshop" SHALL be outlined in ember, like the app links of 13.2.
+14.10 EVERY section SHALL be fully visible when the reveal script does not run (12.7).
+14.11 WHEN the page is 1280 x 720 or 1440 x 900, THE headline and "Build a controller" SHALL be visible without scrolling, and THE top of the "Design it. Try it. Copy it." heading SHALL be on screen after one scroll of one window height. NO text SHALL be under 16 px, body text SHALL stay 18 px from 900 px up, nothing SHALL overlap and the page SHALL NOT scroll sideways. AT 390 x 844, nothing SHALL be cut off or overlap.
+14.12 THE words SHALL follow `design.md`: sentence case, no exclamation marks, no em dashes, no marketing words.
+14.13 THE last section before the footer SHALL be `#kiro`, with the heading "Spec first. The Kiro files are in the repo." and one line: "Every feature starts as a spec in the repo's .kiro folder. The steering docs pin the kit's API and the sensor maths. Hooks guard the contract and keep secrets out." IT SHALL say only what is true of the files, and SHALL NOT say who or what tool wrote which part (that is in `docs/kiro.md`).
+14.14 THE section SHALL show three plain tiles in the page's style, each one link into the public repo: "Specs" (`.kiro/specs`), "Steering docs" (`.kiro/steering`) and "Hooks" (`.kiro/hooks`), each with its count, and one text link "How Kiro was used" to `docs/kiro.md`. THE counts SHALL be the number of folders in `.kiro/specs`, of `.md` files in `.kiro/steering` and of `.json` files in `.kiro/hooks`. IF a count on the page differs from the files, THEN a test SHALL fail.
