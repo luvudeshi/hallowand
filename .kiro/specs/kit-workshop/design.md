@@ -157,6 +157,13 @@ Example tests: presets equal `LAST_RIDE_LAYOUT` and `CLICKER_LAYOUT`; the blank 
 - The hold changes from sideways wheel to remote when this happens, so the preview re-centres (issue #104).
 - Property 10. **No reachable design is sideways with Point.** For any preset and any run of edits, the design is not both `landscape` and pointing; switching Point on always gives `portrait`; and with Point off, an orientation edit is applied as given. _Validates 15.1, 15.2, 15.3._
 
+## Every focus ring shows whole (issue #108)
+
+- The ring is 3 px wide and 2 px away from its control, so it needs 5 px of room on every side.
+- A tab sits 1 px from the top and one side of its column, and the column has `overflow: hidden`. `.ws-tab:focus-visible` draws the ring inside the tab (`outline-offset: -3px`), as the two-way switches do.
+- The Design column and each panel scroll. When Tab moved to a control at the edge, the browser scrolled just far enough to show the control, not its ring. `scroll-padding: 8px` on `.ws-col--design` and `.ws-panel` makes it leave room. In a narrow window the columns stack and the page scrolls instead, so `html` gets the same.
+- Checked by a script that presses Tab through the page in each state and compares each ring with the boxes that can cut it. No test can see this without a browser, so the unit tests only hold the four rules in place.
+
 ## Error handling
 
 - `reduceDesign` never throws; a bad action returns the design unchanged.
