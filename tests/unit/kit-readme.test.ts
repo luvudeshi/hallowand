@@ -626,3 +626,74 @@ describe('kit/README.md reference', () => {
     }
   });
 });
+
+describe('kit/README.md "How the phone reads motion"', () => {
+  const body = section(readme, 'How the phone reads motion') ?? '';
+  const sensors = readFileSync(join(ROOT, '.kiro/steering/sensors.md'), 'utf8');
+  const squash = (t: string): string => t.replace(/\s+/g, ' ').trim();
+
+  /** Formula lines of sensors.md: `name = ...` lines inside code fences, without trailing comments. */
+  function formulaLines(): Map<string, string> {
+    const out = new Map<string, string>();
+    for (const block of fencedBlocks(sensors, '')) {
+      for (const raw of block.split('\n')) {
+        const line = raw.replace(/\s*\/\/.*$/, '').trimEnd();
+        const m = /^(\w+(?:\[\d\])?)\s*=\s*\S/.exec(line);
+        if (m?.[1]) out.set(m[1], line);
+      }
+    }
+    return out;
+  }
+
+  it('exists and links to sensors.md (4.1)', () => {
+    expect(body.length).toBeGreaterThan(0);
+    expect(body).toContain('](../.kiro/steering/sensors.md)');
+  });
+
+  it('says iPhone needs a tap, Android does not, and that the kit feature-detects (4.2)', () => {
+    expect(body).toMatch(/iPhone needs one tap/);
+    expect(body).toMatch(/requestPermission\(\)/);
+    expect(body).toMatch(/Android has no such call/);
+    expect(body).toMatch(/never looks at the user agent/);
+  });
+
+  it('says acceleration signs differ and orientation comes from beta and gamma (4.3)', () => {
+    expect(body).toMatch(/opposite sign to Android/);
+    expect(body).toMatch(/never works out orientation from acceleration/);
+    expect(body).toMatch(/`beta` and `gamma`/);
+  });
+
+  it('says alpha is relative and everything is measured from a calibrated zero (4.4)', () => {
+    expect(body).toMatch(/`alpha` is not north/);
+    expect(body).toMatch(/calibrated zero/);
+    expect(body).toContain('pad.recenter()');
+  });
+
+  it('shows the up formula exactly as sensors.md writes it (4.5, 4.7)', () => {
+    const upLine = formulaLines().get('up');
+    expect(upLine, 'sensors.md has no `up = (...)` line').toBeDefined();
+    expect(body.split('\n')).toContain(upLine);
+  });
+
+  it('shows the tilt and point formulas in the same terms as sensors.md (4.6)', () => {
+    const lines = formulaLines();
+    for (const name of ['steerAngle', 'pitchAngle', 'dYaw', 'dPitch', 'x', 'y']) {
+      const line = lines.get(name);
+      expect(line, `sensors.md line for ${name}`).toBeDefined();
+      expect(squash(body), name).toContain(squash(line ?? ''));
+    }
+  });
+
+  it('gives the shake rule as sensors.md writes it, and the 400 ms limit (4.6)', () => {
+    const m = /`(strength = clamp\([^`]*\))`/.exec(sensors);
+    expect(m, 'shake rule not found in sensors.md').not.toBeNull();
+    expect(squash(body)).toContain(squash(m?.[1] ?? ''));
+    expect(body).toMatch(/at most once every 400 ms/);
+  });
+
+  it('uses the same numbers as sensors.md and the code (4.6)', () => {
+    expect(sensors).toContain('70°');
+    expect(body).toContain('70°');
+    expect(sensors).toContain('400 ms');
+  });
+});

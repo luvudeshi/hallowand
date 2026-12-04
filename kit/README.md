@@ -141,3 +141,47 @@ Pass `tuning` to `connect()` to change any of these. The defaults are `DEFAULT_T
 | `MotionFrame` | One sensor sample: `seq`, `t`, `alpha`, `beta`, `gamma`, `ax`, `ay`, `az` and the unit `up` vector. This is the payload of `raw`. |
 | `Transport`, `Channel` | The seam under `connect()`. You only need them to supply your own transport in a test. |
 | `DEFAULT_TUNING` | The `Tuning` defaults above. |
+
+## How the phone reads motion
+
+A short version of [sensors.md](../.kiro/steering/sensors.md), which is the source of truth. The phone page reads two browser events, `deviceorientation` (`alpha`, `beta`, `gamma`, in degrees) and `devicemotion` (acceleration with gravity removed), and sends them to the screen as `MotionFrame`s, at most 60 a second. The recognisers turn frames into `tilt`, `point` and `shake` on the screen.
+
+**Phones disagree, so the kit absorbs it.**
+
+- **iPhone needs one tap.** Safari only lets a page read motion after `requestPermission()` is called from a tap. Android has no such call. The kit checks whether the function exists and never looks at the user agent.
+- **Acceleration signs are opposite.** iOS reports `accelerationIncludingGravity` with the opposite sign to Android. So the kit never works out orientation from acceleration. It uses `beta` and `gamma`, which agree on every phone, and uses acceleration only as a magnitude, which has no sign.
+- **`acceleration` can be missing.** Where it is null, the kit high-pass filters `accelerationIncludingGravity` and uses the magnitude.
+- **`alpha` is not north.** On iOS and on Chrome for Android it is relative to wherever the phone started. The kit never treats it as a heading. Every angle is measured from a calibrated zero, which is what `pad.recenter()` resets.
+- **No vibration on iOS, and screens sleep.** `vibrate()` is a silent no-op where `navigator.vibrate` is missing, and the phone page holds a wake lock so the screen stays on.
+
+**The `up` vector.** From `beta` (β) and `gamma` (γ), the kit builds a unit vector that points away from the ground, in the phone's own coordinates (x to the right edge, y to the top edge, z out of the screen):
+
+```
+up = ( -cos β · sin γ ,  sin β ,  cos β · cos γ )
+```
+
+Flat on a table, face up, it is (0, 0, 1). Upright in portrait it is (0, 1, 0). It stays smooth when `gamma` flips at ±90°, and it is the same on iOS and Android. It is also the `up` field of every `MotionFrame`.
+
+**Tilt.** Let **r** be the phone axis that points to the user's right in the neutral pose: (1, 0, 0) in portrait, and (0, −1, 0) or (0, 1, 0) in landscape depending on which way the top edge points when you recenter. Then:
+
+```
+steerAngle = −asin( clamp(up · r, −1, 1) )
+pitchAngle =  asin( clamp(up[2], −1, 1) )
+steer = shape( steerAngle − steerZero )
+pitch = shape( pitchAngle − pitchZero )
+```
+
+`shape` ignores angles inside `steerDeadDeg`, divides by `steerMaxDeg` and clamps to −1..1. One formula covers both ways people steer: turning an upright phone like a wheel, and tipping a flat phone like a tray. `steer` is always within −1..1, and mirroring the pose negates it.
+
+**Point.** Hold the phone like a TV remote, top edge towards the screen. Only `alpha` (turning left or right) and `beta` (tipping up or down) matter, so rolling your wrist does not move the dot:
+
+```
+dYaw   = wrap180( alpha − alphaZero )
+dPitch = beta − betaZero
+x = 0.5 − dYaw   / (2 · pointYawDeg)
+y = 0.5 − dPitch / (2 · pointPitchDeg)
+```
+
+`onScreen` is decided before `x` and `y` are clamped to 0..1 and smoothed with a one-euro filter (`smoothing`). After `recenter()` the dot is at (0.5, 0.5). Pointing is reliable while `|beta|` is under 70°.
+
+**Shake.** `strength = clamp( (|a| − shakeThreshold) / shakeThreshold, 0, 1 )`, where `|a|` is the size of the gravity-free acceleration. A shake fires at most once every 400 ms.
