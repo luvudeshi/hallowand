@@ -822,7 +822,7 @@ describe('kit/README.md style and rules', () => {
     return !fenced && !isFenceLine(lines[i] ?? '');
   });
   const exported = exportedNames(ENTRY);
-  const ALLOWED = new Set(['Planchette', 'WebRTC', 'HTTPS', 'Wi-Fi', 'QR', 'Pad', 'PadEvents', 'ConnectOptions']);
+  const ALLOWED = new Set(['Hallowand', 'WebRTC', 'HTTPS', 'Wi-Fi', 'QR', 'Pad', 'PadEvents', 'ConnectOptions']);
 
   it('has no emoji (8.1)', () => {
     expect(readme).not.toMatch(/\p{Extended_Pictographic}/u);

@@ -1,5 +1,5 @@
 // The 3D world's palette. These nine values mirror kit/styles/tokens.css, which
-// is the only place Planchette's colours are defined. Every other colour in the
+// is the only place Hallowand's colours are defined. Every other colour in the
 // world is a mix of two of them. Colours are 0xRRGGBB numbers, the form three takes.
 
 export const TOKENS3 = {

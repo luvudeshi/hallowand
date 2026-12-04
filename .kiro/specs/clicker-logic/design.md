@@ -196,7 +196,7 @@ Run with `npm run deck`. Uses `pdf-lib` and its standard fonts (Times Roman for 
 
 | # | Slide | Content |
 |---|---|---|
-| 1 | Title | "Planchette", "Turn any phone into a motion controller for any web page.", "Scan, tilt, done." with a planchette teardrop glyph |
+| 1 | Title | "Hallowand", "Turn any phone into a motion controller for any web page.", "Scan, tilt, done." with a planchette teardrop glyph |
 | 2 | The problem | "A projector, a laptop, and no clicker." |
 | 3 | How it works | Three steps: Scan, Tap, Move |
 | 4 | What the phone does | Laser pointer, slide clicker, spotlight and ink, speaker notes |

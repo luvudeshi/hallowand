@@ -4,7 +4,7 @@ inclusion: always
 
 # Sensor conventions
 
-Phones disagree with each other. This document is the single source of truth for how Planchette reads motion. If code and this document disagree, fix the code or change this document first.
+Phones disagree with each other. This document is the single source of truth for how Hallowand reads motion. If code and this document disagree, fix the code or change this document first.
 
 ## What we read
 
