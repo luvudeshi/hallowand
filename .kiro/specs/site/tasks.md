@@ -32,4 +32,4 @@ Round 2 (issue #44):
 - [x] 21. Card pictures: the Clicker picture from the running app; the Last Ride slot that takes one file. _Requirements: 12.2 to 12.4_
 - [x] 22. Copy button and gentle code colours. _Requirements: 12.5, 12.6_
 - [x] 23. Section reveals and press states. _Requirements: 12.7, 12.8_
-- [ ] 24. Look at the running page at 1280 x 720, 1920 x 1080 and 375 x 812, with and without reduced motion; fix what looks weak; save pictures. _Requirements: 12.9, 1.6, 7.1 to 7.4_
+- [x] 24. Look at the running page at 1280 x 720, 1920 x 1080 and 375 x 812, with and without reduced motion; fix what looks weak; save pictures. _Requirements: 12.9, 1.6, 7.1 to 7.4_

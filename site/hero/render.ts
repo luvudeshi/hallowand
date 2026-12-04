@@ -401,7 +401,8 @@ function steerable({ figure, picture, readout, home, still, onScreen }: Parts): 
   // Reduced motion: no glide. The planchette is placed on the nearest letter at once.
   const snap = (): void => {
     const glyph = nearestLetter(target);
-    pose = { x: glyph.x, y: glyph.y, rotate: glyph.rotate };
+    // It leans as it would when steered there, which is less than the letter's own slant.
+    pose = { x: glyph.x, y: glyph.y, rotate: target.rotate };
     lead = pose;
     draw();
     if (glyph.char === rest.letter) return;
