@@ -192,3 +192,13 @@ At 1280 x 720 with the virtual phone shown, the lesson cards sat in the middle o
 14.5 WHILE the kit's virtual phone is shown (not hidden), THE slide, the ink and the laser SHALL be fitted into the space to the left of it, so the drawn slide ends left of the phone and its pills. WHEN the phone is hidden, THE slide SHALL use the whole stage again. This SHALL be done in Clicker's own files; `kit/**` does not change.
 14.6 THE moon on the start screen SHALL be a soft glow that fades out with no hard edge.
 14.7 THE sample deck's second slide SHALL break its body text into two lines with no one-word last line. Its fonts do not change.
+
+## Requirement 15: The start screen points back to the kit (issue #85)
+
+**User story:** As a judge, I want to learn that the phone remote I am about to use is kit code I can open and change, so that I see Clicker as an example of the kit.
+
+15.1 THE start screen SHALL show one line under the "No phone?" line: "Built with the Hallowand kit. Open this controller in the Workshop." Only "Open this controller in the Workshop" SHALL be a link, to `/kit/workshop/?start=remote`. The words and the link come from one small pure module, `view/kit-line.ts`.
+15.2 THE line SHALL be quieter than "Choose a PDF" and "Try the sample deck": plain text with an underlined link, no button shape, in the left column, away from the drop area.
+15.3 THE line SHALL be 16 px or more, with the text in `--bone-dim` and the link in `--bone`, and the link SHALL have a visible focus ring and be at least 44 px tall.
+15.4 THE line SHALL be part of the start screen only. WHILE a deck is open or being presented, THE line SHALL NOT be on the page: the presenter view does not draw it, and the start screen is removed when a deck opens.
+15.5 ADDING the line SHALL keep the start screen inside 1280 x 720 and 1440 x 900 with no scroll, and SHALL cut nothing off at 390 x 844.

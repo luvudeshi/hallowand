@@ -435,3 +435,17 @@ Issue #4 (`connect()`), still assumed: its branch held only the spec when this w
 - Unit tests (`tests/unit/clicker-view.test.ts`): worked examples for every pure helper, the exact `CLICKER_LAYOUT` of issue #9, every key in Requirement 8.1, and a text scan of `apps/clicker/src/view/*.ts` and `clicker.css` that fails on a colour literal outside `tokens.ts`, on `console.log`, on `@ts-ignore`, and on an import of `../logic` or `../pdf` outside `adapter.ts`. Also: `forgetNotes` against what `saveNotes` really wrote, the adapter's messages and thumbnail limit, and a scan that keeps the `pdf` barrel behind the lazy import.
 - Property tests: Properties 1 to 19 above.
 - Not unit-tested (DOM and canvas): `start-screen.ts`, `slides.ts`, `overlay.ts`, `presenter.ts`, `phone.ts`, `tokens.ts`. They are kept thin and are checked by hand in the browser, with pictures, before the pull request.
+
+## Back to the kit (issue #85, requirement 15)
+
+```ts
+// view/kit-line.ts: pure, no DOM
+export const KIT_LINE_LEAD = 'Built with the Hallowand kit.';
+export const KIT_LINE_LINK = 'Open this controller in the Workshop';
+export const KIT_LINE_HREF = '/kit/workshop/?start=remote';
+```
+
+- `start-screen.ts` builds `p.ck-kit` from these: the lead, a space, then `a.ck-kit-link`. It sits in the left column, right after `p.ck-nophone`, so it is read after the steps and far from the drop area's two buttons.
+- `.ck-kit` is 1rem in `--bone-dim`; `.ck-kit-link` is `--bone`, underlined like `.ck-button-quiet`, at least 44 px tall, with the spectral focus ring.
+- The start screen is removed (`screen.remove()`) when a deck opens, so the line is never on the page while presenting. `presenter.ts` does not import `kit-line.ts`; a test checks that.
+- `?start=remote` names the Workshop's slide remote preset (issue #81). Until that lands the Workshop opens on its default.
