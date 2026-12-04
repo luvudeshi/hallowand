@@ -103,8 +103,8 @@ export function makeWorldRenderer(hud: HTMLCanvasElement, makeFlat: (canvas: HTM
 - Chase: the camera sits at the track frame 7.5 m behind the kart, 3 m above the surface, and looks at a
   point 16 m ahead of the kart. Lean, drift and the road's bank roll its up vector. Boost widens the field
   of view. A hit adds a bounded shake. With reduced motion: up is exactly +Y, no shake, fixed field of view.
-- Orbit: a slow sweep at 8.5 m from behind the kart round to its side and back, aimed a little to the
-  kart's side so the kart sits in the right half of the picture, clear of the title text. The camera never
+- Orbit: a slow sweep at 8.5 m behind the kart and to its left, aimed a little to the kart's side so the
+  kart sits in the right half of the picture, clear of the title text, with the moon above it. The camera never
   goes ahead of the kart, where the rivals stand on the grid. With reduced motion the angle is fixed.
 - Countdown: the chase camera starts further back and higher and eases in as the count runs out.
 

@@ -33,9 +33,9 @@ export const CHASE_FOLLOW = 0.75; // share of the kart's side offset the camera 
 export const LOOK_AHEAD = 16;
 export const ORBIT_RADIUS = 8.5;
 export const ORBIT_HEIGHT = 2.6;
-export const ORBIT_START = 0.55; // radians round from straight behind, towards the kart's right
+export const ORBIT_START = -0.45; // radians round from straight behind; below zero is the kart's left
 export const ORBIT_RATE = 0.16; // how fast the sweep runs
-export const ORBIT_SWEEP = 0.85; // radians either side of the start
+export const ORBIT_SWEEP = 0.3; // radians either side of the start
 export const SHAKE_SIDE = 0.22; // metres
 export const SHAKE_UP = 0.14;
 export const MAX_LATERAL = 12;
@@ -67,8 +67,9 @@ export function cameraPose(track: Track, input: CameraInput, out: CameraPose = m
   out.fov = BASE_FOV;
 
   if (input.mode === 'orbit') {
-    // A slow sweep from behind the kart round to its side and back. It never goes in front,
-    // where the rivals stand on the grid, and the moon stays in the picture.
+    // A slow sweep behind the kart, on its left. It never goes in front, where the rivals
+    // stand on the grid. From here the grid runs away towards the moon, which hangs ahead
+    // and to the right, so on the start line the moon stays in the picture above the kart.
     const angle = ORBIT_START + (still ? 0 : Math.sin((time * ORBIT_RATE) % (Math.PI * 2)) * ORBIT_SWEEP);
     // Straight behind at angle 0, round to the kart's right as the angle grows.
     const along = -Math.cos(angle) * ORBIT_RADIUS;

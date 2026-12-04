@@ -108,7 +108,7 @@ steer by what I see.
 6. WHILE reduced motion is on THE SYSTEM SHALL NOT roll or shake the camera, change the field of view or
    show streaks.
 7. WHILE the title screen or the finish screen is up THE SYSTEM SHALL sweep the camera slowly round the
-   player's kart, from behind it to its side and never ahead of it, or hold one still view when reduced
+   player's kart, behind it and never ahead of it, or hold one still view when reduced
    motion is on.
 8. WHILE the countdown runs THE SYSTEM SHALL show the starting grid from a little further back and ease in.
 
