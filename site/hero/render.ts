@@ -21,6 +21,7 @@ import {
   type Dwell,
   type Tilt,
 } from './live';
+import { mountScenes } from './scenes';
 import { BATS, BOARD_WORD, PHONE, SCENE, phonePose, restPose, seanceCss, spell, type Pose } from './seance';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -100,6 +101,8 @@ function cobweb(): SVGElement {
 function board(planchette: SVGElement): SVGElement {
   const { width, height, inset } = BOARD;
   const group = svg('g', {
+    // The spirit board is scene 0 of the three the hero turns through (scenes.ts).
+    class: 'scene scene-0',
     transform: `translate(${SCENE.board.x} ${SCENE.board.y}) rotate(${SCENE.board.tiltDeg} ${width / 2} ${height / 2})`,
   });
 
@@ -190,7 +193,7 @@ const BAT_SHAPE =
 function bats(): SVGElement {
   return svg(
     'g',
-    {},
+    { class: 'scene scene-0' },
     BATS.map((bat, i) =>
       svg('g', { class: `bat bat-${i}`, transform: `translate(${bat.park.x} ${bat.park.y}) scale(${bat.size})` }, [
         svg('g', { class: 'bat-wings' }, [svg('path', { class: 's-bat', d: BAT_SHAPE })]),
@@ -229,7 +232,7 @@ function phone(pose: Pose): SVGElement {
     svg('path', { class: 's-phone-level', d: 'M-26 46 H26' }),
     svg('circle', { class: 's-phone-dot', cx: 0, cy: 46, r: 4 }),
   ]);
-  return svg('g', { class: 'phone', transform: phoneAttr(pose) }, [body]);
+  return svg('g', { class: 'phone scene scene-0', transform: phoneAttr(pose) }, [body]);
 }
 
 function fillReadout(readout: HTMLElement): void {
@@ -500,19 +503,22 @@ export function mountSeance(figure: HTMLElement, stage: HTMLElement, readout: HT
   const style = document.createElement('style');
   style.textContent = seanceCss(timeline);
 
+  const fogLayer = fog();
   const picture = svg('svg', { viewBox: `0 0 ${SCENE.width} ${SCENE.height}`, 'aria-hidden': 'true', focusable: 'false' }, [
     defs(),
     board(planchette(rest)),
     candle(),
     pumpkin(),
     phone(rest),
-    fog(),
+    fogLayer,
     bats(),
   ]);
 
   // This also takes away the "Setting the table." block that index.html shows until now.
   stage.replaceChildren(style, picture);
   fillReadout(readout);
+  // The slide deck and the race take turns with the board, under the fog.
+  mountScenes(figure, stage, picture, fogLayer);
 
   let seen = true;
   if ('IntersectionObserver' in window) {

@@ -87,3 +87,9 @@ The talking board is the hero (issue #120):
 - [x] 54. Quieter sections: remove the section rules and glows, plain step numbers, card chrome. _Requirements: 19.5_
 - [x] 55. Tests: hero order and printing (`site-style.test.ts`, with `max()` and container units read), the printing's geometry and the bats (`site-hero.test.ts`), step numbers and section rules. _Requirements: 19.1 to 19.6_
 - [x] 56. Run typecheck and tests; screenshots at 1440 x 900, 1280 x 720 and 390 x 844. _Requirements: 19.6_
+
+The hero turns through three scenes (issue #124):
+
+- [x] 57. Draw the slide deck and the race in `site/hero/scenes.ts`, mount them from `site/hero/render.ts` under the fog, with the dots and the captions. _Requirements: 20.2, 20.3, 20.4_
+- [x] 58. Scene styles and the fade in `site/site.css`; the new claim in `index.html`. _Requirements: 20.1, 20.4_
+- [x] 59. Tests in `tests/unit/site-scenes.test.ts`; screenshots of each scene at 1280 x 720, 1440 x 900 and 390 x 844. _Requirements: 20.1 to 20.4_

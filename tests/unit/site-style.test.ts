@@ -382,7 +382,7 @@ describe('site: the page itself', () => {
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) =>
       m[1]?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
     );
-    expect(h1).toEqual(['Hallowand Turn any phone into a motion controller for any web page.']);
+    expect(h1).toEqual(['Hallowand Turn any phone into a motion controller for any web page, game, or app.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
     expect((body.match(/<h2\b/g) ?? []).length).toBe(5);
     expect(html).toMatch(/<html lang="en">/);

@@ -242,3 +242,12 @@ Design plan, reviewed against the brief before building. Subject: a kit that mak
 19.4 THE bats SHALL park between the printed name and NO, above every letter.
 19.5 BELOW THE hero, THE page SHALL be quieter: no rule or glow between sections; step numbers set at the size of the step's words, in `--bone-dim`; the app cards without a box (no border, fill or shadow on the card, the picture keeps its corners); the cards' links underlined like the page's other text links; the Workshop picture without its file-name bar.
 19.6 THE change SHALL use only tokens, keep one `.button`, keep every font size at 18 px or more at 1280 px wide (a share of the table's width counts as nothing, so the floor is held by `max()`), and nothing SHALL overlap or scroll sideways at 1440 x 900, 1280 x 720 and 390 x 844.
+
+## Requirement 20: The hero turns through three scenes (issue #124)
+
+**User story:** As a visitor, I want the first picture to show what the kit is for, so I see it drives games and talks as well as a spirit board.
+
+1. THE claim SHALL read "Turn any phone into a motion controller for any web page, game, or app."
+2. THE hero picture SHALL turn through three scenes, each 5 to 10 seconds: the spirit board, a slide deck with a magic wand pointer, and a small kart race. Each is drawn on the same maple board, with the small phone on the right showing that app's controls.
+3. WHEN the visitor steers the board or the picture is off screen, THE turning SHALL wait. WHEN the visitor clicks a scene's dot, THE hero SHALL show that scene and stop turning.
+4. WHEN the visitor asks for reduced motion, THE scenes SHALL change without a fade and nothing inside them SHALL move.

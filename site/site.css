@@ -670,6 +670,151 @@ h1 {
   fill: var(--spectral);
 }
 
+/* The three scenes the hero turns through (site/hero/scenes.ts, requirement 20).
+   Only the scene named by data-scene shows; the candle, pumpkin and fog stay. */
+.seance .scene {
+  visibility: hidden;
+}
+
+.seance:not([data-scene]) .scene-0,
+.seance[data-scene='0'] .scene-0,
+.seance[data-scene='1'] .scene-1,
+.seance[data-scene='2'] .scene-2 {
+  visibility: visible;
+}
+
+.seance[data-scene='1'] .readout,
+.seance[data-scene='1'] .caption,
+.seance[data-scene='1'] .motion-ask,
+.seance[data-scene='2'] .readout,
+.seance[data-scene='2'] .caption,
+.seance[data-scene='2'] .motion-ask,
+.seance:not([data-scene='1']):not([data-scene='2']) .scene-caption {
+  display: none;
+}
+
+.scene-caption {
+  color: var(--bone-dim);
+}
+
+.scene-dots {
+  display: flex;
+  gap: 2px;
+}
+
+.scene-dot {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.scene-dot::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--bone-dim);
+  border-radius: 50%;
+}
+
+.scene-dot[aria-pressed='true']::before {
+  border-color: var(--spectral);
+  background: var(--spectral);
+}
+
+.seance .s-slide {
+  fill: var(--ink-2);
+  stroke: var(--umber);
+  stroke-width: 2;
+}
+
+.seance .s-slide-line {
+  fill: var(--bone-dim);
+}
+
+.seance .s-slide-axis {
+  fill: none;
+  stroke: var(--bone-dim);
+  stroke-width: 1.5;
+  opacity: 0.6;
+}
+
+.seance .s-bar {
+  fill: var(--bone-dim);
+  opacity: 0.75;
+}
+
+.seance .s-bar-hot {
+  fill: var(--ember);
+  opacity: 1;
+}
+
+.seance .s-wand {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 7;
+}
+
+.seance .s-wand-band {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 7;
+}
+
+.seance .s-wand-star {
+  fill: var(--spectral);
+}
+
+.seance .s-track {
+  fill: none;
+  stroke: var(--umber);
+  stroke-width: 34;
+}
+
+.seance .s-track-line {
+  fill: none;
+  stroke: var(--maple);
+  stroke-width: 1.5;
+  stroke-dasharray: 10 12;
+  opacity: 0.8;
+}
+
+.seance .s-infield {
+  fill: none;
+  stroke: var(--umber);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+
+.seance .s-check {
+  fill: var(--bone);
+}
+
+.seance .s-check-dark {
+  fill: var(--ink);
+}
+
+.seance .s-kart {
+  fill: var(--ember);
+}
+
+.seance .s-kart-rival {
+  fill: var(--spectral);
+}
+
+.seance .s-kart-seat {
+  fill: var(--ink);
+}
+
+.seance .s-wheel {
+  fill: var(--ink);
+}
+
 /* ---- Sections ----------------------------------------------------------- */
 
 .section {
@@ -1495,6 +1640,22 @@ h3 {
    colours and shadows change at once. The planchette's own keyframes are
    written by site/hero/seance.ts under the same media query. */
 @media (prefers-reduced-motion: no-preference) {
+  /* A scene fades in when it comes round. The spirit board's phone keeps its own tilt. */
+  .seance[data-scene='0'] .scene-0:not(.phone),
+  .seance[data-scene='1'] .scene-1,
+  .seance[data-scene='2'] .scene-2 {
+    animation: site-scene-in 400ms var(--ease) both;
+  }
+
+  @keyframes site-scene-in {
+    0% {
+      opacity: 0;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
   html {
     scroll-behavior: smooth;
   }
