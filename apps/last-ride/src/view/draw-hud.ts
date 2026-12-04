@@ -281,7 +281,8 @@ function drawLanterns(c: Ctx, layout: HudLayout, snapshot: RideSnapshot): void {
 export function boostWord(snapshot: RideSnapshot): string {
   if (snapshot.boosting) return 'Boosting';
   if (boostFull(snapshot.boostCharge, snapshot.boostTier)) return 'Full';
-  return snapshot.boostTier > 0 ? `Tier ${snapshot.boostTier}` : '';
+  // Below tier 1 nothing can be spent, empty or partly refilled by drifts and lanterns (#100).
+  return snapshot.boostTier > 0 ? `Tier ${snapshot.boostTier}` : 'Not ready';
 }
 
 /** The caption beside the dial: the name, three pips and the tier in words. */

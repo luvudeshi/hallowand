@@ -137,7 +137,9 @@ describe('Last Ride view, round 2: the dial by example', () => {
   });
 
   it('says the boost state in words as well as in colour', () => {
-    expect(boostWord({ ...base, boostTier: 0, boostCharge: 0.2 })).toBe('');
+    // Below tier 1 nothing can be spent: the plaque says so, empty or partly refilled (#100).
+    expect(boostWord({ ...base, boostTier: 0, boostCharge: 0.2 })).toBe('Not ready');
+    expect(boostWord({ ...base, boostTier: 0, boostCharge: 0 })).toBe('Not ready');
     expect(boostWord({ ...base, boostTier: 2, boostCharge: 0.7 })).toBe('Tier 2');
     expect(boostWord({ ...base, boostTier: 3, boostCharge: 1 })).toBe('Full');
     expect(boostWord({ ...base, boostTier: 3, boostCharge: 0.5, boosting: true })).toBe('Boosting');

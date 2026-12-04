@@ -92,12 +92,12 @@ export const COACH_AFTER_GO = 1.8;
 const HOW_LINES: Readonly<Record<Controller, readonly HowLine[]>> = {
   phone: [
     { icon: 'tilt', text: 'Tilt like a wheel.' },
-    { icon: 'thumbs', text: 'Right thumb holds Gas.' },
+    { icon: 'thumbs', text: 'Right thumb holds gas.' },
     { icon: 'shake', text: 'Shake to boost.' },
   ],
   ghost: [
     { icon: 'arrows', text: 'Arrow keys steer.' },
-    { icon: 'numbers', text: 'Hold 2 for Gas.' },
+    { icon: 'numbers', text: 'Hold 2 for gas.' },
     { icon: 'shake', text: 'Space to boost.' },
   ],
   keys: [
@@ -119,7 +119,7 @@ export function goLabel(paused: boolean): string {
 
 /** The small line under the main button: the other way to press it. */
 export function goHint(controller: Controller, paused: boolean): string {
-  if (controller === 'phone') return paused ? 'Or hold Gas on the phone.' : 'Or hold Gas on the phone to start.';
+  if (controller === 'phone') return paused ? 'Or hold gas on the phone.' : 'Or hold gas on the phone to start.';
   if (controller === 'ghost') return paused ? 'Or hold 2.' : 'Or hold 2 to start.';
   return 'Or press Enter.';
 }
