@@ -24,10 +24,10 @@ Work in order. Tick a task when its code and tests are in and `npm run typecheck
   - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6_
   - [x] 5.1 Unit tests `tests/unit/last-ride-spawn.test.ts`: first obstacle at `FIRST_SPAWN_Z` or later, kinds on lane centres, ghost bounce, spacing numbers.
   - [x] 5.2 Property test (Property 18) in `last-ride-world.property.test.ts`.
-- [ ] 6. Game: create and step
+- [x] 6. Game: create and step
   - `game.ts`: `createGame`, `step`, `scoreOf`, as in the data-flow list in `design.md`.
   - _Requirements: 1.1, 1.2, 1.3, 1.5, 1.6, 3.1, 3.2, 3.4, 5.1, 5.2, 5.4, 7.1, 7.2, 7.3, 7.5, 7.7, 8.1, 9.1, 10.1, 10.2_
-  - [ ] 6.1 Unit tests `tests/unit/last-ride-game.test.ts`: initial state, steering rate, curve push direction, one lantern, one hit, invulnerability, offroad event once, game over after three hits, frozen state after game over, event order.
+  - [x] 6.1 Unit tests `tests/unit/last-ride-game.test.ts`: initial state, steering rate, curve push direction, one lantern, one hit, invulnerability, offroad event once, game over after three hits, frozen state after game over, event order.
 - [ ] 7. Property tests for the game, in `tests/property/last-ride-game.property.test.ts`
   - [ ] 7.1 Property 1: determinism. _Requirements: 1.4_
   - [ ] 7.2 Property 2: purity. _Requirements: 1.3_
