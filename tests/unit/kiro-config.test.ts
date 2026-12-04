@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { scanText } from '../../.kiro/hooks/secret-scan.mjs';
@@ -463,5 +463,56 @@ describe('MCP settings (kit-setup 7.1, 7.2, 7.4)', () => {
       }
       expect(ignored, `${path} is ignored by git`).toBe(false);
     }
+  });
+});
+
+describe('.kiro/README.md (kit-setup 7.3, 8.1 to 8.4)', () => {
+  const readme = readFileSync(join(ROOT, '.kiro/README.md'), 'utf8');
+
+  it('8.1: names every hook, every hook file, both agents and the MCP server', () => {
+    for (const { file, hook } of allHooks) {
+      expect(readme, hook.name).toContain(`\`${hook.name}\``);
+      expect(readme, file).toContain(file.replace(/\.json$/, ''));
+    }
+    for (const agent of agentFiles) expect(readme, agent).toContain(`\`${agent.replace(/\.json$/, '')}\``);
+    expect(readme).toContain('context7');
+  });
+
+  it('8.1: gives every trigger its plain-language name', () => {
+    expect(readme).toMatch(/file save/);
+    expect(readme).toMatch(/file create/);
+    expect(readme).toMatch(/before a `write` tool call/);
+    expect(readme).toMatch(/end of an agent turn/);
+  });
+
+  it('8.2: says which Kiro surface runs which hooks and that file triggers need the agent', () => {
+    expect(readme).toContain('Kiro CLI 2.x');
+    expect(readme).toMatch(/fire only for changes the \*\*agent\*\* makes/);
+    expect(readme).toContain('Only `PreToolUse` hooks can block');
+  });
+
+  it('8.3: shows the pre-commit install and both manual scan commands', () => {
+    expect(readme).toContain('git rev-parse --git-path hooks');
+    expect(readme).toContain('node .kiro/hooks/secret-scan.mjs --staged');
+    expect(readme).toContain('node .kiro/hooks/secret-scan.mjs --changed');
+  });
+
+  it('7.3: explains how to add a Context7 key without committing it, and that it works without one', () => {
+    expect(readme).toContain('CONTEXT7_API_KEY');
+    expect(readme).toContain('Bearer ${CONTEXT7_API_KEY}');
+    expect(readme).toContain('skip-worktree');
+    expect(readme).toMatch(/works \*\*without a key\*\*/);
+  });
+
+  it('8.4: lists the files this issue owns and leaves AGENTS.md alone', () => {
+    for (const owned of ['.kiro/hooks/**', '.kiro/agents/**', '.kiro/settings/**', '.kiro/README.md']) {
+      expect(readme, owned).toContain(owned);
+    }
+    expect(readme).toContain('`AGENTS.md` has no section for it on purpose');
+  });
+
+  it('9.3: the scanner finds nothing anywhere under .kiro/', () => {
+    const findings = walk('.kiro').flatMap((path) => scanText(readFileSync(join(ROOT, path), 'utf8'), path));
+    expect(findings).toEqual([]);
   });
 });
