@@ -57,6 +57,7 @@ Acceptance criteria:
 7. WHEN `close()` is called on one end, THE transport SHALL tell the other end, close its own `BroadcastChannel`, and both ends SHALL follow criterion 1.4.
 8. IF the environment has no `BroadcastChannel`, THEN `host()` and `join()` SHALL reject with a `TransportError` coded `unsupported`.
 9. THE broadcast channels SHALL ignore the `reliable` flag.
+10. WHEN `close()` is called on the transport object, THE transport SHALL reject every waiting `host()` and `join()` with a `TransportError` coded `closed` and close their `BroadcastChannel`s.
 
 ## 4. Peer transport
 

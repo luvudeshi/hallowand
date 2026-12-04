@@ -3,5 +3,7 @@
 
 export { TransportError, peerErrorCode, transportError } from './errors';
 export type { TransportErrorCode } from './errors';
+export { broadcastTransport } from './broadcast';
+export type { BroadcastTransport, BroadcastTransportOptions } from './broadcast';
 export { loopbackPair, loopbackTransport } from './loopback';
 export type { LoopbackTransport } from './loopback';

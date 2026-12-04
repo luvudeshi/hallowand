@@ -13,7 +13,7 @@ Tick a box when the task is done and `npm run typecheck` and `npm test` are gree
   - [x] 4.5 Property 5: late handlers lose nothing
   - [x] 4.6 Property 6: a bad handler hurts nobody
 - [x] 5. Property test 10: rooms do not leak on `loopbackTransport`. _Requirements: 2.4, 2.5, 2.6, 2.9_
-- [ ] 6. Add `kit/src/transport/fakes.ts` with a fake `BroadcastChannel` bus, then `kit/src/transport/broadcast.ts`: `broadcastTransport` with the envelope protocol, join retries and timeout, third-tab isolation, `bye`, `unsupported`. Example tests with fake timers, plus one test against Node's real `BroadcastChannel`. _Requirements: 3.1 to 3.9_
+- [x] 6. Add `kit/src/transport/fakes.ts` with a fake `BroadcastChannel` bus, then `kit/src/transport/broadcast.ts`: `broadcastTransport` with the envelope protocol, join retries and timeout, third-tab isolation, `bye`, `unsupported`. Example tests with fake timers, plus one test against Node's real `BroadcastChannel`. _Requirements: 3.1 to 3.10_
 - [ ] 7. Property test 7: broadcast is intact and ordered, with a third tab present. _Requirements: 3.3, 3.5, 3.6_
 - [ ] 8. Extend `fakes.ts` with a fake PeerJS broker, then add `kit/src/transport/peer.ts`: `peerTransport`, `hostPeerId`, lazy default `createPeer`, host and join flows, error mapping, timeout, one-phone pinning, motion-before-reliable race, fallback to reliable, peer destruction on close. Example tests for each acceptance criterion in requirement 4, including that `createPeer` is not called at construction. _Requirements: 4.1 to 4.17, 5.1, 5.4_
 - [ ] 9. Property tests on the peer transport. _Requirements: 4.1, 4.9, 4.10, 4.12, 5.2_

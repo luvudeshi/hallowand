@@ -89,7 +89,11 @@ export interface BroadcastTransportOptions {
   joinTimeoutMs?: number;   // default 8000
   retryMs?: number;         // default 250
 }
-export function broadcastTransport(options?: BroadcastTransportOptions): Transport;
+export interface BroadcastTransport extends Transport {
+  /** Reject every host() and join() still waiting, and close their BroadcastChannels. */
+  close(): void;
+}
+export function broadcastTransport(options?: BroadcastTransportOptions): BroadcastTransport;
 
 // peer.ts
 export interface PeerConnectionLike {

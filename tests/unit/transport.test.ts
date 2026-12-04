@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createChannelCore, type ChannelWire } from '../../kit/src/transport/channel-core';
 import { TransportError, peerErrorCode, transportError } from '../../kit/src/transport/errors';
+import { broadcastTransport } from '../../kit/src/transport/broadcast';
+import { createFakeBroadcastBus } from '../../kit/src/transport/fakes';
 import { loopbackPair, loopbackTransport } from '../../kit/src/transport/loopback';
 
 /** Let every pending microtask run. */
@@ -10,6 +12,8 @@ async function flush(): Promise<void> {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe('transport errors', () => {
@@ -379,5 +383,205 @@ describe('loopback transport', () => {
     expect(() => {
       void t.join('ZZZZZ').catch(() => {});
     }).not.toThrow();
+  });
+});
+
+describe('broadcast transport', () => {
+  function setup(extra: { joinTimeoutMs?: number; retryMs?: number } = {}) {
+    const bus = createFakeBroadcastBus();
+    const transport = broadcastTransport({ open: bus.open, ...extra });
+    return { bus, transport };
+  }
+
+  // Requirement 3.1, 3.3, 3.6, 3.9
+  it('pairs a host and a joiner and carries data both ways in order', async () => {
+    const { bus, transport } = setup();
+    const hosting = transport.host('ABCDE');
+    const phone = await transport.join('ABCDE');
+    const screen = await hosting;
+    const atScreen: string[] = [];
+    const atPhone: string[] = [];
+    screen.onMessage((d) => atScreen.push(d));
+    phone.onMessage((d) => atPhone.push(d));
+    phone.send('1');
+    phone.send('2', { reliable: false });
+    screen.send('a');
+    await flush();
+    expect(atScreen).toEqual(['1', '2']);
+    expect(atPhone).toEqual(['a']);
+    expect(bus.posted.every((p) => p.name === 'planchette-ABCDE')).toBe(true);
+  });
+
+  // Requirement 3.2
+  it('announces repeatedly, so the host may start after the joiner', async () => {
+    vi.useFakeTimers();
+    const { bus, transport } = setup();
+    const joining = transport.join('ABCDE');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(bus.posted.filter((p) => (p.data as { t: string }).t === 'join').length).toBe(3); // t = 0, 250, 500
+    const hosting = transport.host('ABCDE');
+    await vi.advanceTimersByTimeAsync(250);
+    const [phone, screen] = await Promise.all([joining, hosting]);
+    const got: string[] = [];
+    screen.onMessage((d) => got.push(d));
+    phone.send('hi');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(got).toEqual(['hi']);
+  });
+
+  it('stops announcing once paired', async () => {
+    vi.useFakeTimers();
+    const { bus, transport } = setup();
+    const hosting = transport.host('ABCDE');
+    const joining = transport.join('ABCDE');
+    await vi.advanceTimersByTimeAsync(0);
+    await Promise.all([hosting, joining]);
+    const before = bus.posted.length;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(bus.posted.length).toBe(before);
+  });
+
+  // Requirement 3.4
+  it('rejects join with peer-unavailable after the timeout and closes its channel', async () => {
+    vi.useFakeTimers();
+    const { bus, transport } = setup({ joinTimeoutMs: 1000 });
+    const joining = transport.join('ABCDE');
+    const outcome = joining.then(
+      () => 'resolved',
+      (e: unknown) => e,
+    );
+    await vi.advanceTimersByTimeAsync(999);
+    expect(bus.openCount('planchette-ABCDE')).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(await outcome).toMatchObject({ code: 'peer-unavailable' });
+    expect(bus.openCount('planchette-ABCDE')).toBe(0);
+    const posts = bus.posted.length;
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(bus.posted.length).toBe(posts);
+  });
+
+  // Requirement 3.5
+  it('ignores other tabs once paired: a late joiner and stray envelopes change nothing', async () => {
+    vi.useFakeTimers();
+    const { bus, transport } = setup({ joinTimeoutMs: 1000 });
+    const hosting = transport.host('ABCDE');
+    const phone = await transport.join('ABCDE');
+    const screen = await hosting;
+    const atScreen: string[] = [];
+    const atPhone: string[] = [];
+    screen.onMessage((d) => atScreen.push(d));
+    phone.onMessage((d) => atPhone.push(d));
+
+    const intruder = transport.join('ABCDE');
+    const intruderResult = intruder.then(
+      () => 'resolved',
+      (e: unknown) => e,
+    );
+    const stray = bus.open('planchette-ABCDE');
+    stray.postMessage({ t: 'data', from: 'someone', to: 'someone-else', d: 'spoofed' });
+    stray.postMessage({ t: 'bye', from: 'someone', to: 'someone-else' });
+    stray.postMessage('not an envelope');
+    stray.postMessage(null);
+    stray.postMessage({ t: 'data', from: 1, to: 2, d: 3 });
+    phone.send('real');
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(await intruderResult).toMatchObject({ code: 'peer-unavailable' });
+    expect(atScreen).toEqual(['real']);
+    expect(atPhone).toEqual([]);
+    let closed = 0;
+    screen.onClose(() => closed++);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(closed).toBe(0);
+  });
+
+  // Requirement 3.7
+  it('close() tells the other end and frees both BroadcastChannels', async () => {
+    const { bus, transport } = setup();
+    const hosting = transport.host('ABCDE');
+    const phone = await transport.join('ABCDE');
+    const screen = await hosting;
+    const fired: string[] = [];
+    screen.onClose(() => fired.push('screen'));
+    phone.onClose(() => fired.push('phone'));
+    phone.close();
+    await flush();
+    expect(fired.sort()).toEqual(['phone', 'screen']);
+    expect(bus.openCount('planchette-ABCDE')).toBe(0);
+  });
+
+  it('delivers messages sent before close() ahead of the remote onClose', async () => {
+    const { transport } = setup();
+    const hosting = transport.host('ABCDE');
+    const phone = await transport.join('ABCDE');
+    const screen = await hosting;
+    const log: string[] = [];
+    screen.onMessage((d) => log.push(d));
+    screen.onClose(() => log.push('close'));
+    phone.send('1');
+    phone.send('2');
+    phone.close();
+    await flush();
+    expect(log).toEqual(['1', '2', 'close']);
+  });
+
+  it('lets the screen host the same room again after a close', async () => {
+    const { transport } = setup();
+    const first = transport.host('ABCDE');
+    const phone = await transport.join('ABCDE');
+    await first;
+    phone.close();
+    await flush();
+    const second = transport.host('ABCDE');
+    const phone2 = await transport.join('ABCDE');
+    const screen2 = await second;
+    const got: string[] = [];
+    screen2.onMessage((d) => got.push(d));
+    phone2.send('again');
+    await flush();
+    expect(got).toEqual(['again']);
+  });
+
+  // Requirement 3.8
+  it('rejects with unsupported when there is no BroadcastChannel', async () => {
+    vi.stubGlobal('BroadcastChannel', undefined);
+    const transport = broadcastTransport();
+    await expect(transport.host('ABCDE')).rejects.toMatchObject({ code: 'unsupported' });
+    await expect(transport.join('ABCDE')).rejects.toMatchObject({ code: 'unsupported' });
+  });
+
+  it('close() rejects waiting calls with closed and releases their channels', async () => {
+    const { bus, transport } = setup();
+    const hosting = transport.host('AAAAA');
+    const joining = transport.join('BBBBB');
+    transport.close();
+    await expect(hosting).rejects.toMatchObject({ code: 'closed' });
+    await expect(joining).rejects.toMatchObject({ code: 'closed' });
+    expect(bus.openCount('planchette-AAAAA')).toBe(0);
+    expect(bus.openCount('planchette-BBBBB')).toBe(0);
+    await expect(transport.host('AAAAA')).rejects.toMatchObject({ code: 'closed' });
+  });
+
+  it('works with the real BroadcastChannel that Node provides', async () => {
+    const transport = broadcastTransport();
+    const room = `REAL${Math.random().toString(36).slice(2, 8)}`;
+    const hosting = transport.host(room);
+    const phone = await transport.join(room);
+    const screen = await hosting;
+    const got: string[] = [];
+    const closed = new Promise<void>((resolve) => screen.onClose(resolve));
+    const received = new Promise<void>((resolve) =>
+      screen.onMessage((d) => {
+        got.push(d);
+        if (got.length === 3) resolve();
+      }),
+    );
+    phone.send('one');
+    phone.send('two', { reliable: false });
+    phone.send('three');
+    await received;
+    expect(got).toEqual(['one', 'two', 'three']);
+    phone.close();
+    await closed;
   });
 });
