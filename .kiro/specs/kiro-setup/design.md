@@ -156,7 +156,7 @@ Requirement 1.3 needs no extra flag: vitest 5 prints "No affected test files fou
 `new-gesture`:
 
 1. Take `<name>` from the file name. If it is `index`, stop.
-2. Create `tests/property/<name>.property.test.ts` with one `fc.assert(fc.property(...), { numRuns: 200 })` per property listed for this recogniser in `sensors.md` and the spec, each with a `// Property N (<spec> R.x): ...` comment. Leave each body as a failing `expect.fail('TODO')` so a stub cannot pass by accident.
+2. Create `tests/property/<name>.property.test.ts` with one `it.todo('Property N (<spec> R.x): ...')` per property that `sensors.md` and the spec list for this recogniser, above one commented `fc.assert(fc.property(...), { numRuns: 200 })` skeleton. Todos show in test output, cannot pass by accident, and do not turn `npm test` red for the builder's other tasks.
 3. Add one line to `kit/README.md` in the gesture list: name, one-sentence purpose, event it emits.
 4. If your claimed issue does not own the test file or `kit/README.md`, do not create or edit it. Comment the exact text on the owning issue.
 

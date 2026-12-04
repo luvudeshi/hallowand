@@ -19,7 +19,7 @@ Order matters: the scanner and its tests come first because three later tasks ca
   - [x] 6.3 Property 7 (`scanHookEvent` part): total on any JSON value. _Requirements 4.9_
 - [x] 7. Hook file `.kiro/hooks/secret-scan.json` with `secret-scan-write`, `secret-scan-shell` and `secret-scan-stop`. _Requirements 4.2, 4.3, 4.4_
 - [x] 8. Hook file `.kiro/hooks/run-related-tests.json`. _Requirements 1.1, 1.2, 1.3, 1.4_
-- [ ] 9. Hook file `.kiro/hooks/new-gesture.json`. _Requirements 2.1, 2.2, 2.3, 2.4, 2.5_
+- [x] 9. Hook file `.kiro/hooks/new-gesture.json`. _Requirements 2.1, 2.2, 2.3, 2.4, 2.5_
 - [ ] 10. Hook file `.kiro/hooks/contract-guard.json`. _Requirements 3.1, 3.2, 3.3, 3.4, 3.5_
 - [ ] 11. Property test Property 9 in `tests/property/hook-matchers.property.test.ts`: the three matchers select exactly their targets. _Requirements 1.1, 1.2, 2.4, 3.5_
 - [ ] 12. Unit tests `tests/unit/kiro-config.test.ts` for hook files: schema, unique names, known triggers, matcher compiles, referenced paths exist. _Requirements 9.1_
