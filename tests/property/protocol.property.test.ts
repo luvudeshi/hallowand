@@ -141,3 +141,85 @@ function deepEqual(a: unknown, b: unknown): boolean {
       deepEqual((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]),
   );
 }
+
+// Builds an object with own properties only, so a "__proto__" key stays data.
+function objectOf(entries: Array<[string, unknown]>): Record<string, unknown> {
+  return Object.fromEntries(entries);
+}
+
+describe('protocol properties: classification', () => {
+  const extras = fc.dictionary(patchKey, fc.jsonValue(), { maxKeys: 4 });
+
+  // Property 3 (kit-protocol 3.5, 3.10): unknown kinds are rejected as such.
+  it('Property 3: an unknown or non-string k is always unknown-kind', () => {
+    const notAKind = fc.jsonValue().filter((v) => !MESSAGE_KINDS.some((k) => k === v));
+    fc.assert(
+      fc.property(extras, notAKind, (rest, k) => {
+        const o = objectOf([...Object.entries(rest), ['k', k]]);
+        const r = decode(JSON.stringify(o));
+        return !r.ok && r.reason === 'unknown-kind';
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 4 (kit-protocol 3.6, 3.10): a wrong version beats every other fault.
+  it('Property 4: hello or welcome with v ≠ 1 is always wrong-version', () => {
+    const otherVersion = finite.filter((v) => v !== PROTOCOL_VERSION);
+    fc.assert(
+      fc.property(extras, fc.constantFrom('hello', 'welcome'), otherVersion, (rest, k, v) => {
+        const o = objectOf([...Object.entries(rest), ['k', k], ['v', v]]);
+        const r = decode(JSON.stringify(o));
+        return !r.ok && r.reason === 'wrong-version';
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 5 (kit-protocol 3.3): a cut-off message is never accepted.
+  it('Property 5: every strict prefix of an encoded message is not-json', () => {
+    fc.assert(
+      fc.property(messageArb, (m) => {
+        const t = encode(m);
+        for (let i = 0; i < t.length; i++) {
+          const r = decode(t.slice(0, i));
+          if (r.ok || r.reason !== 'not-json') return false;
+        }
+        return true;
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 6 (kit-protocol 3.8): fields a kind does not define are dropped.
+  it('Property 6: extra top-level fields do not change the decoded message', () => {
+    fc.assert(
+      fc.property(messageArb, patchKey, fc.jsonValue(), (m, key, value) => {
+        const base = JSON.parse(encode(m)) as Record<string, unknown>;
+        fc.pre(!Object.hasOwn(base, key));
+        const withExtra = objectOf([...Object.entries(base), [key, value]]);
+        const r = decode(JSON.stringify(withExtra));
+        return r.ok && deepEqual(r.msg, m);
+      }),
+      RUNS,
+    );
+  });
+
+  // Property 7 (kit-protocol 3.7, 4.2): a damaged motion field is malformed, never accepted.
+  it('Property 7: a non-finite or wrongly typed frame number is malformed', () => {
+    const numeric = ['seq', 't', 'alpha', 'beta', 'gamma', 'ax', 'ay', 'az', 'up.0', 'up.1', 'up.2'] as const;
+    const damage = fc.constantFrom('"text"', 'null', 'true', '[]', '{}', '1e999', '-1e999');
+    fc.assert(
+      fc.property(frameArb, fc.constantFrom(...numeric), damage, (frame, field, bad) => {
+        const o: Record<string, unknown> = { ...frame, up: [...frame.up] };
+        const marker = '"@@damage@@"';
+        if (field.startsWith('up.')) (o.up as unknown[])[Number(field.slice(3))] = '@@damage@@';
+        else o[field] = '@@damage@@';
+        const body = JSON.stringify({ k: 'motion', frame: o }).replace(marker, bad);
+        const r = decode(body);
+        return !r.ok && r.reason === 'malformed';
+      }),
+      RUNS,
+    );
+  });
+});
