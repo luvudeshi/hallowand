@@ -141,3 +141,12 @@ Sources: issue #74, `.kiro/steering/tech.md` (the contract), `design.md` (tokens
 4. THE key hint under the phone SHALL follow the number of buttons: "press 1" for one, "press 1 or 2" for two, "press 1 to N" for more. With no buttons it SHALL have no key part.
 5. THE three columns SHALL keep the same widths on both tabs, so the phone column does not move when the tab changes. At 1280 x 720 the Download button SHALL stay in view with the code tab open.
 6. ON narrow screens (the one-column layout), THE stage SHALL be as tall as the phone needs, with room for its turn, and no taller than before.
+
+## Requirement 13: The controls row fits, and pasted code survives any name (issue #102)
+
+**User story:** As someone trying every motion, I want the controls under the phone to stay inside their column, and the code I paste to run whatever I called my app, so that nothing looks broken.
+
+1. WITH Tilt, Point and Shake all on, EVERY control card SHALL sit inside the phone column at 1280 x 720, 1366 x 768 and 390 x 844. No card SHALL be cut, cover another panel, or make the page scroll sideways. Text in the cards SHALL stay 18 px.
+2. WITH one or two motions on, THE row SHALL look as it did before.
+3. THE shown code, in both forms, SHALL hold no `</script` (in any case) and no `<!--`, whatever the app name, button labels and read-out labels are. THE name and labels the phone shows SHALL be unchanged.
+4. THE shown code and the starter page SHALL use one function for this.
