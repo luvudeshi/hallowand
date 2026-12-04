@@ -16,7 +16,9 @@ Copy each section into the matching field of the Devpost form. Update the bracke
 **Repository:** https://github.com/luvudeshi/planchette *(must be public before submitting)*
 **Video:** [YouTube link]
 
-**Built with:** kiro, kiro-cli, typescript, vite, webrtc, peerjs, pdf.js, canvas, web-audio, fast-check, vitest, vercel
+**Image gallery (upload in this order; the first is the thumbnail, 3:2):** `docs/media/cover.jpg`, `race.jpg`, `pad-race.png`, `clicker.png`, `pad-clicker.png`, `home.jpg`. Retake `home.jpg` if the landing page changes before submitting.
+
+**Built with:** kiro, kiro-cli, typescript, vite, webrtc, peerjs, pdf.js, three.js, webgl, canvas, web-audio, fast-check, vitest, vercel
 
 ---
 
