@@ -112,7 +112,7 @@ Only the gestures named in `layout.gestures` produce events. Every event carries
 | Field | Type | Meaning |
 |---|---|---|
 | `orientation` | `'portrait'` or `'landscape'` | How the phone is held. Landscape layouts are drawn upright when the phone is turned. |
-| `gestures` | `GestureName[]` | Which recognisers run: `'tilt'`, `'point'`, `'shake'`. |
+| `gestures` | `GestureName[]` | Which recognisers run: `'tilt'`, `'point'`, `'shake'`. `'point'` reads a phone held like a remote, top edge towards the screen, so pair it with `'portrait'`. The Workshop keeps a design with Point upright for the same reason. |
 | `zones` | `ZoneSpec[]` | Touch areas. |
 | `display` | `DisplaySpec[]` | Read-outs. Optional. |
 | `title` | `string` | Heading on the phone. Optional. |
