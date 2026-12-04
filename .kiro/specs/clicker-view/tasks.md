@@ -63,5 +63,5 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 
 ## First-look words (issue #100)
 
-- [ ] 42. `view/notes-copy.ts` with `NOTES_HELP`, used by the notes panel in `presenter.ts`; tests in `tests/unit/clicker-view-notes-copy.test.ts`. _Requirements: 16.1_
-- [ ] 43. Pictures before and after of the notes panel with no phone at 1280 x 720; count the help line's rows and check the buttons stay clear of the bar. _Requirements: 16.2_
+- [x] 42. `view/notes-copy.ts` with `NOTES_HELP`, used by the notes panel in `presenter.ts`; tests in `tests/unit/clicker-view-notes-copy.test.ts`. _Requirements: 16.1_
+- [x] 43. Pictures before and after of the notes panel with no phone at 1280 x 720; count the help line's rows and check the buttons stay clear of the bar. _Requirements: 16.2_

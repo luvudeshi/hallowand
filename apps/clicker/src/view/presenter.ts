@@ -12,6 +12,7 @@ import { markHintDone, shouldShowHint } from './hint';
 import { createLoader } from './loader-view';
 import { NO_HOLDS, applyHold, isInking, isSpotlight, pointAllowed, type HoldEvent, type Holds, type PointSource } from './holds';
 import { createOverlay } from './overlay';
+import { NOTES_HELP } from './notes-copy';
 import { slideLabel, slidePatch } from './pad-layout';
 import { createPhone, type PhoneStatus } from './phone';
 import { chromeVisible } from './presence';
@@ -262,7 +263,7 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
   const notesPanel = el('aside', { class: 'ck-notes', attrs: { 'aria-labelledby': 'ck-notes-title' } }, [
     el('div', { class: 'ck-notes-head' }, [notesTitle, el('div', { class: 'ck-notes-steps' }, [notesPrev, notesNext])]),
     notesArea,
-    el('p', { class: 'ck-notes-help', text: 'Shown on your phone. Saved in this browser only.' }),
+    el('p', { class: 'ck-notes-help', text: NOTES_HELP }),
     notesStatus,
     notesActions,
     forgetConfirm,
