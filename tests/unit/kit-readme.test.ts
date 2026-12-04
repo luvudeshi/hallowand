@@ -8,8 +8,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import * as kit from 'planchette';
+import { DEFAULT_TUNING } from 'planchette';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const ENTRY = join(ROOT, 'kit/src/index.ts');
@@ -286,5 +288,142 @@ describe('kit-readme helpers', () => {
     expect(compileSnippet("import { connect } from 'planchette';\nvoid connect;\n")).toBe('');
     const bad = compileSnippet("import { connect } from 'planchette';\nconst n: number = connect;\nvoid n;\n");
     expect(bad).toContain('snippet.ts');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Properties (design.md "Correctness properties")
+// ---------------------------------------------------------------------------
+
+const RUNS = { numRuns: 200 };
+
+/** A prose line: one line, not a heading, not a fence. */
+const proseLine = fc
+  .string({ unit: 'grapheme-ascii', maxLength: 40 })
+  .filter((l) => !l.trimStart().startsWith('#') && !isFenceLine(l));
+
+/** A line inside a fence: anything single-line except a fence. It may look like a heading. */
+const fencedLine = fc.string({ unit: 'grapheme-ascii', maxLength: 40 }).filter((l) => !isFenceLine(l));
+
+const headingText = fc
+  .string({ unit: 'grapheme-ascii', minLength: 1, maxLength: 20 })
+  .filter((t) => t.trim() !== '' && !t.startsWith('#') && t.trim() !== 'Quick start' && t === t.trim());
+
+/** Another section: a heading (levels 1 to 4), prose, and fenced blocks in assorted languages. */
+const otherSection = fc
+  .record({
+    level: fc.integer({ min: 1, max: 4 }),
+    title: headingText,
+    prose: fc.array(proseLine, { maxLength: 3 }),
+    blocks: fc.array(
+      fc.record({ lang: fc.constantFrom('ts', 'sh', 'mermaid', ''), lines: fc.array(fencedLine, { minLength: 1, maxLength: 4 }) }),
+      { maxLength: 2 },
+    ),
+  })
+  .map((s) => [
+    `${'#'.repeat(s.level)} ${s.title}`,
+    ...s.prose,
+    ...s.blocks.flatMap((b) => [FENCE + b.lang, ...b.lines, FENCE]),
+  ]);
+
+const quickCode = fc.array(fencedLine, { minLength: 1, maxLength: 8 });
+
+function render(before: string[][], quick: { heading: string; prose: string[]; code: string[] }, after: string[][]): string {
+  return [...before.flat(), quick.heading, ...quick.prose, FENCE + 'ts', ...quick.code, FENCE, ...after.flat()].join('\n');
+}
+
+describe('kit-readme properties', () => {
+  it('Property 1 (kit-docs 1.1): extraction returns the quick-start block exactly', () => {
+    fc.assert(
+      fc.property(
+        fc.array(otherSection, { maxLength: 3 }),
+        fc.array(proseLine, { maxLength: 3 }),
+        quickCode,
+        fc.array(otherSection, { maxLength: 3 }),
+        (before, prose, code, after) => {
+          const md = render(before, { heading: '## Quick start', prose, code }, after);
+          expect(extractQuickStart(md)).toBe(code.join('\n'));
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('Property 2 (kit-docs 1.1, 1.7): ts blocks under any other heading are never the quick start', () => {
+    fc.assert(
+      fc.property(
+        fc.array(otherSection, { maxLength: 3 }),
+        fc.array(proseLine, { maxLength: 3 }),
+        quickCode,
+        fc.array(otherSection, { maxLength: 3 }),
+        headingText,
+        (before, prose, code, after, title) => {
+          const md = render(before, { heading: `## ${title}`, prose, code }, after);
+          expect(extractQuickStart(md)).toBeNull();
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('Property 3 (kit-docs 1.3): import names are read back and checked against the exports', () => {
+    const exported = [...exportedNames(ENTRY)].sort();
+    const exportedSet = new Set(exported);
+    const made = fc
+      .uniqueArray(fc.stringMatching(/^[A-Z][A-Za-z]{3,10}$/), { maxLength: 4 })
+      .map((names) => names.filter((n) => !exportedSet.has(n)));
+    const spacer = fc.constantFrom(' ', '  ', '\n  ', '\n', '\t');
+    fc.assert(
+      fc.property(
+        fc.subarray(exported, { minLength: 1 }),
+        made,
+        fc.array(fc.boolean(), { minLength: 16, maxLength: 16 }),
+        spacer,
+        fc.boolean(),
+        (real, fake, flags, space, trailingComma) => {
+          const names = [...real, ...fake];
+          const body = names
+            .map((n, i) => `${flags[i % 16] ? 'type ' : ''}${n}${flags[(i + 5) % 16] ? ' as Local' + i : ''}`)
+            .join(`,${space}`);
+          const code = `import {${space}${body}${trailingComma ? ',' : ''}${space}} from 'planchette';`;
+          const read = importedNames(code, 'planchette');
+          expect(read).toEqual(names);
+          expect(read.filter((n) => !exportedSet.has(n))).toEqual(fake);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('Property 4 (kit-docs 1.2): the code line count ignores blank and comment lines', () => {
+    const codeLine = fc
+      .string({ unit: 'grapheme-ascii', minLength: 1, maxLength: 30 })
+      .filter((l) => l.trim() !== '' && !l.trim().startsWith('//') && l === l.trim());
+    const filler = fc.oneof(fc.constant(''), fc.constant('   '), fc.string({ maxLength: 20 }).map((t) => `// ${t.replace(/\n/g, ' ')}`));
+    fc.assert(
+      fc.property(
+        fc.array(codeLine, { maxLength: 8 }),
+        fc.array(fc.array(filler, { maxLength: 3 }), { minLength: 9, maxLength: 9 }),
+        (lines, fillers) => {
+          const mixed = lines.flatMap((l, i) => [...(fillers[i] ?? []), l]).concat(fillers[8] ?? []);
+          expect(codeLines(mixed.join('\n'))).toEqual(lines);
+        },
+      ),
+      RUNS,
+    );
+  });
+
+  it('Property 5 (kit-docs 3.3): a Tuning table reads back to the values it was written from', () => {
+    const value = fc.double({ noNaN: true, noDefaultInfinity: true }).map((v) => (v === 0 ? 0 : v));
+    const keys = Object.keys(DEFAULT_TUNING);
+    fc.assert(
+      fc.property(fc.array(value, { minLength: keys.length, maxLength: keys.length }), (values) => {
+        const expected = Object.fromEntries(keys.map((k, i) => [k, values[i] ?? 0]));
+        const rows = keys.map((k) => `| \`${k}\` | ${String(expected[k])} | unit | what it does |`);
+        const text = ['| Key | Default | Unit | Effect |', '|---|---|---|---|', ...rows].join('\n');
+        expect(tuningTable(text)).toEqual(expected);
+      }),
+      RUNS,
+    );
   });
 });
