@@ -14,11 +14,11 @@ Design: `design.md`. Requirements: `requirements.md`.
     - _Requirements: 1.1, 2.1-2.8, 5.3_
   - [x] 3.2 `tests/property/last-ride-audio.property.test.ts`: properties 1 to 8, 200 runs or more each.
     - _Requirements: 1.1, 1.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 5.3, 2.1-2.8_
-- [ ] 4. The players
+- [x] 4. The players
   - `music.ts`: voices, one player per page, the look-ahead timer, the duck, mute, page visibility.
   - `ghost.ts`: `playWail`.
   - _Requirements: 1.3, 2.1-2.8, 3.1, 3.3, 4.4, 6.1, 6.2, 6.4, 6.5_
-- [ ] 5. The synth
+- [x] 5. The synth
   - `synth.ts`: compressor on the master, music joined in `wake()`, signals from `engine()` and `play()`, the wail on `bump`, mute for the music, `finish` in D major.
   - _Requirements: 2.1, 4.3, 4.4, 5.1, 5.3, 5.4, 6.1, 6.2, 6.3, 6.6_
 - [ ] 6. Checks in a browser

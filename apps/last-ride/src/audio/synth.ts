@@ -2,8 +2,15 @@
 // recordings. Nothing is created until wake() is called from a key press, a
 // pointer press or a pad press, so the page is silent until the player acts.
 // If Web Audio is missing or fails, every method quietly does nothing.
+//
+// Under the effects plays the background music (music.ts, one copy per page) and a bump between karts
+// is a ghost wail (ghost.ts). Both follow the race from the calls the view already makes.
 
+import { playWail } from './ghost';
+import { joinMusic, makeLimiter, makeNoise } from './music';
+import type { MusicHandle } from './music';
 import { chimeHz, engineHz, engineLevel } from './tones';
+import { wailAllowed, wailShape } from './wail';
 
 const MUTE_KEY = 'planchette.last-ride.muted';
 const MASTER_LEVEL = 0.7;
@@ -65,20 +72,22 @@ export function createSynth(): Synth {
   let master: GainNode | null = null;
   let engine: Engine | null = null;
   let hiss: AudioBuffer | null = null;
+  let music: MusicHandle | null = null;
+  let lastWail: number | null = null;
   let muted = readMuted();
 
   function build(): void {
     const Maker = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Maker) return;
     const made = new Maker();
+    // A gentle compressor on the way out, so effects and music summed never clip.
+    const limiter = makeLimiter(made, made.destination);
     const out = made.createGain();
     out.gain.value = muted ? 0 : MASTER_LEVEL;
-    out.connect(made.destination);
+    out.connect(limiter);
 
-    // One second of noise, shared by every thud and whoosh.
-    const buffer = made.createBuffer(1, made.sampleRate, made.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    // One second of noise, shared by every thud, whoosh and wail.
+    const buffer = makeNoise(made);
 
     const filter = made.createBiquadFilter();
     filter.type = 'lowpass';
@@ -101,16 +110,23 @@ export function createSynth(): Synth {
     ctx = made;
     master = out;
     hiss = buffer;
+    try {
+      music = joinMusic(made, limiter, buffer, muted);
+    } catch {
+      music = null; // the effects still play without music
+    }
   }
 
   function wake(): void {
     try {
       if (!ctx) build();
       if (ctx && ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+      music?.signal({ kind: 'wake' });
     } catch {
       ctx = null;
       master = null;
       engine = null;
+      music = null;
     }
   }
 
@@ -201,10 +217,15 @@ export function createSynth(): Synth {
         // Each tier of the meter rings a step higher.
         tone(520 + 180 * Math.max(1, Math.min(3, Math.round(s.tier))), 0, 0.18, 0.09, 'triangle');
         break;
-      case 'bump':
-        tone(120, 0, 0.14, 0.26, 'sine', 70);
-        noise(1400, 0, 0.08, 0.1, 'bandpass');
+      case 'bump': {
+        // A ghost's "oooh", not a crash. Bumps in a quick row share one wail.
+        if (!ctx || !master || !hiss) break;
+        const now = ctx.currentTime;
+        if (!wailAllowed(lastWail, now)) break;
+        lastWail = now;
+        playWail(ctx, master, hiss, wailShape(Math.random), now + 0.01);
         break;
+      }
       case 'boost': {
         const tier = Math.max(1, Math.min(3, Math.round(s.tier)));
         noise(400, 0, 0.45 + 0.15 * tier, 0.16 + 0.05 * tier, 'bandpass', 1600 + 600 * tier);
@@ -216,7 +237,8 @@ export function createSynth(): Synth {
         tone(1046.5, 0.16, 0.8, 0.2);
         break;
       case 'finish':
-        [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => {
+        // D major: a lift at the end of the D minor music.
+        [587.33, 739.99, 880, 1174.66].forEach((hz, i) => {
           tone(hz, i * 0.14, i === 3 ? 1.2 : 0.4, 0.2, 'triangle');
         });
         break;
@@ -231,10 +253,12 @@ export function createSynth(): Synth {
     setMuted(next: boolean): void {
       muted = next;
       writeMuted(next);
+      music?.setMuted(next);
       if (ctx && master) master.gain.setTargetAtTime(next ? 0 : MASTER_LEVEL, ctx.currentTime, 0.03);
     },
     engine(speed: number, topSpeed: number, gas: boolean, on: boolean): void {
       if (!ctx || !engine) return;
+      music?.signal({ kind: 'engine', on });
       try {
         const now = ctx.currentTime;
         const hz = engineHz(speed, topSpeed);
@@ -249,8 +273,12 @@ export function createSynth(): Synth {
       }
     },
     play(s: Sound): void {
-      if (!ctx || muted) return;
+      if (!ctx) return;
+      // The music follows the race even while muted, so it is in the right place when sound comes back.
+      music?.signal({ kind: 'event', type: s.type, lap: s.type === 'lap' ? s.lap : undefined });
+      if (muted) return;
       try {
+        if (s.type === 'hit' || s.type === 'bump' || s.type === 'boost') music?.duck();
         sound(s);
       } catch {
         // One failed sound must never stop the race.
