@@ -41,6 +41,6 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 ## Wrap-up
 
-- [ ] 12. Check boundaries: pure modules import no DOM, other issues' code is reached only through `kit-adapter.ts`, no `any`, `@ts-ignore` or `console.log`; every property has a test with `numRuns ≥ 200`. _Requirements: 12.1 to 12.4_
+- [x] 12. Check boundaries: pure modules import no DOM, other issues' code is reached only through `kit-adapter.ts`, no `any`, `@ts-ignore` or `console.log`; every property has a test with `numRuns ≥ 200`. _Requirements: 12.1 to 12.4_
 - [x] 13. When #2 and #3 are on `main`: re-run the tests against the real zone helper, replace the `import.meta.glob` look-ups with plain imports, and delete `standin/`. Done early, before task 8, because both were merged while the reducer was being finished. _Requirements: 12.2_
 - [ ] 14. Check on a real iPhone and a real Android phone (model noted in the pull request): the tap, the wake lock, both rotation directions, two thumbs at once, notes scrolling. _Requirements: 2.2 to 2.5, 5.1, 5.8, 6.5, 7.1_
