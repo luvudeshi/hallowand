@@ -94,7 +94,7 @@ export function sampleValue(kind: DisplaySpec['kind']): string | number {
       return 'Notes for this moment.';
     case 'text':
     default:
-      return 'Ready';
+      return 'Go'; // short, so the big top read-out on a phone shows it whole
   }
 }
 

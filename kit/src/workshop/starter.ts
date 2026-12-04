@@ -33,10 +33,9 @@ function motionHandlers(layout: PadLayout): string[] {
   if (layout.gestures.includes('tilt')) {
     out.push(
       '',
-      '// Tilt steers the wisp. steer and pitch run from -1 to 1.',
+      '// Tilt steers the wisp. steer and pitch run from -1 to 1. They stream, so they skip the text line.',
       "pad.on('tilt', ({ steer, pitch }) => {",
       '  moveWisp(0.5 + steer / 2, 0.5 - pitch / 2);',
-      "  show(`tilt  steer ${steer.toFixed(2)}  pitch ${pitch.toFixed(2)}`);",
       '});',
     );
   }
@@ -46,7 +45,6 @@ function motionHandlers(layout: PadLayout): string[] {
       '// Point puts the wisp where the phone aims. x and y run from 0 to 1.',
       "pad.on('point', ({ x, y }) => {",
       '  moveWisp(x, y);',
-      "  show(`point  x ${x.toFixed(2)}  y ${y.toFixed(2)}`);",
       '});',
     );
   }

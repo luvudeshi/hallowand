@@ -23,7 +23,7 @@ import { createMeters } from './meters';
 import { presetDesign, reduceDesign, toLayout, type Design, type DesignAction } from './model';
 
 /** The phone's screen in CSS px, before it is scaled to fit its column. */
-const SCREEN = { portrait: { w: 300, h: 600 }, landscape: { w: 640, h: 300 } } as const;
+const SCREEN = { portrait: { w: 360, h: 720 }, landscape: { w: 720, h: 340 } } as const;
 /** The bezel round the screen, in the same px. Must match --ws-bezel in workshop.css. */
 const BEZEL = 12;
 /** How far the drawn phone turns at full lock, in degrees. */
