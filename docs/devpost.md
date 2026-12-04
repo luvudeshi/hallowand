@@ -4,7 +4,7 @@ Copy each section into the matching field of the Devpost form. Update the bracke
 
 ---
 
-**Project name:** Planchette
+**Project name:** Hallowand
 
 **Tagline (≤ 200 chars):** Turn any phone into a motion controller for any web page. Scan a QR code, tilt, done — no app, no account. Shown off with a Halloween kart race and a presentation clicker.
 
@@ -26,7 +26,7 @@ Every phone in every pocket has an accelerometer, a gyroscope and a touchscreen 
 
 ## What it does
 
-**Planchette** is a starter kit — a skeleton — that turns any phone into a motion controller for any web page. The screen shows a QR code; you scan it with your normal phone camera; your phone's browser becomes the controller. No install, no account, no server of our own: the two browsers talk directly over WebRTC.
+**Hallowand** is a starter kit — a skeleton — that turns any phone into a motion controller for any web page. The screen shows a QR code; you scan it with your normal phone camera; your phone's browser becomes the controller. No install, no account, no server of our own: the two browsers talk directly over WebRTC.
 
 A developer writes about ten lines: `connect()`, describe what the phone should show, and listen for `tilt`, `point`, `shake` or button events. The kit handles pairing, permissions, sensor maths, smoothing, reconnection and a **virtual phone** so everything still works with no phone at all.
 
@@ -41,7 +41,7 @@ One is play, one is work — same kit, same few lines.
 
 [See docs/kiro.md for the full version — paste the final "short version" table and the strongest notes here.]
 
-We built Planchette **spec-first with Kiro**, as a team of Kiro CLI agents working in parallel:
+We built Hallowand **spec-first with Kiro**, as a team of Kiro CLI agents working in parallel:
 
 - **Steering before code.** The first commit had no code — only steering docs. `tech.md` pinned the kit's entire public API and wire protocol; `sensors.md` pinned the maths for turning phone orientation into steering and pointing, including the iPhone/Android sign differences.
 - **One spec per feature.** Each feature began as a Kiro spec: EARS requirements, a design with numbered correctness properties, and a task list. Agents implemented tasks in order, testing after each.
@@ -65,7 +65,7 @@ We built Planchette **spec-first with Kiro**, as a team of Kiro CLI agents worki
 
 [Fill: spec-first made parallel work possible; property tests found bugs in the *specs* as well as the code; writing the sensor maths down first saved debugging on devices.]
 
-## What's next for Planchette
+## What's next for Hallowand
 
 Multiple phones per screen (party games, classroom voting), a published npm package, more gestures (swing, draw-in-the-air), and accessibility uses — a phone as a large, steady pointer for people who find a mouse hard to use.
 

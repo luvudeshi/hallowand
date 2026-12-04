@@ -1,4 +1,4 @@
-# Planchette kit
+# Hallowand kit
 
 The kit turns any phone into a motion controller for a web page. The page shows a QR code, the phone scans it with its normal camera, and the phone's browser becomes the controller: no app to install, no account, no server of our own. Your page gets plain events (`tilt`, `point`, `shake`, `zone`) and can send text, numbers and vibrations back. Two apps in this repository are built on it, a racing game and a presentation remote, and both use the same few lines of kit code.
 

@@ -2,7 +2,7 @@
 
 A presentation remote. Drop a PDF on the page and your phone becomes the laser pointer, the slide clicker and the speaker notes. No app to install, no account, and the file never leaves the computer.
 
-Clicker is one of the two apps built on the Planchette kit (the other is Last Ride). The two apps share only the kit. They never import each other.
+Clicker is one of the two apps built on the Hallowand kit (the other is Last Ride). The two apps share only the kit. They never import each other.
 
 ## Run it
 

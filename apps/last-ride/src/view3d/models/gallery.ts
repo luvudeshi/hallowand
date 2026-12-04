@@ -18,7 +18,7 @@ import {
   HemisphereLight,
   Mesh,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PointLight,
   SRGBColorSpace,
@@ -44,6 +44,8 @@ import { TOKENS, mix } from './palette';
 
 interface Entry {
   name: string;
+  /** A short label for crowded views. */
+  short: string;
   row: number;
   object: Group;
   radius: number;
@@ -72,13 +74,13 @@ function entries(): Entry[] {
     const name = `kart-${id}`;
     if (!wanted(name)) continue;
     const kart = buildKart(id);
-    out.push({ name, row: 0, object: kart.root, radius: 1.5, kart, light: null, triangles: triangles(kart.root) });
+    out.push({ name, short: id, row: 0, object: kart.root, radius: 1.5, kart, light: null, triangles: triangles(kart.root) });
   }
   for (const kind of ['pumpkin', 'headstone', 'ghost', 'lantern']) {
     const name = `obstacle-${kind}`;
     if (!wanted(name)) continue;
     const object = buildObstacle(kind);
-    out.push({ name, row: 1, object, radius: 1.4, kart: null, light: null, triangles: triangles(object) });
+    out.push({ name, short: kind, row: 1, object, radius: 1.4, kart: null, light: null, triangles: triangles(object) });
   }
   SCENERY_KINDS.forEach((kind, k) => {
     for (let variant = 0; variant < SCENERY_VARIANTS; variant += 1) {
@@ -96,6 +98,7 @@ function entries(): Entry[] {
       }
       out.push({
         name,
+        short: variant === 0 ? `${kind} 0` : String(variant),
         row: 2 + Math.floor(k / 2),
         object,
         radius: Math.max(model.radius, 0.8),
@@ -107,11 +110,11 @@ function entries(): Entry[] {
   });
   if (wanted('arch')) {
     const object = buildArch(12);
-    out.push({ name: 'arch', row: 7, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
+    out.push({ name: 'arch', short: 'arch', row: 7, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
   }
   if (wanted('mansion')) {
     const object = buildMansion();
-    out.push({ name: 'mansion', row: 8, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
+    out.push({ name: 'mansion', short: 'mansion', row: 8, object, radius: radiusOf(object), kart: null, light: null, triangles: triangles(object) });
   }
   return out;
 }
@@ -162,7 +165,7 @@ function start(): void {
   const renderer = new WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
   renderer.toneMapping = ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
   renderer.outputColorSpace = SRGBColorSpace;
@@ -238,7 +241,7 @@ function start(): void {
   moon.shadow.normalBias = 0.03;
   moon.shadow.radius = 5;
   scene.add(moon, moon.target);
-  scene.add(new HemisphereLight(mix(TOKENS.ink3, TOKENS.spectral, 0.35), mix(TOKENS.ink3, TOKENS.emberDeep, 0.3), 1.5));
+  scene.add(new HemisphereLight(mix(TOKENS.ink3, TOKENS.spectral, 0.35), mix(TOKENS.ink3, TOKENS.emberDeep, 0.3), 2));
   const rim = new DirectionalLight(mix(TOKENS.spectral, TOKENS.bone, 0.5), 0.8);
   rim.position.set(sphere.center.x + sphere.radius, sphere.radius + 3, sphere.center.z - sphere.radius * 2);
   rim.target.position.copy(sphere.center);
@@ -256,7 +259,8 @@ function start(): void {
 
   const tags = list.map((entry) => {
     const tag = document.createElement('span');
-    tag.textContent = `${entry.name} · ${entry.triangles}`;
+    // In a crowded view the full names would pile up, so each kind is named once and its variants are numbered.
+    tag.textContent = list.length > 12 ? entry.short : `${entry.name} · ${entry.triangles}`;
     labels.append(tag);
     return tag;
   });
@@ -285,10 +289,14 @@ function start(): void {
       const table = turntables[i] as Group;
       table.rotation.y = turn;
       if (entry.kart) entry.kart.tick(poseAt(time, i), dt);
-      spot.set(table.position.x, -0.05, table.position.z).project(camera);
+      // The label sits on the ground at the model's near edge, so it does not cover the model.
+      const dx = camera.position.x - table.position.x;
+      const dz = camera.position.z - table.position.z;
+      const away = Math.hypot(dx, dz) || 1;
+      spot.set(table.position.x + (dx / away) * entry.radius, 0, table.position.z + (dz / away) * entry.radius).project(camera);
       const tag = tags[i] as HTMLSpanElement;
       tag.style.left = `${((spot.x + 1) / 2) * window.innerWidth}px`;
-      tag.style.top = `${((1 - spot.y) / 2) * window.innerHeight + 4}px`;
+      tag.style.top = `${Math.min(window.innerHeight - 64, ((1 - spot.y) / 2) * window.innerHeight + 4)}px`;
       tag.style.display = spot.z < 1 ? 'block' : 'none';
     });
     controls.update();

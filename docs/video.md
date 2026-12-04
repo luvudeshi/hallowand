@@ -23,7 +23,7 @@ Prep checklist:
 
 **Picture:** close-up of a hand lifting a phone. Cut to the laptop showing the Last Ride pairing QR inside the planchette frame. The phone camera scans it; the frame glows green; "It moves." The hand tilts the phone like a steering wheel — the coffin kart on screen swerves through a graveyard.
 
-**Voice:** "Your phone has the same sensors as a game controller. Planchette lets any web page borrow them — with one scan."
+**Voice:** "Your phone has the same sensors as a game controller. Hallowand lets any web page borrow them — with one scan."
 
 ## 0:12 – 0:25 · The problem
 
@@ -58,13 +58,13 @@ Prep checklist:
 4. `.kiro/hooks/` — the contract guard and secret scan. (5 s)
 5. The GitHub project board with cards moving, several `task/*` branches, and PRs from Kiro CLI agents working in parallel. (8 s)
 
-**Voice:** "We built Planchette spec-first with Kiro. Steering docs pinned the kit's API and the sensor maths before any code existed. Every feature started as a Kiro spec with correctness properties that became property-based tests — they caught real bugs before we ever touched a phone. Hooks guard the contract and keep secrets out. And because the API was written down first, a team of Kiro agents built the kit and both apps in parallel, coordinating through one project board."
+**Voice:** "We built Hallowand spec-first with Kiro. Steering docs pinned the kit's API and the sensor maths before any code existed. Every feature started as a Kiro spec with correctness properties that became property-based tests — they caught real bugs before we ever touched a phone. Hooks guard the contract and keep secrets out. And because the API was written down first, a team of Kiro agents built the kit and both apps in parallel, coordinating through one project board."
 
 ## 2:35 – 2:45 · Close
 
 **Picture:** the landing page; the planchette hero animation; the URL and GitHub link on screen.
 
-**Voice:** "Planchette. Any phone. Any page. Scan to summon."
+**Voice:** "Hallowand. Any phone. Any page. Scan to summon."
 
 ---
 

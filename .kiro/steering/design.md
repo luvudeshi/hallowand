@@ -4,7 +4,7 @@ inclusion: always
 
 # Design and voice
 
-Planchette is named after the pointer on a spirit board: a small thing your hand rests on that moves something you cannot see. The look is **a candle-lit séance table, not a plastic Halloween shop.** Dark, warm, quiet, precise — with one moment of mischief per screen.
+Hallowand is a wand for Halloween: the phone in your hand. Its mark is the planchette, the pointer on a spirit board: a small thing your hand rests on that moves something you cannot see. The look is **a candle-lit séance table, not a plastic Halloween shop.** Dark, warm, quiet, precise — with one moment of mischief per screen.
 
 ## Tokens (`kit/styles/tokens.css` — the only place colours and type are defined)
 

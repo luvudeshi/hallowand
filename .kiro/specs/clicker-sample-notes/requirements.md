@@ -28,7 +28,7 @@ Source: GitHub issue #26 (follow-up from PR #19, `clicker-logic`); `product.md` 
 3. THE entries SHALL be shorter than 400 characters.
 4. THE entries SHALL NOT contain emoji.
 5. THE entries SHALL be plain text with no leading or trailing whitespace.
-6. THE entries SHALL be about Planchette and agree with what the slide beside them says.
+6. THE entries SHALL be about Hallowand and agree with what the slide beside them says.
 
 ## Requirement 3 — Seeding the notes store
 

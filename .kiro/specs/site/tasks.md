@@ -23,3 +23,22 @@ Polish round, after the first look at the running page:
 - [x] 15. A larger phone in the hero that still covers no letter or digit at any tilt, with a taller picture to make room. Property 8. _Requirements: 2.14_
 - [x] 16. Halloween dressing in the hero: a jack-o'-lantern by the candle, three bats, a cobweb on the board frame, low fog. Still when motion is reduced. _Requirements: 10.1 to 10.5, 2.9, 2.10_
 - [x] 17. Halloween dressing on the rest of the page: the Last Ride picture as a race, a ghost doodle on the Clicker slide, three small candles in the footer, one more dry line by the cards. _Requirements: 10.6 to 10.9, 6.6_
+
+Round 2 (issue #44):
+
+- [x] 18. `site/hero/live.ts`: tilt from pointer and from device, target pose, follow step, letter under the window, dwell. Unit tests and Properties 9 to 11. _Requirements: 11.1, 11.2, 11.4, 11.5, 11.9_
+- [x] 19. Live hero in `site/hero/render.ts`: pointer and device input, the frame loop, `is-live`, back to the loop after 6 s, the reduced-motion snap, the motion button, the caption, the loader in the stage. _Requirements: 11.1 to 11.8, 11.10_
+- [x] 20. Depth: haze layer, a pool of light per section, hairlines, card and code box shadows. _Requirements: 12.1_
+- [x] 21. Card pictures: the Clicker picture from the running app; the Last Ride slot that takes one file. _Requirements: 12.2 to 12.4_
+- [x] 22. Copy button and gentle code colours. _Requirements: 12.5, 12.6_
+- [x] 23. Section reveals and press states. _Requirements: 12.7, 12.8_
+- [x] 24. Look at the running page at 1280 x 720, 1920 x 1080 and 375 x 812, with and without reduced motion; fix what looks weak; save pictures. _Requirements: 12.9, 1.6, 7.1 to 7.4_
+
+First minute (issue #57):
+
+- [x] 25. `section#try` in `index.html`: heading, three numbered steps, the two outlined app links with one line each, the no-phone line. The "How to try it" link in the hero. _Requirements: 13.1 to 13.5_
+- [x] 26. Styles for the steps and the outlined links: sizes, press, hover and focus states, the reveal, one column on a phone. _Requirements: 13.6, 13.9_
+- [x] 27. Words match the apps: 3D on the Last Ride card, "ghost phone" for the phone on loan. _Requirements: 13.8_
+- [x] 28. Tests for 25 to 27 in `tests/unit/site-style.test.ts`. _Requirements: 13.1 to 13.6, 13.8, 13.9_
+- [x] 29. The Last Ride picture from the deployed 3D race, or the slot left as it is with the reason written down. _Requirements: 13.7_
+- [x] 30. Look at the running page at 1280 x 720, 1920 x 1080 and 375 x 812; fix what looks weak; save pictures. _Requirements: 13.5, 13.6, 13.9_

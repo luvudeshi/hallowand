@@ -49,6 +49,38 @@ body > * {
   z-index: 1;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* Slow haze: two soft pools of light far behind the page. The box is fixed
+   and clips them, so they can never make the page wider. */
+.haze {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.haze span {
+  position: absolute;
+  width: 110vmax;
+  height: 80vmax;
+}
+
+.haze-a {
+  left: -34vmax;
+  top: 34%;
+  background-image: radial-gradient(closest-side, color-mix(in srgb, var(--ink-3) 62%, transparent), transparent);
+}
+
+.haze-b {
+  right: -44vmax;
+  top: -26%;
+  background-image: radial-gradient(closest-side, color-mix(in srgb, var(--spectral) 8%, transparent), transparent);
+}
+
 .wrap {
   width: min(100% - 2 * var(--gutter), 1200px);
   margin-inline: auto;
@@ -242,9 +274,19 @@ h1 {
     0 16px 52px -12px color-mix(in srgb, var(--ember) 90%, transparent);
 }
 
+/* Everything pressed answers: it sinks a little under the finger. */
 .button:active {
-  transform: translateY(1px);
+  transform: scale(0.97);
   box-shadow: 0 0 0 1px var(--ember-deep);
+}
+
+.quiet:active,
+.wordmark:active,
+.top-nav a:active,
+.foot-links a:active,
+.copy:active,
+.motion-button:active {
+  transform: scale(0.97);
 }
 
 .quiet {
@@ -267,6 +309,16 @@ h1 {
   color: var(--bone-dim);
 }
 
+/* The third, dimmer way on: down to the three steps under this screen. */
+.how {
+  gap: 10px;
+  color: var(--bone-dim);
+}
+
+.how:hover {
+  color: var(--bone);
+}
+
 /* ---- Hero picture ------------------------------------------------------- */
 
 .seance {
@@ -276,6 +328,38 @@ h1 {
 .seance-stage {
   aspect-ratio: 640 / 624;
   width: 100%;
+  /* A finger dragged sideways on the picture steers it. Up and down still scrolls the page. */
+  touch-action: pan-y;
+}
+
+/* Until the picture is drawn: the mark in a ring and one line. */
+.stage-wait {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  height: 100%;
+  color: var(--bone-dim);
+  text-align: center;
+}
+
+.seance-stage .stage-wait svg {
+  width: 96px;
+  height: 96px;
+}
+
+.wait-track {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 2.5;
+}
+
+.wait-ring {
+  fill: none;
+  stroke: var(--spectral);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-dasharray: 70 207;
 }
 
 .seance-stage svg {
@@ -287,10 +371,9 @@ h1 {
 }
 
 .seance figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 22px;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
   margin-top: 14px;
 }
 
@@ -303,8 +386,59 @@ h1 {
   white-space: pre;
 }
 
+/* A place in the read-out that has no letter yet. */
+.readout-empty {
+  opacity: 0.3;
+}
+
 .caption {
   color: var(--bone-dim);
+}
+
+/* The visitor is steering: "It moves." */
+.caption.is-struck {
+  color: var(--bone);
+}
+
+.motion-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-top: 8px;
+}
+
+.motion-note {
+  color: var(--bone-dim);
+}
+
+.motion-button,
+.copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 8px 18px;
+  border: 1px solid var(--ink-3);
+  border-radius: var(--radius);
+  background-color: transparent;
+  color: var(--bone);
+  font-family: var(--font-ui);
+  font-size: 1em;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.motion-button {
+  border-color: var(--spectral);
+}
+
+.motion-button:hover,
+.copy:hover {
+  border-color: var(--spectral);
+  background-color: color-mix(in srgb, var(--spectral) 10%, transparent);
 }
 
 .g-ember {
@@ -502,8 +636,45 @@ h1 {
 /* ---- Sections ----------------------------------------------------------- */
 
 .section {
+  position: relative;
   padding-block: 64px;
-  border-top: 1px solid var(--ink-3);
+}
+
+/* A hairline that fades out at both ends, in place of a hard rule. */
+.section::before,
+.foot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background-image: linear-gradient(
+    90deg,
+    transparent,
+    var(--ink-3) 14%,
+    color-mix(in srgb, var(--bone-dim) 55%, var(--ink-3)) 50%,
+    var(--ink-3) 86%,
+    transparent
+  );
+}
+
+/* One pool of light behind what matters in the section. It fades to nothing
+   inside its own box, so it has no edge. */
+.section::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 10%;
+  width: 78%;
+  height: 86%;
+  pointer-events: none;
+  background-image: radial-gradient(closest-side, color-mix(in srgb, var(--ink-3) 58%, transparent), transparent);
+}
+
+.section + .section::after {
+  left: 22%;
 }
 
 .section-head {
@@ -527,6 +698,101 @@ h2 {
   color: var(--spectral);
 }
 
+/* ---- Try it in one minute -----------------------------------------------
+   Three numbered steps, then the two ways in and the line for no phone.
+   See "First minute" in .kiro/specs/site/design.md. */
+
+.steps {
+  display: grid;
+  gap: 30px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  gap: 6px 18px;
+  align-content: start;
+}
+
+.step-n {
+  grid-row: span 2;
+  font-family: var(--font-display);
+  font-size: clamp(3.5rem, 5vw, 4.5rem);
+  line-height: 0.86;
+  color: var(--spectral);
+}
+
+.step-do {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.step-more {
+  grid-column: 2;
+  color: var(--bone-dim);
+}
+
+.try-apps {
+  display: grid;
+  gap: 26px;
+  margin-top: 44px;
+}
+
+.try-app {
+  --accent: var(--ember);
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  align-content: start;
+}
+
+.try-spectral {
+  --accent: var(--spectral);
+}
+
+.try-app p {
+  max-width: 24rem;
+  color: var(--bone-dim);
+}
+
+/* Outlined, so the one filled ember button is still the hero's. */
+.try-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: var(--radius);
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.try-go:hover {
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.try-go:active {
+  transform: scale(0.97);
+}
+
+/* As tall as the buttons beside it, so the three lines under them start level. */
+.try-app .try-ask {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: var(--bone);
+  font-weight: 500;
+}
+
 /* ---- Cards -------------------------------------------------------------- */
 
 .cards {
@@ -542,6 +808,11 @@ h2 {
   border: 1px solid var(--ink-3);
   border-radius: var(--radius);
   background-color: var(--ink-2);
+  /* Lit from above, with a faint glow of its own colour on the table under it. */
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--ink-3) 45%, transparent), transparent 60%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--bone) 10%, transparent),
+    0 30px 64px -38px color-mix(in srgb, var(--accent) 42%, transparent);
 }
 
 .card-spectral {
@@ -550,16 +821,33 @@ h2 {
 
 .card:hover {
   border-color: var(--accent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--bone) 14%, transparent),
+    0 34px 72px -34px color-mix(in srgb, var(--accent) 62%, transparent);
 }
 
-.card-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 480 / 220;
+.card:active {
+  transform: scale(0.99);
+}
+
+/* The picture: 16 to 9. A real picture of the running app, or the drawing. */
+.card-pic {
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
   border-bottom: 1px solid var(--ink-3);
+  background-color: var(--ink);
+}
+
+.card-art,
+.card-shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.card-shot {
+  object-fit: cover;
 }
 
 .card-body {
@@ -614,14 +902,23 @@ h3 {
   color: var(--bone-dim);
 }
 
+/* The one button-like line of the card. The whole card is still the link. */
 .card-go {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  min-height: 44px;
-  margin-top: 4px;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: var(--radius);
   color: var(--accent);
   font-weight: 500;
+}
+
+.card:hover .card-go {
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 .arrow {
@@ -663,6 +960,19 @@ h3 {
 
 .g-bone {
   stop-color: var(--bone);
+}
+
+.v-star {
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  opacity: 0.75;
+}
+
+.v-star-far {
+  stroke-width: 1.4;
+  opacity: 0.45;
 }
 
 .v-crater {
@@ -776,78 +1086,17 @@ h3 {
   fill: var(--ink);
 }
 
-.v-slide {
-  fill: var(--bone);
-  opacity: 0.94;
-}
 
-.v-slide-title {
-  fill: var(--ink);
-  opacity: 0.85;
-}
 
-.v-slide-line {
-  fill: var(--ink);
-  opacity: 0.3;
-}
 
-.v-doodle {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-linejoin: round;
-  opacity: 0.7;
-}
 
-.v-trail {
-  fill: none;
-  stroke: var(--spectral);
-  stroke-width: 4;
-  stroke-linecap: round;
-  opacity: 0.5;
-}
 
-.v-laser-glow {
-  fill: var(--spectral);
-  opacity: 0.3;
-}
 
-.v-laser {
-  fill: var(--spectral);
-  stroke: var(--ink);
-  stroke-width: 2.5;
-}
 
-.v-aim {
-  fill: none;
-  stroke: var(--spectral);
-  stroke-width: 1.5;
-  stroke-dasharray: 2 7;
-  stroke-linecap: round;
-  opacity: 0.55;
-}
 
-.v-phone {
-  fill: var(--ink);
-  stroke: var(--bone-dim);
-  stroke-width: 2;
-}
 
-.v-phone-screen {
-  fill: var(--ink-2);
-}
 
-.v-phone-line {
-  fill: var(--bone-dim);
-  opacity: 0.6;
-}
 
-.v-phone-zone {
-  fill: none;
-  stroke: var(--spectral);
-  stroke-width: 1.5;
-  opacity: 0.8;
-}
 
 /* ---- Build your own ----------------------------------------------------- */
 
@@ -861,13 +1110,18 @@ h3 {
   border: 1px solid var(--ink-3);
   border-radius: var(--radius);
   background-color: var(--ink-2);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--bone) 10%, transparent),
+    0 30px 64px -38px color-mix(in srgb, var(--spectral) 34%, transparent);
 }
 
 .code-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  padding: 12px 22px;
+  gap: 6px 12px;
+  min-height: 60px;
+  padding: 6px 8px 6px 22px;
   border-bottom: 1px solid var(--ink-3);
   font-family: var(--font-mono);
   font-size: 1rem;
@@ -875,10 +1129,21 @@ h3 {
 }
 
 .code-dot {
+  flex: none;
   width: 10px;
   height: 10px;
   border: 2px solid var(--spectral);
   border-radius: 50%;
+}
+
+.copy {
+  margin-left: auto;
+  border-radius: 10px;
+}
+
+.copy[data-state='done'] {
+  border-color: var(--spectral);
+  color: var(--spectral);
 }
 
 .code-box {
@@ -897,13 +1162,17 @@ h3 {
   border-radius: 0 0 var(--radius) var(--radius);
 }
 
+/* Gentle colours: each token colour mixed towards bone. The plain token is
+   the fallback, and the mix is lighter, so contrast only goes up. */
 .t-keyword {
   color: var(--ember);
+  color: color-mix(in srgb, var(--ember) 52%, var(--bone));
 }
 
 .t-string,
 .t-number {
   color: var(--spectral);
+  color: color-mix(in srgb, var(--spectral) 64%, var(--bone));
 }
 
 .t-comment {
@@ -950,7 +1219,6 @@ h3 {
   display: grid;
   gap: 18px;
   padding-block: 44px 64px;
-  border-top: 1px solid var(--ink-3);
 }
 
 /* Three small candles above the last line. */
@@ -1029,6 +1297,15 @@ h3 {
   .card-body {
     padding: 26px 28px 30px;
   }
+
+  .try-apps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px;
+  }
+
+  .try-none {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (min-width: 900px) {
@@ -1059,6 +1336,48 @@ h3 {
     align-items: end;
     gap: 48px;
     margin-bottom: 48px;
+  }
+
+  /* Three steps side by side, each under its number and a line that runs on
+     towards the next. The row under them keeps the same three columns. */
+  .steps,
+  .try-apps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px;
+  }
+
+  .steps li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .step-n {
+    grid-row: auto;
+    padding-bottom: 20px;
+    line-height: 0.9;
+  }
+
+  .steps li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: -40px;
+    top: calc(clamp(3.5rem, 5vw, 4.5rem) * 0.9 + 8px);
+    height: 1px;
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--spectral) 70%, transparent), var(--ink-3) 60%);
+  }
+
+  .steps li:last-child::before {
+    right: 0;
+    background-image: linear-gradient(90deg, color-mix(in srgb, var(--spectral) 70%, transparent), transparent);
+  }
+
+  .step-more {
+    grid-column: auto;
+  }
+
+  .try-none {
+    grid-column: auto;
   }
 
   .code-box {
@@ -1102,7 +1421,15 @@ h3 {
     transition: transform 240ms var(--ease);
   }
 
-  .button {
+  .button,
+  .quiet,
+  .wordmark,
+  .top-nav a,
+  .foot-links a,
+  .copy,
+  .motion-button,
+  .try-go,
+  .card {
     transition: transform 240ms var(--ease);
   }
 
@@ -1110,16 +1437,133 @@ h3 {
     transform: translateY(-2px);
   }
 
-  .button:active {
-    transform: translateY(1px);
+  .card:hover {
+    transform: translateY(-4px);
+  }
+
+  /* A press answers in 80 ms. */
+  .button:active,
+  .quiet:active,
+  .wordmark:active,
+  .top-nav a:active,
+  .foot-links a:active,
+  .copy:active,
+  .motion-button:active,
+  .try-go:active {
+    transform: scale(0.97);
+    transition: transform 80ms var(--ease);
+  }
+
+  .card:active {
+    transform: scale(0.99);
+    transition: transform 80ms var(--ease);
+  }
+
+  /* Sections fade and rise into place once, as they scroll into view. The
+     hidden state exists only when site/main.ts has set reveal-on, so with no
+     script, or with reduced motion, the page is whole. */
+  .reveal-on .reveal {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 400ms var(--ease), transform 400ms var(--ease);
+  }
+
+  .reveal-on .reveal.is-seen {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* The first screen arrives in order: the words, then the picture. */
+  @keyframes site-rise {
+    0% {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .hero-text > * {
+    animation: site-rise 400ms var(--ease) both;
+  }
+
+  .hero-text > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .hero-text > :nth-child(3) {
+    animation-delay: 140ms;
+  }
+
+  .hero-text > :nth-child(4) {
+    animation-delay: 210ms;
+  }
+
+  .seance {
+    animation: site-rise 400ms var(--ease) 120ms both;
+  }
+
+  /* "It moves." */
+  @keyframes site-arrive {
+    0% {
+      opacity: 0.2;
+      transform: translateY(6px);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .caption.is-struck {
+    animation: site-arrive 320ms var(--ease) both;
+  }
+
+  /* The ring of the loader. */
+  @keyframes site-turn {
+    0% {
+      transform: rotate(0deg);
+    }
+    100% {
+      transform: rotate(360deg);
+    }
+  }
+
+  .wait-ring {
+    animation: site-turn 1400ms linear infinite;
+  }
+
+  /* The haze behind the page. */
+  @keyframes site-haze {
+    0% {
+      transform: translate(0, 0);
+    }
+    100% {
+      transform: translate(9vmax, -6vmax);
+    }
+  }
+
+  .haze-a {
+    animation: site-haze 47000ms ease-in-out infinite alternate;
+  }
+
+  .haze-b {
+    animation: site-haze 61000ms ease-in-out infinite alternate-reverse;
   }
 
   .arrow {
     transition: transform 320ms var(--ease);
   }
 
-  .card:hover .arrow {
+  .card:hover .arrow,
+  .try-go:hover .arrow {
     transform: translateX(6px);
+  }
+
+  .how:hover .arrow {
+    transform: translateY(3px);
   }
 
   @keyframes site-flicker {

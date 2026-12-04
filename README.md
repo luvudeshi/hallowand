@@ -1,8 +1,8 @@
-# Planchette
+# Hallowand
 
 **Turn any phone into a motion controller for any web page.** Scan a QR code, tilt, done. No app, no account, no server of our own.
 
-Planchette is a small kit (`/kit`) plus two very different apps built on it:
+Hallowand is a small kit (`/kit`) plus two very different apps built on it:
 
 - **Last Ride** (`apps/last-ride`) — a Halloween kart race. You are a ghost in a coffin kart racing seven rivals through graveyards. Hold your phone like a steering wheel, tilt to steer, shake to fire your soul boost.
 - **Clicker** (`apps/clicker`) — a presentation remote. Drop in a PDF; your phone becomes a laser pointer, slide clicker and speaker-notes screen.
