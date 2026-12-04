@@ -142,14 +142,14 @@ Hook files use `version: "v1"`. Command hooks run in the project root.
 
 | File | Hook name | Trigger | Matcher (regex on path or tool name) | Action |
 |---|---|---|---|---|
-| `run-related-tests.json` | `run-related-tests` | `PostFileSave` | `(^\|/)(kit/src/.+\|apps/[^/]+/src/logic/.+)\.ts$` | command `npx vitest run --changed --passWithNoTests`, timeout 120 s |
+| `run-related-tests.json` | `run-related-tests` | `PostFileSave` | `(^\|/)(kit/src/.+\|apps/[^/]+/src/logic/.+)\.ts$` | command `npx vitest run --changed`, timeout 120 s |
 | `new-gesture.json` | `new-gesture` | `PostFileCreate` | `(^\|/)kit/src/gestures/[^/]+\.ts$` | agent prompt, see below |
 | `contract-guard.json` | `contract-guard` | `PostFileSave` | `(^\|/)kit/src/types\.ts$` | agent prompt, see below |
 | `secret-scan.json` | `secret-scan-write` | `PreToolUse` | `write` | command `node .kiro/hooks/secret-scan.mjs --hook` |
 | | `secret-scan-shell` | `PreToolUse` | `shell` | same command |
 | | `secret-scan-stop` | `Stop` | none | command `node .kiro/hooks/secret-scan.mjs --changed` |
 
-`--passWithNoTests` is added to the command in the issue so that Requirement 1.3 holds: without it vitest exits 1 when `--changed` selects nothing.
+Requirement 1.3 needs no extra flag: vitest 5 prints "No affected test files found" and exits 0 when `--changed` selects nothing (checked on a clean tree).
 
 ### Agent prompts
 
