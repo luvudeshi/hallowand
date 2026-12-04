@@ -22,6 +22,7 @@ export default defineConfig(({ mode }) => ({
         pad: resolve(root, 'kit/pad/index.html'),
         lastRide: resolve(root, 'apps/last-ride/index.html'),
         clicker: resolve(root, 'apps/clicker/index.html'),
+        workshop: resolve(root, 'kit/workshop/index.html'),
       },
     },
   },
