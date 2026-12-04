@@ -1,0 +1,71 @@
+// The slide itself: two stacked canvases, so a new slide can fade in over the old one.
+// The fade is CSS (opacity, 240 ms); this file only decides which canvas is on top.
+
+import type { LoadedDeck } from './adapter';
+import { el } from './dom';
+import { DEFAULT_ASPECT, type Size } from './geometry';
+
+export interface StageBox extends Size {
+  readonly pixelRatio: number;
+}
+
+export interface SlideLayer {
+  readonly element: HTMLElement;
+  /** Render slide `index`, then cross-fade to it. Resolves when this request is done or was replaced. */
+  show(index: number): Promise<void>;
+  /** Draw the current slide again at the stage's new size, with no fade. */
+  rerender(): Promise<void>;
+  /** Width / height of the slide on screen. */
+  aspect(): number;
+  destroy(): void;
+}
+
+export function createSlideLayer(deck: LoadedDeck, stage: () => StageBox, reducedMotion: () => boolean): SlideLayer {
+  const element = el('div', { class: 'ck-slides' });
+  const canvases = [el('canvas', { class: 'ck-slide' }), el('canvas', { class: 'ck-slide' })] as const;
+  element.append(canvases[0], canvases[1]);
+
+  let shown: 0 | 1 = 0;
+  let current = -1;
+  let ticket = 0;
+  let aspect = DEFAULT_ASPECT;
+  let warned = false;
+  let destroyed = false;
+
+  async function draw(index: number, fade: boolean): Promise<void> {
+    const mine = ++ticket;
+    const target = canvases[shown === 0 ? 1 : 0];
+    const leaving = canvases[shown];
+    const box = stage();
+    try {
+      await deck.renderPage(index, target, { width: box.width, height: box.height, pixelRatio: box.pixelRatio });
+    } catch (error) {
+      if (!warned) {
+        warned = true;
+        const reason = error instanceof Error ? error.message : String(error);
+        console.warn(`[planchette] Clicker could not draw slide ${index + 1}: ${reason}`);
+      }
+      return;
+    }
+    // A newer request took over while this one was drawing: let it finish instead.
+    if (destroyed || mine !== ticket) return;
+
+    current = index;
+    if (target.width > 0 && target.height > 0) aspect = target.width / target.height;
+    element.classList.toggle('is-instant', !fade || reducedMotion());
+    target.classList.add('is-shown');
+    leaving.classList.remove('is-shown');
+    shown = shown === 0 ? 1 : 0;
+  }
+
+  return {
+    element,
+    show: (index) => draw(index, current !== -1),
+    rerender: () => (current === -1 ? Promise.resolve() : draw(current, false)),
+    aspect: () => aspect,
+    destroy: () => {
+      destroyed = true;
+      element.remove();
+    },
+  };
+}
