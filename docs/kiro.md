@@ -1,10 +1,10 @@
-# How Kiro was used to build Planchette
+# How Kiro was used to build Hallowand
 
 > Living document. Every merged pull request adds its Kiro notes here. The final version becomes the "How we used Kiro" section of the Devpost submission.
 
 ## The short version
 
-Planchette was built **spec-first by a team of Kiro CLI agents working in parallel**, coordinated through a GitHub project board. The whole kit API was written down in a steering doc before any code existed, so the kit and both apps could be built at the same time by different agents without stepping on each other.
+Hallowand was built **spec-first by a team of Kiro CLI agents working in parallel**, coordinated through a GitHub project board. The whole kit API was written down in a steering doc before any code existed, so the kit and both apps could be built at the same time by different agents without stepping on each other.
 
 | Kiro feature | How we used it | Where |
 |---|---|---|

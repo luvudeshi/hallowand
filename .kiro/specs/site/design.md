@@ -44,7 +44,7 @@ tests/property/site.property.test.ts
 | Part | Element | Content |
 |---|---|---|
 | Skip link | `a.skip` | "Skip to the apps" (8.3) |
-| Top bar | `header` | wordmark "Planchette" on the left; "GitHub" link on the right |
+| Top bar | `header` | wordmark "Hallowand" on the left; "GitHub" link on the right |
 | Hero | `section.hero` | `h1`, lede, ember button "Play Last Ride", quiet link "Present with Clicker", note "No phone? Borrow a ghost one."; the illustration in a `figure` |
 | Apps | `section#apps` | `h2` "One skeleton, two apps", the Skeleton Crew paragraph, two cards, one dry line ("One is for the graveyard shift. The other is for the Monday meeting.") and the no-phone note |
 | Build | `section#build` | `h2` "Build a third in ten lines", two sentences, the code box, a link to the kit folder |

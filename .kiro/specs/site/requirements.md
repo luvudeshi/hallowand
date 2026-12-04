@@ -1,6 +1,6 @@
 # Requirements: site
 
-The landing page at the root of the site (`index.html` and `site/`). It is the first thing a judge opens. It must say what Planchette is in one sentence, show the idea moving, send people to the two apps, and show that building a third app takes ten lines.
+The landing page at the root of the site (`index.html` and `site/`). It is the first thing a judge opens. It must say what Hallowand is in one sentence, show the idea moving, send people to the two apps, and show that building a third app takes ten lines.
 
 Sources: issue #10 and the owner's notes after the first look at the running page (more Halloween, a larger phone, 18 px labels), `product.md` (principles, the two applications), `tech.md` (the kit contract, pairing URL), `structure.md` (`index.html`, `site/main.ts`), `design.md` (tokens, layout and motion, voice, accessibility, assets), `AGENTS.md` §4 and §6.
 
@@ -14,9 +14,9 @@ Glossary
 
 ## Requirement 1: Say what it is
 
-**User story:** As a judge with three minutes, I want to know what Planchette is from the first screen, so that I know what I am about to try.
+**User story:** As a judge with three minutes, I want to know what Hallowand is from the first screen, so that I know what I am about to try.
 
-1.1 THE page SHALL show one `h1` sentence that says what Planchette is: it turns any phone into a motion controller for any web page.
+1.1 THE page SHALL show one `h1` sentence that says what Hallowand is: it turns any phone into a motion controller for any web page.
 1.2 THE hero SHALL show, besides the headline, at most three more text pieces: a lede, the call to action row and one short note.
 1.3 THE lede SHALL say how it works in plain words: scan a code with the phone camera, then tilt, point or tap; no app, no account, no server of ours.
 1.4 THE hero SHALL hold exactly one ember call to action, and it SHALL link to `/apps/last-ride/`.

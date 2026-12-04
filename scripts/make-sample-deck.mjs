@@ -1,4 +1,4 @@
-// Generates apps/clicker/public/sample-deck.pdf: a six-slide, on-brand deck about Planchette,
+// Generates apps/clicker/public/sample-deck.pdf: a six-slide, on-brand deck about Hallowand,
 // so a judge can try Clicker without a PDF of their own.
 //
 //   npm run deck                 writes the committed file
@@ -56,8 +56,8 @@ const TEARDROP =
 
 export async function buildSampleDeck() {
   const pdf = await PDFDocument.create({ updateMetadata: false });
-  pdf.setTitle('Planchette: turn any phone into a motion controller');
-  pdf.setAuthor('Planchette');
+  pdf.setTitle('Hallowand: turn any phone into a motion controller');
+  pdf.setAuthor('Hallowand');
   pdf.setSubject('Sample deck for Clicker');
   pdf.setKeywords(['planchette', 'clicker', 'kiroween']);
   pdf.setCreator('scripts/make-sample-deck.mjs');
@@ -117,7 +117,7 @@ export async function buildSampleDeck() {
     page.drawSvgPath(TEARDROP, { x: 710, y: HEIGHT - 175, color: EMBER_DEEP, borderColor: EMBER, borderWidth: 3 });
     page.drawCircle({ x: 760, y: HEIGHT - 270, size: 25, color: INK, borderColor: SPECTRAL, borderWidth: 3 });
     kicker(page, 'Kiroween 2026');
-    let y = text(page, 'Planchette', { y: 150, size: 96, font: display, maxWidth: 600 });
+    let y = text(page, 'Hallowand', { y: 150, size: 96, font: display, maxWidth: 600 });
     y = text(page, 'Turn any phone into a motion controller for any web page.', { y: y + 10, size: 26, maxWidth: 520 });
     text(page, 'Scan, tilt, done.', { y: y + 14, size: 26, font: displayItalic, color: EMBER });
   }
@@ -200,7 +200,7 @@ export async function buildSampleDeck() {
     page.drawText(title, { x: (WIDTH - display.widthOfTextAtSize(title, size)) / 2, y: HEIGHT - 250, size, font: display, color: BONE });
     const sub = 'One kit. Two apps.';
     page.drawText(sub, { x: (WIDTH - displayItalic.widthOfTextAtSize(sub, 30)) / 2, y: HEIGHT - 305, size: 30, font: displayItalic, color: EMBER });
-    const copy = 'Last Ride drives a hearse. Clicker runs your slides.';
+    const copy = 'Last Ride races a coffin kart. Clicker runs your slides.';
     page.drawText(copy, { x: (WIDTH - body.widthOfTextAtSize(copy, 20)) / 2, y: HEIGHT - 355, size: 20, font: body, color: BONE_DIM });
     const credit = 'Built with Kiro for Kiroween 2026';
     page.drawText(credit, { x: (WIDTH - mono.widthOfTextAtSize(credit, 14)) / 2, y: HEIGHT - 410, size: 14, font: mono, color: SPECTRAL });

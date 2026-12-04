@@ -311,7 +311,7 @@ describe('site: the page itself', () => {
     expect(emberBackgrounds).toEqual(['.button']);
   });
 
-  it('says what Planchette is in one h1 (1.1) and keeps the landmarks (8.4)', () => {
+  it('says what Hallowand is in one h1 (1.1) and keeps the landmarks (8.4)', () => {
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) => m[1]?.trim());
     expect(h1).toEqual(['Turn any phone into a motion controller for any web page.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
