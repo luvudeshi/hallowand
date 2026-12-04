@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TUNING, type MotionFrame, type Tuning } from '../../kit/src/types';
+import { DEFAULT_TUNING, type MotionFrame, type Tuning, type ZoneSpec } from '../../kit/src/types';
 import { upVector } from '../../kit/src/sensors/up-vector';
 import { calibrate } from '../../kit/src/gestures/calibrate';
+import { emptyZoneState, releaseAll, zoneStep, type ZoneEvent, type ZoneTouch } from '../../kit/src/gestures/zones';
 import { freshShakeState, shakeStep } from '../../kit/src/gestures/shake';
 import { freshPointState, pointStep } from '../../kit/src/gestures/point';
 import { neutralTilt, rightAxis, tiltAngles, tiltStep, type TiltState } from '../../kit/src/gestures/tilt';
@@ -294,5 +295,107 @@ describe('shake', () => {
     const s = freshShakeState();
     expect(shakeStep(s, frame({ ax: NaN, t: 0 }), T)).toEqual([s, null]);
     expect(shakeStep(s, frame({ ax: 30, t: Infinity }), T)).toEqual([s, null]);
+  });
+});
+
+describe('zones', () => {
+  const zones: ZoneSpec[] = [
+    { id: 'next', label: 'Next', area: 'right', mode: 'tap' },
+    { id: 'gas', label: 'Gas', area: 'right', mode: 'hold' },
+    { id: 'brake', label: 'Brake', area: 'left', mode: 'hold' },
+  ];
+  const run = (touches: ZoneTouch[]) => {
+    let s = emptyZoneState();
+    const events: ZoneEvent[] = [];
+    for (const touch of touches) {
+      let ev: ZoneEvent[];
+      [s, ev] = zoneStep(s, touch, zones);
+      events.push(...ev);
+    }
+    return { state: s, events };
+  };
+  const down = (pointer: number, zone: string, t: number): ZoneTouch => ({ phase: 'down', pointer, zone, t });
+  const up = (pointer: number, t: number): ZoneTouch => ({ phase: 'up', pointer, t });
+  const move = (pointer: number, inside: boolean, t: number): ZoneTouch => ({ phase: 'move', pointer, inside, t });
+  const cancel = (pointer: number, t: number): ZoneTouch => ({ phase: 'cancel', pointer, t });
+
+  it('a quick press on a tap zone is a tap, stamped with the release time', () => {
+    expect(run([down(1, 'next', 100), up(1, 180)]).events).toEqual([{ id: 'next', phase: 'tap', t: 180 }]);
+  });
+
+  it('250 ms is still a tap, 251 ms is not', () => {
+    expect(run([down(1, 'next', 100), up(1, 350)]).events).toHaveLength(1);
+    expect(run([down(1, 'next', 100), up(1, 351)]).events).toHaveLength(0);
+  });
+
+  it('a tap zone ignores a press that left the zone, even if it came back', () => {
+    expect(run([down(1, 'next', 0), move(1, false, 50), move(1, true, 80), up(1, 100)]).events).toEqual([]);
+  });
+
+  it('a cancelled press is not a tap', () => {
+    const r = run([down(1, 'next', 0), cancel(1, 50)]);
+    expect(r.events).toEqual([]);
+    expect(r.state.touches).toEqual({});
+  });
+
+  it('a tap zone emits no down or up', () => {
+    expect(run([down(1, 'next', 0), up(1, 10)]).events.map((e) => e.phase)).toEqual(['tap']);
+  });
+
+  it('a hold zone emits down then up, however long, and never a tap', () => {
+    expect(run([down(1, 'gas', 0), up(1, 20)]).events).toEqual([
+      { id: 'gas', phase: 'down', t: 0 },
+      { id: 'gas', phase: 'up', t: 20 },
+    ]);
+    expect(run([down(1, 'gas', 0), up(1, 5000)]).events.map((e) => e.phase)).toEqual(['down', 'up']);
+  });
+
+  it('a hold continues when the finger slides out, and ends on release', () => {
+    expect(run([down(1, 'gas', 0), move(1, false, 10), move(1, true, 20)]).events.map((e) => e.phase)).toEqual(['down']);
+    expect(run([down(1, 'gas', 0), move(1, false, 10), up(1, 30)]).events.map((e) => e.phase)).toEqual(['down', 'up']);
+  });
+
+  it('a cancelled hold still ends with up', () => {
+    expect(run([down(1, 'gas', 0), cancel(1, 40)]).events).toEqual([
+      { id: 'gas', phase: 'down', t: 0 },
+      { id: 'gas', phase: 'up', t: 40 },
+    ]);
+  });
+
+  it('two fingers on one hold zone give one down and one up', () => {
+    const r = run([down(1, 'gas', 0), down(2, 'gas', 10), up(1, 20), up(2, 30)]);
+    expect(r.events).toEqual([
+      { id: 'gas', phase: 'down', t: 0 },
+      { id: 'gas', phase: 'up', t: 30 },
+    ]);
+  });
+
+  it('gas and brake together are independent', () => {
+    const r = run([down(1, 'gas', 0), down(2, 'brake', 5), up(1, 10)]);
+    expect(r.events.map((e) => `${e.id}:${e.phase}`)).toEqual(['gas:down', 'brake:down', 'gas:up']);
+    expect(Object.keys(r.state.touches)).toEqual(['2']);
+  });
+
+  it('ignores a second down for a pointer already down, unknown pointers and unknown zones', () => {
+    const r = run([down(1, 'gas', 0), down(1, 'brake', 5), up(9, 6), move(9, false, 7), down(3, 'nope', 8)]);
+    expect(r.events).toEqual([{ id: 'gas', phase: 'down', t: 0 }]);
+    expect(Object.keys(r.state.touches)).toEqual(['1']);
+  });
+
+  it('releaseAll lets go of every held zone once and empties the state', () => {
+    const s = run([down(1, 'gas', 0), down(2, 'gas', 1), down(3, 'brake', 2), down(4, 'next', 3)]).state;
+    const [after, events] = releaseAll(s, zones, 99);
+    expect(events).toEqual([
+      { id: 'gas', phase: 'up', t: 99 },
+      { id: 'brake', phase: 'up', t: 99 },
+    ]);
+    expect(after).toEqual(emptyZoneState());
+    expect(releaseAll(after, zones, 100)[1]).toEqual([]);
+  });
+
+  it('does not touch the state it was given', () => {
+    const s = emptyZoneState();
+    zoneStep(s, down(1, 'gas', 0), zones);
+    expect(s).toEqual({ touches: {} });
   });
 });
