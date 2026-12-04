@@ -11,7 +11,7 @@ Work in order. After each task: tick it, run `npm run typecheck` and `npm test`,
 
 ## Sensors (pure)
 
-- [ ] 5. Add `upVector` in `kit/src/sensors/up-vector.ts` with the `sensors.md` pose checks as example tests in `tests/unit/sensors.test.ts`. _Requirements: 2.1, 2.3, 2.4, 2.5_
+- [x] 5. Add `upVector` in `kit/src/sensors/up-vector.ts` with the `sensors.md` pose checks as example tests in `tests/unit/sensors.test.ts`. _Requirements: 2.1, 2.3, 2.4, 2.5_
 - [ ] 6. Property test: `upVector` has unit length. _Property 9; requirement 2.2_
 - [ ] 7. Add `highPassStep` and `throttleStep` with example tests. _Requirements: 8.8, 8.10, 8.14_
 - [ ] 8. Add the frame assembler (`initialAssembler`, `applyMotion`, `applyOrientation`) with example tests for the `acceleration` path, the null fallback path, null `alpha`, null `beta`/`gamma`, and `seq`. _Requirements: 8.5–8.9, 8.11_
