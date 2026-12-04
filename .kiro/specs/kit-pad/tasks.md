@@ -36,8 +36,8 @@ Work in order. Tick a box in the same commit as the work. After each task run `n
 
 - [x] 8. Add `kit/styles/pad.css` (tokens only, themes, zones, read-outs, notices, safe areas, reduced motion) and `tests/unit/pad-css.test.ts` (no colour literals, tokens exist, contrast, only opacity and transform move). _Requirements: 5.8, 6.5, 11.1 to 11.5_
 - [x] 9. Add `view.ts`: code screen, start button, wait, pad stage (strip, panel, zones, notices), lost and ended screens. _Requirements: 1.2, 2.1, 3.3, 5.4, 6.1, 6.5, 7.1, 10.1, 10.3, 10.4, 11.2, 11.3, 11.6_
-- [ ] 10. Rewrite `main.ts` and `kit/pad/index.html`: read the URL, load the adapter, run the reducer loop, run effects (join with delay, send, vibrate, sensors, wake lock with `visibilitychange`, hang up), pointer and resize listeners. _Requirements: 1.1, 1.5, 2.2, 2.3, 2.4, 2.6, 5.1, 5.3, 8.2, 8.4, 9.3, 9.7_
-- [ ] 11. Add `demo.ts`: the in-page stand-in screen for `?demo=last-ride` and `?demo=clicker`. _Requirements: 12.5_
+- [x] 10. Rewrite `main.ts` and `kit/pad/index.html`: read the URL, load the adapter, run the reducer loop, run effects (join with delay, send, vibrate, sensors, wake lock with `visibilitychange`, hang up), pointer and resize listeners. _Requirements: 1.1, 1.5, 2.2, 2.3, 2.4, 2.6, 5.1, 5.3, 8.2, 8.4, 9.3, 9.7_
+- [x] 11. Add `demo.ts`: the in-page stand-in screen for `?demo=last-ride` and `?demo=clicker`. _Requirements: 12.5_
 
 ## Wrap-up
 

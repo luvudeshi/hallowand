@@ -244,6 +244,28 @@ Pointers: `down` maps the point with `toStage`, runs `hitTest`, and if a zone is
 
 `screenOf`: `code` when there is no room or the link is `no-table`; `lost`; `ended`; `tap` while not tapped; `pad` once a layout has arrived (it stays up, dimmed, under the reconnecting notice until the next `welcome`); otherwise `wait`.
 
+### view.ts, main.ts, demo.ts (the shells)
+
+`view.ts` exports `createView(root, { onCode, onTap, onRetry })`, which returns `render(model)` and `insets()`. It rebuilds the DOM only when the screen, the layout or the plan changes; otherwise it updates text, `is-down` and the touch point.
+
+- The stage is a box of `plan.stage` size, centred in the viewport and turned with `rotate(90deg)` or `rotate(-90deg)` from `plan.rotation`. That matches `toStage` exactly, so what is drawn is what is hit.
+- Strip, panel and zones are placed from the plan's rectangles. A zone's padding is the gap between `rect` and `inner`, so its label stays in the safe part.
+- A zone is drawn 4 px inside its rectangle. The glow is a radial gradient centred on `--tx`, `--ty` (the touch point, set by the view) that fades and grows in. Press feedback is local for `tap` zones too, because they send nothing until the tap.
+- Small read-outs (`text`, `number`, `meter`) sit in a grid at the top of the panel; `image` and `notes` share the rest, with notes the one element that scrolls.
+- While the link is down the last layout stays up under a veil with the "wandered off" line. The "keeps its secrets" line shows only when the layout asks for a gesture, and goes away at the first touch on a zone.
+- `insets()` reads `env(safe-area-inset-*)` from a hidden probe element.
+
+`main.ts` holds the model, a small event queue (an effect may cause another event) and the effects:
+
+- `join`: after `delayMs`, make a new transport, pass `joinTimeoutMs: RETRY_JOIN_TIMEOUT_MS` when `retry` is set, and call `join(room)`. A counter drops the answer to an older join and closes its channel.
+- `send`: `channel.send(encode(msg), { reliable })` in a `try`.
+- `sensors`: `readMotion` is started once, the first time the effect is on, and never stopped. Later the effect only opens and closes a gate, because a restart would begin `seq` at 0 again.
+- `vibrate`, `wake-lock`: feature-detected, skipped when missing. The pad does not call the fullscreen or orientation lock APIs at all: the stage is turned with CSS instead.
+- The tap handler calls `requestPermission()` first, inside the click, before anything is awaited.
+- Pointer events: `pointerdown` on the stage (not in the notes), `pointermove`, `pointerup` and `pointercancel` on the window, timed with `performance.now()`. `visibilitychange`, `pagehide` and `blur` give `hidden`.
+
+`demo.ts` exports `demoTransport(name)`: a transport whose `join` links a `loopbackPair()` to a small scripted screen. It answers `hello` with `welcome` and the sample layout, then feeds read-outs (speed from Gas and Brake; slide, timer, a drawn thumbnail and notes from Prev and Next) and a short `vibrate` on presses.
+
 ### kit-adapter.ts (the only touch point with other issues)
 
 ```ts
