@@ -28,7 +28,6 @@
           />
           <circle class="mark-window" cx="0" cy="2" r="9" />
         </svg>
-        <span>Hallowand</span>
       </a>
       <nav class="top-nav" aria-label="Site">
         <a href="/kit/workshop/">Workshop</a>
@@ -40,7 +39,45 @@
 
     <main id="app">
       <section class="hero wrap" aria-labelledby="hero-title">
-        <h1 id="hero-title" class="hero-title"><span class="hero-line">Turn any phone into a motion controller</span> <span class="hero-line hero-line--end">for any web page.</span></h1>
+        <!-- The table: the board fills it, and the name and the claim are printed on the board
+             the way board makers printed theirs (site.css places them; site/hero/board.ts, PRINT). -->
+        <div class="table">
+          <h1 id="hero-title" class="hero-title">
+            <span class="maker">Hallowand</span>
+            <span class="claim">Turn any phone into a motion controller for any web page.</span>
+          </h1>
+
+          <figure class="seance" id="seance">
+            <div
+              class="seance-stage"
+              id="seance-stage"
+              role="img"
+              aria-label="A phone tilts from side to side. On a spirit board, a planchette follows it from letter to letter and spells: it moves."
+            >
+              <!-- shown until site/hero/render.ts has drawn the picture -->
+              <div class="stage-wait">
+                <svg viewBox="-50 -50 100 100" width="96" height="96" aria-hidden="true" focusable="false">
+                  <circle class="wait-track" r="44" />
+                  <circle class="wait-ring" r="44" />
+                  <g transform="translate(0 5) scale(0.8)">
+                    <path class="mark-body" d="M0 -42 C8 -28 25 -12 25 4 A25 25 0 0 1 -25 4 C-25 -12 -8 -28 0 -42 Z" />
+                    <circle class="mark-window" cx="0" cy="2" r="9" />
+                  </g>
+                </svg>
+                <p>Setting the table.</p>
+              </div>
+            </div>
+            <figcaption>
+              <span class="readout" id="seance-readout" aria-hidden="true"></span>
+              <span class="caption">Tilt the phone. The planchette follows.</span>
+              <!-- shown only by browsers that hand out motion after a tap -->
+              <span class="motion-ask" hidden>
+                <button class="motion-button" type="button">Tap to let the spirits feel your hand.</button>
+                <span class="motion-note">(this lets the page read motion)</span>
+              </span>
+            </figcaption>
+          </figure>
+        </div>
 
         <div class="hero-text">
           <div class="actions">
@@ -51,37 +88,6 @@
           </div>
           <p class="note">No phone? <a href="/kit/workshop/">Borrow a ghost one</a>. Everything here also runs from the keyboard.</p>
         </div>
-
-        <figure class="seance" id="seance">
-          <div
-            class="seance-stage"
-            id="seance-stage"
-            role="img"
-            aria-label="A phone tilts from side to side. On a spirit board, a planchette follows it from letter to letter and spells: it moves."
-          >
-            <!-- shown until site/hero/render.ts has drawn the picture -->
-            <div class="stage-wait">
-              <svg viewBox="-50 -50 100 100" width="96" height="96" aria-hidden="true" focusable="false">
-                <circle class="wait-track" r="44" />
-                <circle class="wait-ring" r="44" />
-                <g transform="translate(0 5) scale(0.8)">
-                  <path class="mark-body" d="M0 -42 C8 -28 25 -12 25 4 A25 25 0 0 1 -25 4 C-25 -12 -8 -28 0 -42 Z" />
-                  <circle class="mark-window" cx="0" cy="2" r="9" />
-                </g>
-              </svg>
-              <p>Setting the table.</p>
-            </div>
-          </div>
-          <figcaption>
-            <span class="readout" id="seance-readout" aria-hidden="true"></span>
-            <span class="caption">Tilt the phone. The planchette follows.</span>
-            <!-- shown only by browsers that hand out motion after a tap -->
-            <span class="motion-ask" hidden>
-              <button class="motion-button" type="button">Tap to let the spirits feel your hand.</button>
-              <span class="motion-note">(this lets the page read motion)</span>
-            </span>
-          </figcaption>
-        </figure>
       </section>
 
       <!-- the kit first: its Workshop, where a controller is designed, tried and copied (issue #79) -->
@@ -96,10 +102,6 @@
         <div class="kit-flow reveal">
           <!-- site/shots/workshop.png is a picture of the running Workshop, 1280 x 720 -->
           <a class="shot" href="/kit/workshop/" aria-label="Open the Workshop: a picture of it with a racing wheel laid out on the phone">
-            <span class="shot-bar" aria-hidden="true">
-              <span class="code-dot"></span>
-              <span>kit/workshop</span>
-            </span>
             <img
               class="shot-pic"
               src="/site/shots/workshop.png"

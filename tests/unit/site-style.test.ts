@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { PRINT } from '../../site/hero/board';
+import { SCENE } from '../../site/hero/seance';
 
 // The landing page read as text: no DOM, no browser. These tests hold the
 // page to design.md (tokens, contrast, motion, voice) and to the site spec.
@@ -236,6 +238,12 @@ describe('site: text size at 1280 x 720 (7.3)', () => {
       const [lo, mid, hi] = [clamp[1], clamp[2], clamp[3]].map((part) => toPx((part ?? '').trim(), parentPx)) as [number, number, number];
       return Math.min(hi, Math.max(lo, mid));
     }
+    // max(a, b): never smaller than its largest part that can be read here.
+    const max = /^max\((.+)\)$/.exec(value);
+    if (max) return Math.max(...(max[1] ?? '').split(',').map((part) => toPx(part.trim(), parentPx)));
+    // A share of the table's width (the board's printing, 18): its size depends on the window's
+    // height too, so count it as nothing. Only the max() around it can hold the floor.
+    if (/^[\d.]+ \/ [\d.]+ \* 100cqw$/.test(value)) return 0;
     const unit = /^([\d.]+)(rem|em|px|vw)$/.exec(value);
     if (!unit) throw new Error(`cannot read font-size: ${value}`);
     const n = Number(unit[1]);
@@ -374,21 +382,36 @@ describe('site: the page itself', () => {
     const h1 = [...body.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/g)].map((m) =>
       m[1]?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(),
     );
-    expect(h1).toEqual(['Turn any phone into a motion controller for any web page.']);
+    expect(h1).toEqual(['Hallowand Turn any phone into a motion controller for any web page.']);
     for (const tag of ['<header', '<main', '<footer', '<nav']) expect(body).toContain(tag);
     expect((body.match(/<h2\b/g) ?? []).length).toBe(5);
     expect(html).toMatch(/<html lang="en">/);
   });
 
-  it('sets the hero as headline, then text, then the picture, with no lede or facts (17.1, 17.2)', () => {
+  it('sets the hero as one table: the name and the claim, the board, then the actions, with no lede or facts (19.1, 17.2)', () => {
     const hero = body.slice(body.indexOf('<section class="hero'), body.indexOf('<section class="section'));
     const at = (needle: string) => hero.indexOf(needle);
-    expect(at('<h1')).toBeGreaterThan(-1);
-    expect(at('<h1')).toBeLessThan(at('class="hero-text"'));
-    expect(at('class="hero-text"')).toBeLessThan(at('<figure class="seance"'));
+    expect(at('<div class="table">')).toBeGreaterThan(-1);
+    expect(at('<div class="table">')).toBeLessThan(at('<h1'));
+    expect(at('<h1')).toBeLessThan(at('<figure class="seance"'));
+    expect(at('<figure class="seance"')).toBeLessThan(at('class="hero-text"'));
+    expect(hero).toMatch(/<h1[^>]*>\s*<span class="maker">Hallowand<\/span>\s*<span class="claim">/);
     expect(hero).not.toContain('class="lede"');
     expect(hero).not.toContain('class="facts"');
     expect(siteCss).not.toMatch(/\.(lockup|facts)/);
+  });
+
+  it('prints the name and the claim on the board on a wide screen, and sizes them with the table (19.2, 19.3)', () => {
+    const wide = siteCss.slice(siteCss.indexOf('@media (min-width: 900px)'));
+    expect(siteCss).toMatch(/\.table \{[^}]*container-type: inline-size;/);
+    expect(siteCss).toMatch(/\.seance-stage \{[^}]*aspect-ratio: 920 \/ 470;/);
+    const title = /\.hero-title \{([^}]*)\}/.exec(wide)?.[1] ?? '';
+    expect(title).toContain('position: absolute;');
+    expect(title).toContain('color: var(--umber);');
+    // It leans with the board: seance.ts tilts the board by SCENE.board.tiltDeg.
+    expect(title).toContain(`rotate(${SCENE.board.tiltDeg}deg)`);
+    expect(wide).toMatch(new RegExp(`\\.maker \\{[^}]*font-size: max\\([^,]+, ${PRINT.nameSize} / ${SCENE.width} \\* 100cqw\\);`));
+    expect(wide).toMatch(new RegExp(`\\.claim \\{[^}]*font-size: max\\(18px, ${PRINT.claimSize} / ${SCENE.width} \\* 100cqw\\);`));
   });
 
   it('offers the skip link first, to the Workshop (8.3, 14.8)', () => {
@@ -528,9 +551,9 @@ describe('site: the page itself', () => {
     expect(haze).toContain('position: fixed;');
     expect(haze).toContain('overflow: hidden;');
     expect(haze).toContain('pointer-events: none;');
-    // No hard rule between sections any more: the hairlines are drawn and fade out.
+    // No rule between sections, hard or faded: the space between them is the divider (19.5).
     expect(siteCss).not.toMatch(/border-top:/);
-    expect(siteCss).toMatch(/\.section::before,\s*\.foot::before \{/);
+    expect(siteCss).not.toMatch(/\.section::before/);
   });
 });
 
@@ -587,12 +610,13 @@ describe('site: the first minute (requirement 13)', () => {
     expect(text(section)).toContain('No phone to hand? Each app lends you a ghost phone on the screen, and both also run from the keyboard.');
   });
 
-  it('draws each step number at 56 px or more at 1280 px wide (13.6)', () => {
-    const size = /\.step-n \{[^}]*font-size: clamp\(([\d.]+)rem, ([\d.]+)vw, ([\d.]+)rem\);/.exec(siteCss);
-    expect(size).not.toBeNull();
-    const [lo, vw, hi] = [Number(size?.[1]) * 16, (Number(size?.[2]) * 1280) / 100, Number(size?.[3]) * 16];
-    expect(lo).toBeGreaterThanOrEqual(56);
-    expect(Math.min(hi, Math.max(lo, vw))).toBeGreaterThanOrEqual(56);
+  it('sets each step number like the words beside it, in the quieter colour (13.6, 19.5)', () => {
+    const n = /\.step-n \{([^}]*)\}/.exec(siteCss)?.[1] ?? '';
+    const words = /\.step-do \{([^}]*)\}/.exec(siteCss)?.[1] ?? '';
+    const size = (rule: string) => /font-size: ([^;]+);/.exec(rule)?.[1];
+    expect(size(n)).toBeDefined();
+    expect(size(n)).toBe(size(words));
+    expect(n).toContain('color: var(--bone-dim);');
   });
 
   it('reveals with the rest of the page: every block of the section is marked (13.9)', () => {
@@ -686,7 +710,8 @@ describe('site: kit first (requirement 14)', () => {
     expect(shot).not.toBeNull();
     expect(shot?.[0]).toMatch(/aria-label="Open the Workshop[^"]*"/);
     expect(shot?.[1]).toMatch(/<img\s+class="shot-pic"\s+src="\/site\/shots\/workshop\.png"\s+width="1280"\s+height="720"[^>]*alt="[^"]{20,}"/);
-    expect(shot?.[1]).toContain('class="shot-bar"');
+    // No file-name bar over the picture: it is a picture, not a window (19.5).
+    expect(shot?.[1]).not.toContain('class="shot-bar"');
     expect(siteCss).toMatch(/\.shot \{[^}]*border: 1px solid var\(--ink-3\);[^}]*background-color: var\(--ink-2\);/);
     expect(siteCss).toMatch(/\.shot:hover \{[^}]*border-color: var\(--ember\);/);
     // The file is there and is a 1280 x 720 PNG, 16 to 9.

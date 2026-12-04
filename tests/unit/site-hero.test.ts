@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BOARD, HOME, LETTERS, boardDigits, boardGlyphs, glyphFor } from '../../site/hero/board';
+import { BOARD, HOME, LETTERS, PRINT, boardDigits, boardGlyphs, glyphFor } from '../../site/hero/board';
 import {
   BATS,
   BOARD_WORD,
@@ -210,14 +210,14 @@ describe('bats', () => {
     }
   });
 
-  it('park by the moon, above every letter and clear of YES and NO', () => {
+  it('park between the printed name and NO, above every letter (19.4)', () => {
     const topLetter = Math.min(...boardGlyphs().map((g) => boardToScene(g).y));
-    const moon = boardToScene({ x: BOARD.width / 2 + 6, y: 60 });
+    const nameEnd = boardToScene({ x: PRINT.x + PRINT.nameHalfWidth, y: PRINT.nameBaseline });
     const no = boardToScene({ x: BOARD.width - 58 - 44, y: 60 });
     for (const bat of BATS) {
       expect(bat.park.y).toBeLessThan(topLetter - 60);
       expect(bat.park.y).toBeGreaterThan(SCENE.board.y + BOARD.inset + 10);
-      expect(bat.park.x - 14 * bat.size).toBeGreaterThan(moon.x + 22);
+      expect(bat.park.x - 14 * bat.size).toBeGreaterThan(nameEnd.x);
       expect(bat.park.x + 14 * bat.size).toBeLessThan(no.x);
     }
   });
@@ -452,5 +452,28 @@ describe('steering the hero by hand (11.1 to 11.5)', () => {
   it('lets go of the loop while the visitor steers', () => {
     const css = seanceCss(spell(BOARD_WORD));
     expect(css).toContain('.seance.is-live .planchette, .seance.is-live .phone { animation: none; }');
+  });
+});
+
+describe("the board's printing (19.2)", () => {
+  // YES and NO are 21 units, about 0.6 em wide a letter, set from x = 58 and to x = width - 58.
+  const yesEnd = 58 + 3 * 21 * 0.6 + 3 * 21 * 0.14;
+  const noStart = BOARD.width - 58 - 2 * 21 * 0.6 - 2 * 21 * 0.14;
+
+  it('sits in the middle of the board, clear of YES and NO either side', () => {
+    expect(PRINT.x).toBe(BOARD.width / 2);
+    expect(PRINT.x - PRINT.nameHalfWidth).toBeGreaterThan(yesEnd);
+    expect(PRINT.x + PRINT.nameHalfWidth).toBeLessThan(noStart);
+  });
+
+  it('ends above the top of every letter, the claim and its descenders included', () => {
+    // Letters are 25 units and centred on their point (dy .35em), so a letter's top is about 0.85 of that above it.
+    const topOfLetters = Math.min(...boardGlyphs().map((g) => g.y)) - 25 * 0.85;
+    expect(PRINT.claimBaseline + PRINT.claimSize * 0.3).toBeLessThan(topOfLetters);
+    expect(PRINT.nameBaseline + PRINT.nameSize * 0.25).toBeLessThan(PRINT.claimBaseline - PRINT.claimSize * 0.75);
+  });
+
+  it('starts below the board\'s drawn border', () => {
+    expect(PRINT.nameBaseline - PRINT.nameSize * 0.8).toBeGreaterThan(BOARD.inset);
   });
 });

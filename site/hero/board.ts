@@ -24,6 +24,20 @@ export const BOARD = {
   windowRadius: 19,
 } as const;
 
+/**
+ * Where the board's printing of the name and the claim sits, board-local: the
+ * centre of the name's baseline, its size, and roughly how far it reaches either
+ * side. index.html prints both over the board (site.css places them).
+ */
+export const PRINT = {
+  x: BOARD.width / 2,
+  nameBaseline: 104,
+  nameSize: 54,
+  nameHalfWidth: 128,
+  claimBaseline: 134,
+  claimSize: 15,
+} as const;
+
 export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
 /** Where the planchette rests between words. */

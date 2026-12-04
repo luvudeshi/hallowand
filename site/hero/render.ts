@@ -108,11 +108,7 @@ function board(planchette: SVGElement): SVGElement {
     svg('rect', { class: 's-rule', x: inset, y: inset, width: width - 2 * inset, height: height - 2 * inset, rx: 16 }),
     svg('text', { class: 's-word', x: 58, y: 68 }, ['YES']),
     svg('text', { class: 's-word', x: width - 58, y: 68, 'text-anchor': 'end' }, ['NO']),
-    // A crescent moon and three stars between YES and NO.
-    svg('path', { class: 's-ornament', d: 'M0 -16 A16 16 0 0 0 0 16 A22 22 0 0 1 0 -16 Z', transform: `translate(${width / 2 + 6} 60)` }),
-    svg('circle', { class: 's-ornament', cx: width / 2 - 34, cy: 52, r: 1.6 }),
-    svg('circle', { class: 's-ornament', cx: width / 2 + 34, cy: 46, r: 1.4 }),
-    svg('circle', { class: 's-ornament', cx: width / 2 + 26, cy: 76, r: 1.2 }),
+    // The name and the claim are printed in the band between YES and NO by index.html (site.css places them).
   );
 
   for (const glyph of boardGlyphs()) {
@@ -189,7 +185,7 @@ function pumpkin(): SVGElement {
 const BAT_SHAPE =
   'M0 -3 L2 -7 L3.5 -3.5 C7 -7 11 -6.5 14 -2.5 C12.5 -2.5 11 -1.5 10 0.5 C9 -1 7 -1 6 1 C5 0 2.5 1.5 0 5 C-2.5 1.5 -5 0 -6 1 C-7 -1 -9 -1 -10 0.5 C-11 -1.5 -12.5 -2.5 -14 -2.5 C-11 -6.5 -7 -7 -3.5 -3.5 L-2 -7 Z';
 
-// In the markup each bat hangs by the board's moon. Its flight is in seanceCss,
+// In the markup each bat hangs between the board's printed name and NO. Its flight is in seanceCss,
 // so it only flies when motion is allowed. The inner group flaps (site.css).
 function bats(): SVGElement {
   return svg(
@@ -208,8 +204,8 @@ function fog(): SVGElement {
   const puff = (cx: number, cy: number, rx: number, ry: number): SVGElement =>
     svg('ellipse', { cx, cy, rx, ry, fill: 'url(#seance-fog)' });
   return svg('g', {}, [
-    svg('g', { class: 'fog fog-a' }, [puff(70, 600, 210, 30), puff(390, 604, 210, 26)]),
-    svg('g', { class: 'fog fog-b' }, [puff(-10, 612, 130, 20), puff(250, 596, 180, 28), puff(522, 608, 96, 22)]),
+    svg('g', { class: 'fog fog-a' }, [puff(110, 452, 260, 26), puff(560, 458, 300, 22)]),
+    svg('g', { class: 'fog fog-b' }, [puff(-10, 462, 150, 18), puff(360, 448, 240, 24), puff(820, 460, 140, 20)]),
   ]);
 }
 
