@@ -458,8 +458,8 @@ describe('kit/README.md quick start', () => {
   it('imports only from planchette, and only names planchette exports (1.3)', () => {
     const code = quick ?? '';
     expect(moduleSpecifiers(code).length).toBeGreaterThan(0);
-    expect(new Set(moduleSpecifiers(code))).toEqual(new Set(['planchette']));
-    const imported = importedNames(code, 'planchette');
+    expect(new Set(moduleSpecifiers(code))).toEqual(new Set(['hallowand']));
+    const imported = importedNames(code, 'hallowand');
     expect(imported.length).toBeGreaterThan(0);
     const exported = exportedNames(ENTRY);
     expect(imported.filter((n) => !exported.has(n))).toEqual([]);
@@ -735,7 +735,7 @@ describe('kit/README.md "Testing your app"', () => {
     expect(names.length).toBeGreaterThan(0);
     const exported = exportedNames(transportIndex);
     expect(names.filter((n) => !exported.has(n))).toEqual([]);
-    expect(importedNames(example, 'planchette').filter((n) => !exportedNames(ENTRY).has(n))).toEqual([]);
+    expect(importedNames(example, 'hallowand').filter((n) => !exportedNames(ENTRY).has(n))).toEqual([]);
   });
 
   it('compiles under strict TypeScript, with the relative import pointed at this repo (5.4)', { timeout: 60_000 }, () => {
@@ -761,7 +761,7 @@ describe('kit/README.md "Testing your app"', () => {
   });
 
   it('says plainly that the transports are not exported from planchette (5.5)', () => {
-    expect(body).toMatch(/`loopbackTransport` and `broadcastTransport` are not exported from `planchette`/);
+    expect(body).toMatch(/`loopbackTransport` and `broadcastTransport` are not exported from `(hallowand|planchette)`/);
     const exported = exportedNames(ENTRY);
     expect(exported.has('loopbackTransport')).toBe(false);
     expect(exported.has('broadcastTransport')).toBe(false);
