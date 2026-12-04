@@ -344,7 +344,8 @@ h1 {
 .seance {
   grid-area: art;
   min-width: 0;
-  --maple: color-mix(in oklab, color-mix(in oklab, var(--bone) 70%, var(--ember) 30%) 86%, var(--ink) 14%);
+  /* Honey maple: ember warmed towards yellow by a little spectral, then lightened with bone. */
+  --maple: color-mix(in srgb, color-mix(in srgb, var(--bone) 42%, color-mix(in srgb, var(--ember) 72%, var(--spectral) 28%)) 94%, var(--ink) 6%);
   --umber: color-mix(in oklab, var(--ink) 74%, var(--ember-deep) 26%);
 }
 
@@ -1463,18 +1464,22 @@ h3 {
   }
 
   .hero {
-    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2.2fr);
+    grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr);
     grid-template-areas: 'title title' 'text art';
-    align-items: end;
+    align-items: start;
     column-gap: 48px;
-    row-gap: 8px;
-    min-height: calc(100dvh - var(--top));
-    padding-block: 12px 44px;
+    row-gap: 4px;
+    padding-block: 20px 56px;
   }
 
   .hero-text {
-    align-self: end;
-    padding-bottom: 56px;
+    align-self: center;
+  }
+
+  .seance {
+    justify-self: end;
+    /* As wide as the column allows, but short enough that the board fits under the headline. */
+    width: min(100%, 46rem, (100dvh - 18rem) * 1.25);
   }
 
   .hero-line--end {
