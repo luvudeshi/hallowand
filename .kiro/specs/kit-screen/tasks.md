@@ -64,4 +64,4 @@ Requirements: `requirements.md`. Design: `design.md`. Work in order. After each 
 - [x] 22. Overlay: the connect moment inside 200 ms, the leave, the gave-up picture, button states, reduced motion instant. _Requirements: 11.4, 11.5, 11.6, 11.9, 11.14_
 - [x] 23. Reconnecting notice as a solid plaque with the mark and the next step. _Requirements: 11.8_
 - [x] 24. Ghost phone: bezel, speaker slit, screen glow, keys taught on the screen, pressed state, teach card that drops used hints. _Requirements: 11.10 to 11.13_
-- [ ] 25. Look at every state at 1280x720 in both apps, fix what is weak, save pictures. _Requirements: 3.6, 11.1 to 11.14_
+- [x] 25. Look at every state at 1280x720 in both apps, fix what is weak, save pictures. _Requirements: 3.6, 11.1 to 11.14_
