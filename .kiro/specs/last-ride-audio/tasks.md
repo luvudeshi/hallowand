@@ -3,16 +3,16 @@
 Work in order. Tick a task when its code and tests are in and `npx tsc --noEmit` and the narrow tests are green.
 Design: `design.md`. Requirements: `requirements.md`.
 
-- [ ] 1. The score, pure
+- [x] 1. The score, pure
   - `score.ts`: scale, tempo, the 32 bars of chords, the box patterns, the lead phrases, `notesAt`, `loopNotes`, `due`, levels, `worstCase`, the stingers, `follow`.
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 2.1-2.8, 3.2, 3.3, 4.1, 4.2_
-- [ ] 2. The wail shape, pure
+- [x] 2. The wail shape, pure
   - `wail.ts`: `wailShape`, `WAIL_RANGES`, `WAIL_GAP`, `wailAllowed`.
   - _Requirements: 5.1, 5.2, 5.3_
-- [ ] 3. Tests for the pure files
-  - [ ] 3.1 `tests/unit/last-ride-audio.test.ts`: bar count, sections, tempo, a whole race through `follow`, wail examples, the gap.
+- [x] 3. Tests for the pure files
+  - [x] 3.1 `tests/unit/last-ride-audio.test.ts`: bar count, sections, tempo, a whole race through `follow`, wail examples, the gap.
     - _Requirements: 1.1, 2.1-2.8, 5.3_
-  - [ ] 3.2 `tests/property/last-ride-audio.property.test.ts`: properties 1 to 8, 200 runs or more each.
+  - [x] 3.2 `tests/property/last-ride-audio.property.test.ts`: properties 1 to 8, 200 runs or more each.
     - _Requirements: 1.1, 1.2, 3.2, 3.3, 4.1, 4.2, 5.1, 5.2, 5.3, 2.1-2.8_
 - [ ] 4. The players
   - `music.ts`: voices, one player per page, the look-ahead timer, the duck, mute, page visibility.
