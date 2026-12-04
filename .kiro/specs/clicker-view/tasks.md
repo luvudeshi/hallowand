@@ -25,7 +25,7 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 15. `apps/clicker/README.md`: what it is, how to run it, controls, how it uses the kit. _Requirements: 12.5_
 - [x] 16. Final check: `npx tsc --noEmit` and the narrow tests green; no `any` in exported types, no `@ts-ignore`, no `console.log`; every colour from tokens; only owned files changed. _Requirements: 11.1, 12.1 to 12.4_
 - [x] 17. After issue #8 is on `main`: merge `main` (the branch is already pushed, so no rebase), replace the lookup in the adapter with plain imports, keep the `pdf` barrel behind a lazy `import()`, and delete `view/stand-in/`. _Requirements: 12.2, 12.3_
-- [ ] 18. After issue #4 is on `main`: check pairing, the virtual phone and the pairing layer by hand, and adjust `view/phone.ts` only if the overlay behaves differently from the assumptions in `design.md`. _Requirements: 6.1 to 6.10_
+- [x] 18. After issue #4 is on `main`: check pairing, the virtual phone and the pairing layer by hand, and adjust `view/phone.ts` only if the overlay behaves differently from the assumptions in `design.md`. _Requirements: 6.1 to 6.10_
 - [x] 19. Notes before the talk: previous and next slide steps inside the notes panel that keep the text area focused, a status line for a browser that will not store or save notes, and focus back on the stage when the panel closes. _Requirements: 9.5, 9.6_
 - [x] 20. "Forget my notes": pure `forgetNotes` in `view/forget.ts` with unit tests, the control and its confirm step in the notes panel, the note on the pad cleared. _Requirements: 9.7, 9.8, 9.9_
   - [x] 20.1 Property test: Property 14 (forgetting removes the notes and nothing else). _Requirements: 9.7, 9.8_
@@ -44,4 +44,4 @@ Requirements: `requirements.md`. Design: `design.md`. After each task: tick it, 
 - [x] 30. Chrome in three plaques with a heavier timer, the lesson cards, the keys sheet. _Requirements: 13.8, 13.9, 13.10_
 - [x] 31. The connect moment and the first-point pulse; tapered ink and an eased trail; press, hover and focus states on every button. _Requirements: 13.11, 13.12, 13.13_
 - [x] 31a. One laser source at a time (`pointAllowed` in `view/holds.ts`, with tests), and rings that can overlap. _Requirements: 13.11, 13.12_
-- [ ] 32. Look at it at 1280 x 720 and 1920 x 1080 with the keyboard, the virtual phone and a second tab as the phone; fix what looks weak; list the hooks that changed. _Requirements: 13.14_
+- [x] 32. Look at it at 1280 x 720 and 1920 x 1080 with the keyboard, the virtual phone and a second tab as the phone; fix what looks weak; list the hooks that changed. _Requirements: 13.14_

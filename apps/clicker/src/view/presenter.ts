@@ -733,7 +733,8 @@ export function openPresenter(options: PresenterOptions): { close(): void } {
     const point = pointFromEvent(event);
     pointerY = point.y;
     setLaser(point, 'mouse');
-    if (!mouseSeen && firstDrawn) {
+    // The first move over the slide lands with rings; over the bar or a card it would only be noise.
+    if (!mouseSeen && firstDrawn && !overControls(event.target)) {
       mouseSeen = true;
       overlay.pulse('land');
     }
