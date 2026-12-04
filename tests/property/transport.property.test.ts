@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import fc from 'fast-check';
+import { broadcastTransport } from '../../kit/src/transport/broadcast';
+import { createFakeBroadcastBus } from '../../kit/src/transport/fakes';
 import { loopbackPair, loopbackTransport } from '../../kit/src/transport/loopback';
 
 const RUNS = { numRuns: 200 };
@@ -176,6 +178,54 @@ describe('loopback transport properties', () => {
         phone.send(payload);
         await flush();
         expect(got).toEqual([payload]);
+      }),
+      RUNS,
+    );
+  });
+});
+
+describe('broadcast transport properties', () => {
+  // Property 7 (kit-transport 3.3, 3.5, 3.6): intact and in order, whatever a third tab posts
+  it('Property 7: the pair gets every message in order, and a third tab cannot disturb it', async () => {
+    const envelope = fc.record({
+      t: fc.constantFrom('join', 'accept', 'data', 'bye'),
+      from: fc.string({ maxLength: 8 }),
+      to: fc.string({ maxLength: 8 }),
+      d: message,
+    });
+    const junk = fc.oneof(fc.anything(), envelope);
+    const step = fc.record({ from: fc.constantFrom('screen', 'phone'), data: message, noise: fc.option(junk) });
+    await fc.assert(
+      fc.asyncProperty(fc.array(step, { maxLength: 40 }), async (steps) => {
+        const bus = createFakeBroadcastBus();
+        const transport = broadcastTransport({ open: bus.open });
+        const hosting = transport.host('ABCDE');
+        const phone = await transport.join('ABCDE');
+        const screen = await hosting;
+        const stray = bus.open('planchette-ABCDE');
+        const atScreen: string[] = [];
+        const atPhone: string[] = [];
+        let closes = 0;
+        screen.onMessage((d) => atScreen.push(d));
+        phone.onMessage((d) => atPhone.push(d));
+        screen.onClose(() => closes++);
+        phone.onClose(() => closes++);
+        const sentByPhone: string[] = [];
+        const sentByScreen: string[] = [];
+        for (const s of steps) {
+          if (s.noise !== null) stray.postMessage(s.noise);
+          if (s.from === 'phone') {
+            phone.send(s.data);
+            sentByPhone.push(s.data);
+          } else {
+            screen.send(s.data, { reliable: false });
+            sentByScreen.push(s.data);
+          }
+        }
+        await flush();
+        expect(atScreen).toEqual(sentByPhone);
+        expect(atPhone).toEqual(sentByScreen);
+        expect(closes).toBe(0);
       }),
       RUNS,
     );

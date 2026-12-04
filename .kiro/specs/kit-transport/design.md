@@ -184,7 +184,7 @@ Each property is a fast-check test with at least 200 runs, in `tests/property/tr
 
 **Property 6: A bad handler hurts nobody.** For any sequence of messages and any choice of which handlers throw, every non-throwing handler still receives every message in order. *Validates: 1.1, 1.9.*
 
-**Property 7: Broadcast is intact and ordered.** With a fake in-memory broadcast bus, any sequence of strings sent from one end arrives intact and in order, and a third tab on the same room sees none of them and breaks nothing. *Validates: 3.3, 3.5, 3.6.*
+**Property 7: Broadcast is intact and ordered.** With a fake in-memory broadcast bus, any sequence of strings sent from one end arrives intact and in order, and a third tab on the same room, posting arbitrary data and forged envelopes, changes nothing: no message is added, lost or reordered and the pair does not close. *Validates: 3.3, 3.5, 3.6.*
 
 **Property 8: Peer routing.** With a fake PeerJS, for any sequence of sends with arbitrary `reliable` flags and a motion connection that is open or not: every `reliable !== false` message goes out on the reliable connection; every `reliable: false` message goes out on the motion connection exactly when it is open, and otherwise on the reliable connection; and the receiving end gets reliable-connection messages in order. *Validates: 4.9, 4.10, 4.12.*
 
