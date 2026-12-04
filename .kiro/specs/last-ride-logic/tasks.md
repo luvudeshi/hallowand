@@ -5,11 +5,11 @@ Work in order. Tick a task when its code and tests are in and `npm run typecheck
 - [x] 1. Constants and types
   - Create `constants.ts` (table in `design.md`) and `types.ts` (interfaces in `design.md`).
   - _Requirements: 2.1, 3.3, 4.5, 6.4, 7.1, 8.1_
-- [ ] 2. Seeded randomness
+- [x] 2. Seeded randomness
   - `rng.ts`: `normaliseSeed`, `hash01`, `nextRandom` (mulberry32).
   - _Requirements: 1.2, 11.1_
-  - [ ] 2.1 Unit tests `tests/unit/last-ride-rng.test.ts`: fixed seed gives a fixed first values; negative, fractional, `NaN` and `Infinity` seeds.
-  - [ ] 2.2 Property test (Property 20) in `tests/property/last-ride-world.property.test.ts`.
+  - [x] 2.1 Unit tests `tests/unit/last-ride-rng.test.ts`: fixed seed gives a fixed first values; negative, fractional, `NaN` and `Infinity` seeds.
+  - [x] 2.2 Property test (Property 20) in `tests/property/last-ride-world.property.test.ts`.
 - [ ] 3. Road
   - `road.ts`: `curvatureAt` (lattice value noise, smoothstep, start ramp, `curveScale`), `laneIndexOf`.
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5_
